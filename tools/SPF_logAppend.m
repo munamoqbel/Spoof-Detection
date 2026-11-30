@@ -33,6 +33,9 @@ axes = CST_spfParam.MONITORED_AXES;
 for a = 1:min(3, numel(axes))
     spfLog.sigmaPos(k, a) = sqrt(max(spfMeas.postCov(axes(a), axes(a)), 0));
 end
+if isfield(spfTel, 'nav') && isfield(spfTel.nav, 'sigmaPosition')   % the protected solution's sigma: the coast's own in COAST and PROBATION,
+    spfLog.coastSig(k, :) = spfTel.nav.sigmaPosition(:)';           % where sigmaPos above is the refused update's (COAST) or the trial's
+end
 spfLog.qReval(k)      = info.qReval;
 spfLog.revalDone(k)   = info.revalComputed;
 if m > 0

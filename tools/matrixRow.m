@@ -18,7 +18,11 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %   are re-latches, latches elsewhere are false alarms, and the clean epochs run from a minute after the later of tOff
 %   and the last hand-back of the window
 %   and its mean over the window after 10 s; the hand-back (its delay from tOff, the coast length, the vetoes, the
-%   error and the sigma carried at the hand-back); false alarms (latches outside the window and the hand-back);
+%   error and the sigma carried at the hand-back, and the coast's own protection level just before it: the log's
+%   coastSig, the sigma of the protected solution, at the last epoch of the coast, times K_MISSED_DETECTION, on the
+%   largest axis for the row and per axis against the nav error there; a log without coastSig gives the monitors' PL
+%   of the hand-back epoch, which is the trial's windows' and not the coast's, and the printout says so); false alarms
+%   (latches outside the window and the hand-back);
 %   faults (inputFault, solveFault, clamped, budget exceeded). After a latch, the re-validation through the coast: per
 %   epoch the rows the host handed over, the chi-square q against its threshold, pass or not and the dwell, with the
 %   first pass and whether the probation opened while the spoof was still on (a hand-back into the spoof: the
@@ -29,9 +33,10 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %   maxSsClean, maxCpiClean, errAtLatch [1 x 3], maxHorizIn, errAtOff [1 x 3], meanErrIn [1 x 3], handbackDelay,
 %   coastLen, nVeto, errAtHandback [1 x 3], sigmaAtHandback [1 x 3], falseAlarms, tFalse, faults [1 x 4], timeline,
 %   revalComputed, revalPassed, rowsCoast, rowsBefore (medians), qRatioCoast (median q over its threshold on the
-%   computed coast epochs), tFirstPass, probationInSpoof, plAtHandback, coastCpiMin and coastCpiMed (the CPI against
-%   the coast while the spoof was on, a gate that logs it). The SS and CPI maxima are taken on NOMINAL epochs and the
-%   latch epochs; the coast's own CPI is reported apart.
+%   computed coast epochs), tFirstPass, probationInSpoof, plAtHandback (the coast's PL just before the hand-back where
+%   the log carries coastSig, the monitors' PL of the hand-back epoch otherwise), coastCpiMin and coastCpiMed (the CPI
+%   against the coast while the spoof was on, a gate that logs it). The SS and CPI maxima are taken on NOMINAL epochs
+%   and the latch epochs; the coast's own CPI is reported apart.
 %   MATLAB desktop tool, not codegen. Runs under Octave.
 
 if nargin < 5 || isempty(name), name = sprintf('%s %g', scn.kind, scn.size); end
@@ -60,7 +65,7 @@ winL = latches(tKf(latches) >= tOn & tKf(latches) <= tOff + CLEAN_AFTER);   % la
 kL = [];  relatch = [];
 if ~isempty(winL), kL = winL(1);  relatch = winL(2:end); end
 latchDelay = NaN;  monitor = 'none';  axisName = '-';  ratioAtLatch = NaN;  kH = [];  handbackDelay = NaN;  coastLen = NaN;  nVeto = 0;
-plAtHandback = NaN;
+plAtHandback = NaN;  plIsCoast = false;  sigmaCoast = NaN(1, 3);  kMd = NaN;
 if ~isempty(kL)
     latchDelay = tKf(kL) - tOn;
     look = max(1, kL - 1):kL;
@@ -74,7 +79,14 @@ if ~isempty(kL)
     if ~isempty(kH)
         handbackDelay = tKf(kH) - tOff;  coastLen = tKf(kH) - tKf(kL);
         nVeto = nnz(vetoes > kL & vetoes < kH);
-        if isfield(spfLog, 'pl'), plAtHandback = spfLog.pl(kH); end
+        if isfield(spfLog, 'coastSig') && kH > 1 && all(isfinite(spfLog.coastSig(kH - 1, :)))
+            % the coast's own sigma at its last epoch: at the hand-back epoch itself the gate has taken the host's P back
+            sigmaCoast = spfLog.coastSig(kH - 1, :);
+            kMd = CST_spfParam.K_MISSED_DETECTION;
+            plAtHandback = kMd * max(sigmaCoast);  plIsCoast = true;
+        elseif isfield(spfLog, 'pl')
+            plAtHandback = spfLog.pl(kH);                               % a log before coastSig: the monitors' PL on the trial's windows
+        end
     else
         coastLen = tEnd - tKf(kL);  nVeto = nnz(vetoes > kL);
     end
@@ -134,7 +146,8 @@ else
         else
             fprintf('; coast %.1f s; %s%d vetoes; hand-back at %.2f s, %.1f s after tOff', coastLen, sP, nVeto, tKf(kH), handbackDelay);
         end
-        if isfinite(plAtHandback), fprintf('; PL %.1f m at the hand-back', plAtHandback); end
+        if plIsCoast, fprintf('; coast PL %.1f m just before the hand-back', plAtHandback);
+        elseif isfinite(plAtHandback), fprintf('; monitors'' PL %.1f m at the hand-back, the log carries no coast sigma', plAtHandback); end
         if isfield(spfLog, 'hbUncertified') && ~isempty(kH) && spfLog.hbUncertified(kH)
             fprintf('\n   the hand-back came past the hold limit COAST_BUDGET_EPOCHS: re-admitted on the coast''s own covariance, the paper''s recovery, NOT certified');
         end
@@ -220,8 +233,11 @@ if ~isempty(kL) && isfield(spfLog, 'qReval')
     if probationInSpoof
         fprintf('   VERDICT: the probation opened at %.2f s while the spoof was on (tOff %.2f s): the re-validation passed on the rows and S the host\n', tKf(kP), tOff);
         fprintf('            handed over, a hand-back into the spoof');
-        if isfinite(plAtHandback) && any(strcmp(scn.kind, {'step', 'clock'})) && plAtHandback >= abs(scn.size)
-            fprintf('; the %g m injected sit inside the protection level (%.1f m at the hand-back): the coast covariance\n', abs(scn.size), plAtHandback);
+        if plIsCoast && any(strcmp(scn.kind, {'step', 'clock'})) && plAtHandback >= abs(scn.size)
+            fprintf('; the %g m injected sit inside the coast''s own protection level (%.1f m just before the hand-back), an error the\n', abs(scn.size), plAtHandback);
+            fprintf('            paper''s recovery admits as within the PL');
+        elseif isfinite(plAtHandback) && any(strcmp(scn.kind, {'step', 'clock'})) && plAtHandback >= abs(scn.size)
+            fprintf('; the %g m injected sit inside the monitors'' protection level (%.1f m at the hand-back): the coast covariance\n', abs(scn.size), plAtHandback);
             fprintf('            H P_C H'' + R had grown to where the offset reads as noise, which the design tolerates as an error within the PL');
         end
         retBefore = retIn(retIn < kP);
@@ -275,6 +291,17 @@ if ~isempty(run)
     if ~isempty(kL), fprintf('\n'); end
 else
     fprintf('   no run given: no nav error\n');
+end
+if plIsCoast
+    fprintf('   the coast at its last epoch, %.2f s: sigma N %.1f E %.1f D %.1f m, PL %.1f m (K_MISSED_DETECTION times the largest)', ...
+        tKf(kH - 1), sigmaCoast, plAtHandback);
+    share = abs(errAtHandback) ./ (kMd * sigmaCoast);                   % per axis: the nav error at the hand-back over that axis' PL
+    if all(isfinite(share))
+        [worst, i] = max(share);  letters = 'NED';
+        fprintf(';\n   the nav error at the hand-back is %.2f of its axis'' PL at the most (%s): %s', worst, letters(i), ...
+            ifelse(worst <= 1, 'inside the coast''s PL', 'OUTSIDE the coast''s PL, the coast covariance does not cover the error it carried'));
+    end
+    fprintf('\n');
 end
 %% false alarms and faults
 if isempty(falseL), fprintf('   false alarms: none');

@@ -47,4 +47,7 @@ spfLog.longSep       = NaN(numEpochs, 2);        % m: the oldest long INS coast,
                                                  % while the GNSS is trusted; in COAST the nav coasts too, so it holds)
 spfLog.longSig       = NaN(numEpochs, 2);        % m: that coast's sigma on N and E
 spfLog.longAge       = zeros(numEpochs, 1);      % epochs since that coast started (80 to 120 s once the bank is full), 0 with none
+spfLog.coastSig      = NaN(numEpochs, 3);        % m: sigma of the protected solution on MONITORED_AXES, the gate's nav.sigmaPosition: the
+                                                 % host's P as the gate reads it in NOMINAL, the coast's own covariance, not the bounded
+                                                 % one, through COAST and PROBATION; K_MISSED_DETECTION times it is the coast's PL
 end

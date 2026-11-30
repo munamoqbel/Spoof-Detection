@@ -5,7 +5,8 @@ function test_coastDriftCheck()
 % times the datasheet's, and a Monte Carlo of coasts driven by the datasheet Q from a known P at tOut. The datasheet
 % sigma the tool propagates must match the ensemble rms of the coasts at 120 s within 10 %, the host sigma must sit
 % well above it, the measured column must reproduce the one realisation given as the run, the errors-off run must
-% read zero, and a diagonal P must be accepted with its note. Run from anywhere:
+% read zero, and a diagonal P must be accepted with its note; the realisation scaled inside the datasheet sigma must
+% read as covered and scaled outside it as not. Run from anywhere:
 % octave --no-gui --quiet --eval test_coastDriftCheck
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));
@@ -74,7 +75,22 @@ okForm = max(abs(r3.sigDs - r1.sigDs)) < 1e-9;
 % a heading that the host's P states at 0.1 mrad but that is 10 mrad at tOut, on a vehicle accelerating north at 1 m/s^2
 % through the coast (the heading error then drifts the east velocity: F(5, 9) = -a): the floors column must exceed the
 % datasheet one, and the heading the tool solves for must read the 10 mrad the ensemble was drawn with
-okNone = r1.headingImplied == 0 && all(isnan(r1.sigGate));                       % the plain coast: nothing the datasheet misses
+% the plain coast read as covered or not. One realisation passes its own 1-sigma level more than a third of the time,
+% and which realisation comes out depends on the eigenvectors eig returns for Qds, so on the LAPACK underneath (its
+% error at 120 s is 0.94 of the datasheet sigma on OpenBLAS and 1.41 on the reference LAPACK). The cover reading is
+% therefore taken on the realisation scaled to 0.8 and to 1.5 of the datasheet sigma at 120 s: the first is covered
+% and asks for no floor, the second is not, and along this Phi, where the heading drives nothing, no heading explains it
+jv = find(r1.T >= 120, 1);
+sIn = 0.8 * r1.sigDs(jv) / r1.errH(jv);  sOut = 1.5 * r1.sigDs(jv) / r1.errH(jv);
+runIn = run;   runIn.navPos  = [lat0 + sIn * errN / (Rm + h0), lon0 + sIn * errE / ((Rn + h0) * cos(lat0)), h0 - sIn * errD];
+runOut = run;  runOut.navPos = [lat0 + sOut * errN / (Rm + h0), lon0 + sOut * errE / ((Rn + h0) * cos(lat0)), h0 - sOut * errD];
+rIn = [];  rOut = [];
+evalc('rIn = coastDriftCheck(runIn, tKf, tOut, [], propTelLog, P0, imu);');
+evalc('rOut = coastDriftCheck(runOut, tKf, tOut, [], propTelLog, P0, imu);');
+okNone = rIn.headingImplied == 0 && isinf(rOut.headingImplied) && all(isnan(r1.sigGate)) ...
+    && abs(rIn.ratioDs - 1 / 0.8) < 1e-3 && abs(rOut.ratioDs - 1 / 1.5) < 1e-3;
+fprintf('   the realisation reads %.2f of the datasheet sigma at 120 s; scaled to 0.80 of it the heading asked is %g, scaled to 1.50 it is %g\n', ...
+    1 / r1.ratioDs, rIn.headingImplied, rOut.headingImplied);
 aN = 1.0;
 Fh = F;  Fh(5, 9) = -aN;
 PhiH = expm(Fh * dt);  PhiH(1, 4) = dt;
@@ -105,7 +121,7 @@ rH0 = coastDriftCheck(runH, tKf, tOut, [], propH, P0, imu);
 okImplied = abs(rH0.headingImplied / 10e-3 - 1) < 0.3 && all(isnan(rH0.sigGate)) && rH0.ratioDs < 0.7;
 fprintf('   implied heading sigma %.1f mrad against the 10 mrad drawn; gate column %.1f m against the measured %.1f m at 120 s\n', ...
     rH0.headingImplied * 1e3, rH.sigGate(jH), rH.errH(jH));
-fprintf('datasheet sigma within 10 %% of the ensemble: %s | host sigma above it: %s | measured column and run C: %s | Q alone below the full prediction: %s | diagonal P with its note: %s | third-dimension propTel: %s | no floor needed on the plain coast: %s | floors column meets the coupled coast: %s | implied heading within 30 %%: %s\n', ...
+fprintf('datasheet sigma within 10 %% of the ensemble: %s | host sigma above it: %s | measured column and run C: %s | Q alone below the full prediction: %s | diagonal P with its note: %s | third-dimension propTel: %s | the plain coast covered inside the datasheet sigma and not outside it: %s | floors column meets the coupled coast: %s | implied heading within 30 %%: %s\n', ...
     pf(okDs), pf(okHost), pf(okMeas), pf(okQ), pf(okDiag), pf(okForm), pf(okNone), pf(okGate), pf(okImplied));
 if okDs && okHost && okMeas && okQ && okDiag && okForm && okNone && okGate && okImplied, fprintf('=== test_coastDriftCheck PASS ===\n');
 else, fprintf('=== test_coastDriftCheck FAIL ===\n'); end

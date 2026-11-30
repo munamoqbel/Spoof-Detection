@@ -841,20 +841,23 @@ dive, the receiver's altitude with 1.2 m of error correlated over 20 s
 through harsher cases and through thousands of flights; the corrections
 above are theirs, and their figures are marked. Their detection shares
 were taken before the last corrections, which cost a few points at the
-edge of detection.
+edge of detection. The window is the function's own, 10 epochs, and its
+counts are epochs: the delays and the reach here are for a call every
+0.5 s and scale with both.
 
 | case | result |
 |---|---|
 | clean flights, the start of the dive marked with `reset` | no flag at B = 0, the window median at most 0.68 of its gate and never within 1.6 m of it; review: none flagged and none frozen of 13 000 flights of eleven kinds |
 | half an hour level, then 500 m down | no flag, the slope still at zero before the descent |
-| the start of the dive not marked | flagged in 8 flights of 60 with a transient that decays, in 5 of them to the end of the flight with the calibration run away; review: about one flight in ten |
+| the start of the dive not marked | flagged in 6 flights of 60 with a transient that decays, in 2 of them to the end of the flight with the calibration run away |
 | jump on the level leg | 30 m flagged after 3.0 s; review: 4 m in a quarter of the flights, 5 m in three quarters, 6 m in nearly all |
 | jump in the descent at 120 m/s | 100 m flagged after 3.0 s, for 15 of its 20 s; review: 60 m in four flights of five, 40 m in about one of eight |
 | drag on the level leg | 1 m/s flagged after 9.5 s; review: 0.5 m/s after half a minute, 0.4 m/s in most flights, 0.3 m/s in one of seven, slower learned whole |
 | drag in the descent | learned with the slope; review: up to a tenth of the sink rate is never flagged, 20 m/s after 6.5 s |
 | jump placed at a reset | passes: review, some 300 m one way and 750 m the other at 8 km with no flag of either test |
 | noise on the receiver's altitude | opens the gate; review: 20 m of noise, gate 51 m, a 30 m jump not flagged |
-| gap of 15 s, tenfold noise burst | no flag; a standing flag holds across a gap |
+| gap of 15 s, tenfold noise burst | no flag; a standing flag holds across a gap; a jump inside the gap is flagged 10 s after the data return on the level and can pass in a descent |
+| receiver's altitude valid on every second call | the scatter is read across the missing calls, a 10 m jump on the level is flagged after 6 to 7 s |
 
 So on a level leg the test reads metres, in a fast descent tens of
 metres, and at a marked event nothing below the absolute limit. The host
@@ -898,6 +901,19 @@ a gap between the nav and the receiver for one, sees nothing there.
 position and velocity, through ECEF as the ranges have it: called once
 per epoch beside `spoofInject`, it makes the receiver's solution what a
 real attack would make it.
+
+A simpler core was measured against it, the difference through a fast
+low-pass less the same through a slow one, 79 statements against 171. On
+the level leg it is as good and quicker on slow drags, 0.2 m/s after
+54 s, which the calibrated test learns whole, its offset following the
+difference in about 3.5 s. In the descent it is blind: without the
+learned slope its gate has to allow the largest slope the physics gives,
+330 m at 120 m/s, and it missed jumps of 60 to 300 m there and for a
+minute after the pull-out. The learned slope is what sees in a descent,
+so the calibrated test stays. Its blind side on the level leg, drags
+under about 0.3 m/s, is set by `Q_OFFSET`, the host's figure for how
+fast the offset may follow the weather; a slow reference beside the
+calibration would be a second statistic and is not built.
 
 Not decided: any role of the flags inside the gate. A study of the
 pressure altitude as a reference found that it can show a height attack

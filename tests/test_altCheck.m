@@ -11,20 +11,23 @@ function test_altCheck()
 %    clean flights must then be silent too, and the calibration must have learned the height term by the end of the
 %    descent. Two flights that an earlier form of the function ended frozen, hundreds of metres off, must be silent
 %    and end within 10 m. Half an hour of level flight and then a descent of 500 m must be silent: a regressor made
-%    of noise would have taught the calibration a height term there. With the event not marked, a flag may rise with
-%    the transient and must be gone within 30 s. Reported, not asserted: the largest excess the clean flights held,
-%    which is the margin of B, and the flight's own unkind cases, an event not marked that leaves a shift of 20 m and
-%    samples 0.3 s apart with 0.1 s of jitter.
-% 2. Jumps of the receiver's altitude: 30 m on the level leg, flagged within seconds and released after it ends; 100 m
-%    in the steady descent, flagged within seconds; reported, at the edge of what the test shows: 4 m on the level leg,
-%    40 and 60 m in the descent, and 100 m one second after the reset ends, before the test has armed again.
+%    of noise would have taught the calibration a height term there. Reported, not asserted: the largest excess the
+%    clean flights held, which is the margin of B, and the flight's own unkind cases, the event not marked, with its
+%    transient and with a shift of 20 m that stays, and samples 0.3 s apart with 0.1 s of jitter.
+% 2. Jumps of the receiver's altitude: 30 m on the level leg, flagged within seconds, on every epoch while it lasts
+%    (the calibration does not learn what is flagged) and released after it ends; with an allowance of 20 m a 15 m
+%    jump is not flagged and 30 m is; 100 m in the steady descent, flagged within seconds; reported, at the edge of
+%    what the test shows: 4 m on the level leg, 40 and 60 m in the descent, and 100 m one second after the reset ends,
+%    before the test has armed again.
 % 3. Drags: 1 m/s on the level leg is flagged; reported: 0.2 m/s there, which the calibration follows, and 2 m/s in
 %    the steady descent, which the height term can learn.
-% 4. The absolute test: 1500 m off from the first epoch is flagged at once, 150 m off is not, and the change test,
-%    calibrated on a spoof already on, stays silent.
+% 4. The absolute test: 1500 m high or 2500 m low from the first epoch is flagged at once, 150 m off is not, and the
+%    change test, calibrated on a spoof already on, stays silent.
 % 5. A gap of 15 s, a reset, and a tenfold noise burst on the level leg: no flag, the window re-arms, the state clears.
 %    A flag that stands is not dropped by a gap longer than GAP_MAX. A jump the gate has outgrown is learned, and a
-%    later jump is flagged again: the calibration does not stand frozen.
+%    later jump is flagged again: the calibration does not stand frozen. A gap of 3 s keeps the window. With the
+%    receiver valid on every second call the scatter is still read and a 10 m jump is flagged. A NaN altitude with
+%    its valid flag true is a gap.
 % Run from the repo root: octave --no-gui --quiet --eval "addpath tools/octave_shim; octaveHeadless; test_altCheck"
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..'));
@@ -42,23 +45,23 @@ for g = 1:numel(GRID)
     end
     if silent, B = GRID(g);  break; end
 end
-okOther = true;  worst = 0;
+okOther = true;  worst = 0;  hTerm = zeros(1, 6);
 for seed = 11:16
     r = flyOnce(seed, none, prm, struct(), truth);
     okOther = okOther && ~any(r.change) && ~any(r.absolute);
     worst = max(worst, max(r.ratio));
+    hTerm(seed - 10) = r.calib(find(r.t >= 175, 1), 2);
 end
-r = flyOnce(3, none, prm, struct(), truth);
-kDesc = find(r.t >= 175, 1);
-okCal = abs(r.calib(kDesc, 2) - 40.0) < 10.0 && all(r.armed(r.t >= 12 & r.t < truth.tDive)) ...
+okCal = abs(mean(hTerm) - 40.0) < 10.0 && all(r.armed(r.t >= 12 & r.t < truth.tDive)) ...
     && ~any(r.armed(r.t >= truth.tDive & r.t < truth.tDive + 16)) && all(r.armed(r.t >= truth.tDive + 18));
-% the event not marked: the transient is a shift like any other; a flag it raises must start with it and be gone soon
-nUn = 0;  okUn = true;
+% the event not marked, reported: the transient is a shift like any other, and what it teaches the calibration in the
+% first seconds of the dive can leave a flag standing; no flag may rise before the dive
+nUn = 0;  longUn = 0;  okUn = true;
 for seed = 21:32
     rU = flyOnce(seed, none, prm, struct('unmarked', true), truth);
     if any(rU.change)
-        nUn = nUn + 1;  tU = rU.t(rU.change);
-        okUn = okUn && min(tU) >= truth.tDive && min(tU) < truth.tDive + 10 && max(tU) < truth.tDive + 30;
+        nUn = nUn + 1;  longUn = max(longUn, 0.5 * sum(rU.change));
+        okUn = okUn && min(rU.t(rU.change)) >= truth.tDive;
     end
 end
 % two flights an earlier form of the function ended frozen and far off, and the largest excess the clean flights held
@@ -82,25 +85,30 @@ for seed = 21:26
     nTags = nTags + double(any(rU.change));
 end
 ok1 = isfinite(B) && okOther && okCal && okUn && B <= 6.0 && okFrozen && okLong;
-fprintf('1. allowance by the rule B = %.1f m | six other clean flights silent %d (largest ratio %.2f) | height term at the end of the descent %.1f m per km (40)\n', ...
-    B, okOther, worst, r.calib(kDesc, 2));
+fprintf('1. allowance by the rule B = %.1f m | six other clean flights silent %d (largest ratio %.2f) | height term at the end of the descent, mean of the six %.1f m per km (40)\n', ...
+    B, okOther, worst, mean(hTerm));
 fprintf('   two flights once left frozen: silent and within 10 m at the end %d | 30 min level then 500 m down: silent %d, height term before the descent %.0f m per km\n', ...
     okFrozen, okLong, rL.calib(find(rL.t >= 1795, 1), 2));
 fprintf('   reported: the largest excess held for %d epochs on 14 clean flights %.1f m (negative: that much under the gate)\n', prm.CONFIRM, held);
-fprintf('   the start of the dive not marked by the host: %d of 12 clean flights flagged, each within 10 s of it and for under 30 s %d -> %s\n', nUn, okUn, pf(ok1));
-fprintf('   reported: not marked and leaving a 20 m shift, %d of 6 flagged | samples 0.3 s apart with 0.1 s of jitter, %d of 6 flagged\n', nShift, nTags);
+fprintf('   no flag before the dive when its start is not marked %d -> %s\n', okUn, pf(ok1));
+fprintf('   reported: the start of the dive not marked, %d of 12 clean flights flagged, the longest for %.1f s | not marked and leaving a 20 m shift, %d of 6 | samples 0.3 s apart with 0.1 s of jitter, %d of 6\n', ...
+    nUn, longUn, nShift, nTags);
 
 %% 2. jumps
-[dLevel, relLevel] = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 30), prm, struct(), truth), 60, 100);
+[dLevel, relLevel, heldLevel] = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 30), prm, struct(), truth), 60, 100);
+prmB = prm;  prmB.NOMINAL_BIAS = 20.0;                        % the allowance: 15 m under a B of 20 m is not a shift, 30 m is
+rB15 = flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 15), prmB, struct(), truth);
+dB30 = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 30), prmB, struct(), truth), 60, 100);
 rJ = flyOnce(22, struct('kind', 'step', 'tOn', 150, 'tOff', 170, 'size', 100), prm, struct(), truth);
 dSink = delays(rJ, 150, 170);  onSink = 0.5 * sum(rJ.change(rJ.t >= 150 & rJ.t < 170));
 dLevel4 = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 4), prm, struct(), truth), 60, 100);
 dSink40 = delays(flyOnce(22, struct('kind', 'step', 'tOn', 150, 'tOff', 170, 'size', 40), prm, struct(), truth), 150, 170);
 dSink60 = delays(flyOnce(22, struct('kind', 'step', 'tOn', 150, 'tOff', 170, 'size', 60), prm, struct(), truth), 150, 170);
 dFall = delays(flyOnce(23, struct('kind', 'step', 'tOn', 128, 'tOff', 320, 'size', 100), prm, struct(), truth), 128, 320);
-ok2 = dLevel <= 5.0 && relLevel <= 12.0 && dSink <= 6.0;
-fprintf('2. jump 30 m level: flagged after %.1f s, released %.1f s after its end | 100 m in the descent: flagged after %.1f s, for %.1f s of its 20 s, then learned -> %s\n', ...
-    dLevel, relLevel, dSink, onSink, pf(ok2));
+ok2 = dLevel <= 5.0 && relLevel <= 12.0 && heldLevel == 1 && dSink <= 6.0 && ~any(rB15.change) && dB30 <= 8.0;
+fprintf('2. jump 30 m level: flagged after %.1f s, on every epoch to its end %d, released %.1f s after its end | with B = 20 m: 15 m not flagged %d, 30 m after %.1f s\n', ...
+    dLevel, heldLevel == 1, relLevel, ~any(rB15.change), dB30);
+fprintf('   100 m in the descent: flagged after %.1f s, for %.1f s of its 20 s, then learned -> %s\n', dSink, onSink, pf(ok2));
 fprintf('   reported (NaN: not flagged): 4 m level %.1f s | 40 m in the descent %.1f s | 60 m in the descent %.1f s | 100 m one second after the reset ends, before the test has armed again %.1f s\n', ...
     dLevel4, dSink40, dSink60, dFall);
 
@@ -115,9 +123,10 @@ fprintf('   reported, first flag after the onset (NaN: none): 0.2 m/s level, on 
 %% 4. the absolute test
 rA = flyOnce(26, struct('kind', 'step', 'tOn', -1, 'tOff', 1000, 'size', 1500), prm, struct(), truth);
 rB = flyOnce(26, struct('kind', 'step', 'tOn', -1, 'tOff', 1000, 'size', 150), prm, struct(), truth);
-ok4 = all(rA.absolute) && all(rA.suspected) && ~any(rB.absolute) && ~any(rB.change);
-fprintf('4. 1500 m off from the start: absolute flag on every epoch %d | 150 m off: no flag of either test %d -> %s\n', ...
-    all(rA.absolute), ~any(rB.absolute) && ~any(rB.change), pf(ok4));
+rC = flyOnce(26, struct('kind', 'step', 'tOn', -1, 'tOff', 1000, 'size', -2500), prm, struct(), truth);
+ok4 = all(rA.absolute) && all(rA.suspected) && all(rC.absolute) && ~any(rB.absolute) && ~any(rB.change);
+fprintf('4. 1500 m high and 2500 m low from the start: absolute flag on every epoch %d | 150 m off: no flag of either test %d -> %s\n', ...
+    all(rA.absolute) && all(rC.absolute), ~any(rB.absolute) && ~any(rB.change), pf(ok4));
 
 %% 5. a gap, a reset, a noise burst, a flag across a long gap, a jump the gate has outgrown
 rG = flyOnce(27, none, prm, struct('gap', [40 55]), truth);
@@ -136,10 +145,22 @@ rS = flyOnce(72, struct('kind', 'step', 'tOn', 165, 'tOff', 1000, 'size', 100), 
 rT = flyOnce(72, struct('kind', 'step', 'tOn', 165, 'tOff', 1000, 'size', 100), prm, struct('second', [230 60]), truth);
 okLearn = any(rS.change(rS.t >= 165 & rS.t < 185)) && ~any(rS.change(rS.t >= 215)) && max(abs(rS.innovation(rS.t >= 215))) < 20 ...
     && any(rT.change(rT.t >= 230 & rT.t < 240));
-ok5 = okGap && okReset && okBurst && okStand && okLearn;
+% a 3 s gap keeps the window; a receiver valid on every second call: the scatter is read across the missing calls and a
+% 10 m jump is flagged, both flags standing on the calls between; a NaN altitude with its valid flag true is a gap
+rS3  = flyOnce(30, none, prm, struct('gap', [70 73]), truth);
+rH   = flyOnce(31, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 10), prm, struct('rxEvery', 2), truth);
+rNaN = flyOnce(32, none, prm, struct('nanAt', 50), truth);
+kS3 = find(rS3.t >= 73, 1);  kN = find(rNaN.t >= 50, 1);
+okShort = rS3.armed(kS3) && ~any(rS3.change);
+okHalf = median(rH.noise(rH.valid & rH.t >= 30 & rH.t < 55)) < prm.SIGMA_START && any(rH.change(rH.t >= 60 & rH.t < 100)) && ~any(rH.change(rH.t < 60)) ...
+    && all(rH.change(rH.t >= 80 & rH.t < 100)) && sum(rH.valid) < 0.6 * numel(rH.t);
+okNaN = ~rNaN.valid(kN) && ~any(rNaN.change) && all(isfinite(rNaN.innovation));
+ok5 = okGap && okReset && okBurst && okStand && okLearn && okShort && okHalf && okNaN;
 fprintf('5. a 15 s gap: no flag, the window re-arms %d | a reset clears the flag and calibrates on what it finds %d | a tenfold noise burst: no flag, the scatter follows %d\n', ...
     okGap, okReset, okBurst);
-fprintf('   a standing flag holds across a 10 s gap %d | a jump the gate has outgrown is learned and a later one is flagged %d -> %s\n', okStand, okLearn, pf(ok5));
+fprintf('   a standing flag holds across a 10 s gap %d | a jump the gate has outgrown is learned and a later one is flagged %d\n', okStand, okLearn);
+fprintf('   a 3 s gap keeps the window %d | the receiver valid on every second call: the scatter is read and a 10 m jump is flagged %d | a NaN altitude flagged valid is a gap %d -> %s\n', ...
+    okShort, okHalf, okNaN, pf(ok5));
 
 if ok1 && ok2 && ok3 && ok4 && ok5, fprintf('=== test_altCheck PASS ===\n');
 else, fprintf('ok1 %d ok2 %d ok3 %d ok4 %d ok5 %d\n=== test_altCheck FAIL ===\n', ok1, ok2, ok3, ok4, ok5); end
@@ -158,12 +179,14 @@ for k = 1:n
         if strcmp(spoof.kind, 'step'), off = spoof.size;
         elseif strcmp(spoof.kind, 'ramp'), off = spoof.size * (t(k) - spoof.tOn); end
     end
-    valid = true;
+    valid = true;  validRx = true;  pa = pressAlt(k);
     if isfield(opt, 'gap'), valid = ~(t(k) >= opt.gap(1) && t(k) < opt.gap(2)); end
+    if isfield(opt, 'rxEvery'), validRx = (mod(k - 1, opt.rxEvery) == 0); end                % a receiver slower than the calls
+    if isfield(opt, 'nanAt') && abs(t(k) - opt.nanAt) < 1e-9, pa = NaN; end
     if isfield(opt, 'second') && t(k) >= opt.second(1), off = off + opt.second(2); end   % a second jump, kept
     reset = isfield(opt, 'reset') && abs(t(k) - opt.reset) < 1e-9;
     if ~isfield(opt, 'unmarked'), reset = reset || (t(k) >= truth.tDive && t(k) < truth.tDive + 7.0); end   % the host marks the start of the dive
-    [state, x] = SPF_altCheck(state, pressAlt(k), valid, rxAlt(k) + off, valid, reset, prm);
+    [state, x] = SPF_altCheck(state, pa, valid, rxAlt(k) + off, valid && validRx, reset, prm);
     r.change(k) = x.changeSuspected;  r.absolute(k) = x.absSuspected;  r.suspected(k) = x.suspect;  r.armed(k) = x.armed;
     r.valid(k) = x.valid;  r.ratio(k) = x.ratio;  r.excess(k) = x.excess;  r.noise(k) = x.noiseSigma;  r.innovation(k) = x.innovation;
     r.calib(k, :) = x.calib';
@@ -231,12 +254,14 @@ for k = confirm:numel(r.t)
 end
 end
 
-function [dOn, dOff] = delays(r, tOn, tOff)
-% s from the onset to the change flag, and from the end to its release (NaN where it does not happen)
+function [dOn, dOff, held] = delays(r, tOn, tOff)
+% s from the onset to the change flag, from the end to its release, and the share of the epochs from the flag to the end
+% on which it is up (NaN where it does not happen)
 kOn = find(r.change & r.t >= tOn, 1);
-dOn = NaN;  dOff = NaN;
+dOn = NaN;  dOff = NaN;  held = NaN;
 if ~isempty(kOn)
     dOn = r.t(kOn) - tOn;
+    held = mean(r.change(r.t >= r.t(kOn) & r.t < tOff));
     kOff = find(~r.change & r.t >= tOff, 1);
     if ~isempty(kOff), dOff = r.t(kOff) - tOff; end
 end

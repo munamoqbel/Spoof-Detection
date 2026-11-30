@@ -655,11 +655,13 @@ classdef STRUCT_SPF
         function [state] = altCheckState
 
             % Init values: no calibration, no window, no flag (SPF_altCheck)
-            windowLength = double(CST_spfParam.WINDOW_LENGTH);
+            windowLength = 10;                                % epochs, the cross-check's own window: 5 s at EPOCH_DT. It does
+                                                              % not follow the gate's WINDOW_LENGTH when that is retuned
             state = struct( ...
                 'init',      false, ...                       % the calibration holds a first pair
                 'armed',     false, ...                       % the change test judges
                 'suspected', false, ...                       % the change test's flag
+                'absLast',   false, ...                       % the absolute test's verdict on the last valid pair
                 'havePrev',  false, ...                       % a valid pair one epoch back
                 'count',     0, ...                           % valid epochs since the calibration or the window started
                 'gap',       0, ...                           % consecutive epochs without a valid pair
@@ -671,9 +673,11 @@ classdef STRUCT_SPF
                 'calibCov',  zeros(3, 3), ...                 % their covariance
                 'dPrev',     0.0, ...                         % m, the difference at the previous valid pair
                 'hPrev',     0.0, ...                         % m, the pressure altitude there
-                'sink',      0.0, ...                         % m/s, the pressure altitude's smoothed rate, positive up
+                'sink',      0.0, ...                         % m/s, the pressure altitude's smoothed rate of change, positive up:
+                                                              % negative in a descent
                 'innBuf',    zeros(windowLength, 1), ...      % m, the last innovations
-                'difBuf',    zeros(3 * windowLength, 1));     % m, the last sample-to-sample changes of the difference
+                'difBuf',    zeros(3 * windowLength, 1));     % m, the last sample-to-sample changes of the difference: three
+                                                              % windows, so that the scatter does not fall with one quiet window
         end
 
         function [prm] = altCheckParam
@@ -681,17 +685,20 @@ classdef STRUCT_SPF
             % the cross-check's constants (docs/HOST_DECISIONS.md section 18)
             prm = struct( ...
                 'EPOCH_DT',      0.5, ...         % s between calls
-                'K_SIGMA',       CST_spfParam.K_FALSE_ALERT, ...   % k_FA of the gate's separation test, on the window median
+                'K_SIGMA',       5.2331, ...      % the article's k_FA for a window of 10 epochs at the SS false-alert budget of
+                                                  % kujur_params over three axes, on the window median; the cross-check's
+                                                  % own figure, which does not follow the gate's when that is retuned
                 'NOMINAL_BIAS',  0.0, ...         % m, the allowance B: the host's. It carries the receiver's own slow height error,
                                                   % which the scatter does not see: the largest excess held for CONFIRM epochs
                                                   % over several clean flights, not over one
-                'SIGMA_MIN',     1.0, ...         % m, the scatter never read below this: a receiver's height noise
+                'SIGMA_MIN',     1.0, ...         % m, the scatter never read below this: a receiver's height noise. Without it
+                                                  % quantised or repeated samples read a scatter of zero and close the gate
                 'SIGMA_START',   5.0, ...         % m, the scatter and the offset's sigma before the buffer can say
                 'MIN_CHANGES',   5, ...           % changes in the buffer before the scatter is read from it; with fewer than a
                                                   % window it is not read below SIGMA_START
                 'SIGMA_HEIGHT0', 100.0, ...       % m per km: 10 %, the standard atmosphere 30 K off, the edge of the climate
                                                   % taken as one sigma
-                'SIGMA_TIMING0', 0.5, ...         % s: the two samples up to one epoch apart, a bound taken as one sigma
+                'SIGMA_TIMING0', 0.29, ...        % s: the two samples up to one epoch apart either way, spread evenly: 0.5 / sqrt(3)
                 'Q_OFFSET',      0.04, ...        % m^2 per s: 2 m in 100 s, a hPa per 100 km at sea level crossed at 250 m/s. The
                                                   % receiver's own slow error is not in it and goes to B. A level flag on a
                                                   % jump of J m stands (J / K_SIGMA)^2 / Q_OFFSET seconds
@@ -703,7 +710,7 @@ classdef STRUCT_SPF
                 'ALPHA_SINK',    0.25, ...        % the share of each epoch's rate in the smoothed sink: 2 s at EPOCH_DT
                 'GATE',          3.0, ...         % sigma: an innovation beyond it is not learned
                 'CONFIRM',       3, ...           % epochs over the gate that set the flag
-                'RELEASE',       10, ...          % epochs under it that clear the flag: one window
+                'RELEASE',       10, ...          % judged epochs under it that clear the flag: a number of its own, one window here
                 'ARM_EPOCHS',    20, ...          % valid epochs before the change test judges
                 'GAP_MAX',       10, ...          % epochs without a valid pair after which the window starts afresh
                 'ABS_BASE',      440.0, ...       % m: the geoid under an ellipsoidal height (107 m) and 40 hPa of surface pressure at 8.3 m per hPa

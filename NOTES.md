@@ -481,7 +481,13 @@ the atmosphere's temperature error, 4.8 m/s at a sink of 120 m/s and
 4 %: the test holds the difference against a calibration of offset,
 slope with height and sink term. On a level leg it reads metres, in a
 fast descent tens of metres, and at an event the host marks with `reset`
-nothing below the absolute limit.
+nothing below the absolute limit. Three independent reviews corrected it
+before and after its first commit, and a plain fast-minus-slow filter
+was measured against it: as good on the level, blind in a descent. Open
+options, none built: a slower reference beside the calibration for level
+drags under 0.3 m/s, which it learns whole today; the slope kept through
+a `reset`, since an event shifts the port and not the atmosphere; judging
+at once after a long gap instead of 10 s later.
 
 Waiting on the user: a clean flight log through `altCheckReplay`, which
 gives the allowance and the reach on the real sensors, and the two

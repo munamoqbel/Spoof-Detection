@@ -107,7 +107,12 @@
 %
 % ASSUMPTIONS AND LIMITATIONS:
 % One call per epoch of EPOCH_DT; an epoch without a valid pair is counted
-% as a gap, and after GAP_MAX of them the window starts afresh. The change
+% as a gap, and after more than GAP_MAX of them the window starts afresh
+% and the test judges again ARM_EPOCHS valid epochs later. On a call
+% without a valid pair the two flags are the last ones and the numbers
+% are zero. The window, N epochs, and the counts of altCheckParam are
+% epochs: the delays and the reach quoted in section 18 are for N = 10 at
+% an EPOCH_DT of 0.5 s and scale with both. The change
 % test judges after ARM_EPOCHS valid epochs with a full window, so a spoof
 % already on when the calibration starts, at start-up or at a reset, is
 % calibrated in and left to the absolute test, which is loose: a jump
@@ -126,7 +131,8 @@
 % watches the flags. The timing term is read low and the height term is
 % disturbed by a pull-out: a second descent starts from that. A spoof that
 % holds the receiver's height true is not seen at all. The allowance B is
-% zero here and is the host's: it carries the receiver's own slow height
+% zero here and is the host's, as the gate's NOMINAL_BIAS is: it carries
+% the receiver's own slow height
 % error, which the scatter does not see, and is the largest excess held
 % for CONFIRM epochs over several clean flights, not over one
 % (tools/altCheckReplay). Element loops on fixed sizes (Coder); no
@@ -155,30 +161,35 @@ if (reset)
     stateOut = STRUCT_SPF.altCheckState;
 end
 
-valid = pressAltValid && rxAltValid && isfinite(pressAlt) && isfinite(rxAlt);
+pressAltM = double(pressAlt);                       % the host's altitudes in whatever class it keeps them
+rxAltM    = double(rxAlt);
+valid = pressAltValid && rxAltValid && isfinite(pressAltM) && isfinite(rxAltM);
 
 if (~valid)
-    % ---- a gap: nothing to judge; the flag and the calibration stand ----
-    stateOut.gap      = stateOut.gap + 1;
-    stateOut.havePrev = false;                      % the next change would span the gap
+    % ---- a gap: nothing to judge; both flags and the calibration stand ----
+    stateOut.gap = stateOut.gap + 1;
     if (stateOut.gap > prm.GAP_MAX)
-        stateOut.armed   = false;                   % the window starts afresh after a long gap
+        stateOut.havePrev = false;                  % no change is read across a long gap
+        stateOut.armed    = false;                  % the window starts afresh after a long gap
         stateOut.fill    = 0;
         stateOut.difFill = 0;
         stateOut.count   = 0;
         stateOut.above   = 0;
         stateOut.below   = 0;
     end
+        %       that gives its altitude on every second call
     altXCheck.changeSuspected = stateOut.suspected;
-    altXCheck.suspect         = stateOut.suspected;
+    altXCheck.absSuspected    = stateOut.absLast;
+    altXCheck.suspect         = stateOut.suspected || stateOut.absLast;
     altXCheck.armed           = stateOut.armed;
     altXCheck.calib           = stateOut.calib;
 else
-    altDiff = rxAlt - pressAlt;
-    elapsed = (double(stateOut.gap) + 1.0) * prm.EPOCH_DT;
+    altDiff = rxAltM - pressAltM;
+    elapsed = (stateOut.gap + 1.0) * prm.EPOCH_DT;
 
     % ---- the absolute test: no history needed ----
-    absSuspected = (abs(altDiff) > prm.ABS_BASE + prm.ABS_SLOPE * max(pressAlt, 0.0));
+    absSuspected = (abs(altDiff) > prm.ABS_BASE + prm.ABS_SLOPE * max(pressAltM, 0.0));
+    stateOut.absLast = absSuspected;
 
     innovation = 0.0;
     sigma      = 0.0;
@@ -259,7 +270,7 @@ else
         stateOut.innBuf(windowLength) = innovation;
         stateOut.fill = min(stateOut.fill + 1, windowLength);
         shift = SPF_medianOfLast(stateOut.innBuf, stateOut.fill);
-        gate   = prm.K_SIGMA * sqrt(calVar + MEDIAN_FACTOR * noiseVar / double(stateOut.fill));
+        gate   = prm.K_SIGMA * sqrt(calVar + MEDIAN_FACTOR * noiseVar / stateOut.fill);
         ratio  = max(abs(shift) - prm.NOMINAL_BIAS, 0.0) / gate;
         excess = abs(shift) - gate;                     % m, before the allowance: what B has to cover on a clean flight
 
@@ -307,12 +318,12 @@ else
         stateOut.calibCov = (calibCov + calibCov') / 2.0;
 
         % ---- the sink rate from the pressure altitude itself, smoothed, for the next call ----
-        rate = (pressAlt - stateOut.hPrev) / elapsed;
+        rate = (pressAltM - stateOut.hPrev) / elapsed;
         stateOut.sink = stateOut.sink + prm.ALPHA_SINK * (rate - stateOut.sink);
     end
 
     stateOut.dPrev    = altDiff;
-    stateOut.hPrev    = pressAlt;
+    stateOut.hPrev    = pressAltM;
     stateOut.havePrev = true;
     stateOut.gap      = 0;
 

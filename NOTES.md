@@ -49,31 +49,42 @@ table with `matrixTable(rows)`.
 | 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m |
 | optional | step 40 m D | the vertical floor from above |
 
-Run 10 against what was expected. The detection was clean: at the latch
-the nav had followed 4.9 m of the 34 m the spoof had moved, so the host
-follows a fast drag far less than run 7's lag scales to. The arithmetic
-written before the run, an anchor carrying 1.1 to 1.5 m/s and a coast
-100 m off by 1400 s, was wrong; the nearly clean coast expected earlier
-was right about the anchor. What neither priced is the drift of the coast
-over the hold: 23 m in 89 s, north the larger part. The re-admission takes
-a GNSS within about 15 to 20 m of the coast per axis, the 16.4 and 15.2 m
-one window latches on in `docs/HOST_DECISIONS.md` section 14 and the first
-probation window's gate near 20 m, and the long-coast statistics below put
-the INS's own wander at a median of 19 m in 100 s. A hold of that length
-therefore ends inside the radius about half the time: rows 3 and 4 did, at
-12.1 and 17.5 m, row 10 did not. The passes from 1400.3 s came on the rows
-the spike filter had left after the step back, which do not see position;
-the probation they opened was vetoed, as designed, when the ranges
-returned and the trial jumped north. From then on the gap grew with the
-coast's drift and nothing could end the hold before the limit. Section 9
-of `docs/HOST_DECISIONS.md` still gives the bound's reach as some 100 s
-and as two to three minutes; correct it with the table. Open on this row:
-whether the 23 m is the INS's own or partly left by the drag, read from
-the long-coast separation at 1400 s of a run that stayed NOMINAL there;
-and why the latch came at 11.4 s when a nav that does not follow gives
-7 s by section 14's sigma. The row was printed with the matrixRow before
-`coastSig`; its PL of 12 km at the hand-back is the monitors' on windows
-opened on the coast's own covariance.
+Run 10 against what was expected. The latch came 11.4 s after the onset
+and the anchor is the window opened 5 s before the latch, so the coast
+started 6.4 s inside the drag; the nav had then followed 4.9 m of the 34 m
+the spoof had moved. The check, on run 5, which stayed NOMINAL through
+1400 s: its oldest long coast, 86.5 s old at 1400 s, reads N -9.1,
+E -8.2 m, 12.2 m, the INS's own drift on that stretch. The log's
+separations carry the sign of the KF state, and on this host the nav moves
+by the negative of a state increment, as the scripts of section 3 show, so
+the reading is the coast minus the nav; rows 3 and 4 confirm it if their
+errors at tOff read south and west. Run 10's coast stood at N -16.5,
+E +15.7 m at about the same age: the drag left about +24 m east in it by
+1400 s, a quarter of a metre per second carried by the anchor, and the
+7 m north are not attributable, the two coasts starting 7 s apart. The
+INS's own 12 m lies inside the re-admission radius, about 15 to 20 m per
+axis, the 16.4 and 15.2 m one window latches on in
+`docs/HOST_DECISIONS.md` section 14 and the first probation window's gate
+near 20 m; rows 3 and 4 are that case on the same stretch, 12.1 and
+17.5 m, handed back. Row 10 stranded on what the drag left in the anchor,
+not on the INS. The passes from 1400.3 s came on the rows the spike
+filter had left after the step back, which do not see position; the
+probation they opened was vetoed, as designed, when the ranges returned
+and the trial jumped. From then on the gap grew and nothing could end the
+hold before the limit.
+
+Two readings of this row were wrong. The arithmetic written before the
+run had the mechanism, an anchor inside the drag, and five times the
+size, 1.1 to 1.5 m/s. The reading written right after the run, the INS's
+own drift and a hold that ends inside the radius half the time by chance,
+ignored that rows 3, 4 and 10 share the stretch and the IMU errors.
+Across the run the wander has a median of 19 m in 100 s, at the edge of
+the radius, so section 9 of `docs/HOST_DECISIONS.md`, some 100 s and two
+to three minutes for the bound's reach, is still optimistic; correct it
+with the table. Open on this row: why the latch came at 11.4 s when a nav
+that does not follow gives 7 s by section 14's sigma. The row was printed
+with the matrixRow before `coastSig`; its PL of 12 km at the hand-back is
+the monitors' on windows opened on the coast's own covariance.
 
 Long-coast statistics from run 4's clean stretch, 100 s INS-only coasts:
 wander median 19 m, 95th percentile 66 m, maximum 111 m, decreasing along
@@ -149,11 +160,16 @@ isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7
 
 After the table:
 
-- The end of a hold: run 10 is the measured need. A hold longer than
-  about a minute strands the nav about half the time on this INS, and the
-  hold limit sets the price, the INS's drift at its length. The user
-  decides between a shorter limit, a constant, and a way to read that the
-  spoof has ended, a mechanism that opens a door of the coast's own PL.
+- The anchor inside a drag: run 10 is the measured need, about +24 m
+  east left in the coast by a 3 m/s drag latched after 11.4 s. Two
+  candidates, one change per run. The drag test on the range-rate rows,
+  below, latches at the first epochs and puts the anchor before the
+  onset. Or, at a latch by the CPI, the anchor that closed before the
+  alarming window opened: a CPI alarm speaks of the last N epochs, so the
+  certified coast is 9.5 s back instead of 5 s, 1.9 s into run 10's drag
+  instead of 6.4 s.
+- The hold limit: priced by rows 6, 7 and 10 at 818, 918 and 307 m; the
+  user's decision. A stranded hold costs the INS's drift at the limit.
 - Vertical monitor on the pressure-altitude bias state, a separate monitor
   inside the gate: article-style SS with a 30 s window; the clean maximum
   of that state's increment is 2.08 m per 5 s and 4.52 m per 30 s, the
@@ -216,9 +232,12 @@ Host-side, for the user:
   realisation scaled inside and outside the datasheet sigma and passes on
   both. Install as in section 7 before judging a red suite.
 - Scaling run 7's lag linearly to a faster drag: the host weights down
-  the rows far from the filter, so a fast drag is followed less. And
-  reading a hold's outcome from the anchor alone: the coast's drift over
-  the hold decides the re-admission.
+  the rows far from the filter, so a fast drag is followed less.
+- Explaining a row before reading its twins. Rows on the same stretch
+  share the IMU errors, so a difference between them is the gate's state,
+  not chance: rows 3 and 4 against row 10.
+- The sign of the log's separations. `longSep` and `ssSep` are in the KF
+  state's convention; on this host that is the coast minus the nav.
 - The deploy equivalence command of `CLAUDE.md` added the tools folder
   after `octaveHeadless` had changed directory and found nothing.
   Corrected there.

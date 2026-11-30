@@ -78,7 +78,15 @@ wrong on every row at once is held out until it agrees with the IMU again;
 its state and constants come from `STRUCT_SPF.dopplerScreenState` and
 `dopplerScreenParam`, the host writes the update's velocity step into the
 state after each update, and the flag it returns puts the range-rate rows'
-R at the host's maximum for the epoch, nothing else (section 17). The S the monitors read is the host's S
+R at the host's maximum for the epoch, nothing else (section 17).
+`SPF_altCheck` is an eighth, beside the gate and for the host's own use:
+the receiver's altitude against the pressure altitude, a loose limit on
+the difference itself and a test of its change against a calibration
+learned while the two agree; its state and constants come from
+`STRUCT_SPF.altCheckState` and `altCheckParam`, the host gives the
+pressure altitude in metres from its own conversion and marks with
+`reset` an event that shifts the static source, and the two flags it
+returns are telemetry (section 18). The S the monitors read is the host's S
 plus H dP H' (`SPF_floorInnovCov`): the floors' increase and, on the
 receiver clock bias states, a clock floor (`CPI_CLOCK_STATES`,
 `CPI_CLOCK_SIGMA`, 30 m): a shift common to every range is a clock, and

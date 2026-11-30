@@ -270,7 +270,16 @@ Host-side, for the user:
 - A first calibration of the altitude difference took the height change
   and the sink rate from the same sample as the difference. That sample's
   pressure noise sits in both with opposite signs and was read as a
-  height term of minus one. Regressors come from earlier samples.
+  height term of minus one. Regressors come from earlier samples, and
+  that was still not enough: in level flight the smoothed sink is noise,
+  and after an hour the height term stood at 375 m per km and the next
+  descent was flagged. The regressors are now zero while the sink is
+  inside its own noise.
+- The cross-check as first built also froze for good after a bad start in
+  a dive. Twelve test flights with one level leg of two minutes showed
+  neither fault; a reviewer's Monte Carlo over thousands of flights did.
+  A statistical function is tested at scale, and its test flight holds
+  the long quiet stretch as well as the event.
 
 ## 7. The session's environment
 
@@ -279,8 +288,8 @@ installs it. Before the suite:
 `apt-get update -qq` and
 `apt-get install -y -qq --no-install-recommends octave octave-statistics libopenblas0`,
 about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
-OpenBLAS, on which the suite reads 34 of 34 in about 20 minutes, up to
-40 when other jobs share the four cores.
+OpenBLAS, on which the suite reads 37 of 37 in about 25 minutes, up to
+45 when other jobs share the four cores.
 
 Studies with several agents: this machine runs two agents of a workflow at
 a time and each takes half an hour or more when it runs Octave, so a
@@ -437,3 +446,50 @@ since no step row stranded on the host, and a forged undo was admitted
 52 m off in scratch. A veto on a standing alarm bridged by the range-rate
 rows is unproven on its one case, run 9, where those rows were 0.15 to
 0.25 m/s off inside the hold.
+
+## 11. Pressure altitude
+
+The user asked for the pressure altitude as a separate reference: to
+know that an attack has started or ended, alone or to tailor the two
+detectors, and for the absolute cross-check of the host to become a test
+of the difference in time, with a simple filter against the noise of a
+fast descent.
+
+What a study of it as a reference inside the gate found. It can show
+that a height attack has started. It cannot show that any attack has
+ended: the two heights agree at the end of every attack, and all through
+an attack that keeps the height true. The filter's own pressure bias
+state is calibrated by the GNSS it would judge, so a slow height walk
+carries it along. No veto rests on it, and it moves none of the
+horizontal rows. What is left, each behind a replay on the saved records
+and none built:
+
+| step | what | decided by |
+|---|---|---|
+| 1 | the CPI's vertical reading on the GNSS rows alone. With the pressure row inside the projection a height step read at about half its size in scratch, which may be what sets the 33 m floor | `cpiReplay` on the clean twin and on row 5 with that row out |
+| 2 | a fourth SS axis on the separation of the pressure bias state, only if a height drag row asks for it | `ssReplay` with that state added |
+| 3 | the host's pressure-only update in COAST, the gate's coast covariance left as it is, only if the hold limit is lengthened | the height error through the holds of rows 6, 7 and 10 |
+
+Built this session, beside the gate: `SPF_altCheck.m`, the cross-check
+as a host function, with `tools/altCheckReplay.m` for a logged flight and
+`tools/spoofInjectSol.m` for the simulation; `docs/HOST_DECISIONS.md`
+section 18 has the design and what it reaches. It is my own design from
+the physics: nothing of the user's draft, its name, its constants or its
+conversion is in the repository. The difference in time alone does not
+work in a descent, since the difference itself moves with the height by
+the atmosphere's temperature error, 4.8 m/s at a sink of 120 m/s and
+4 %: the test holds the difference against a calibration of offset,
+slope with height and sink term. On a level leg it reads metres, in a
+fast descent tens of metres, and at an event the host marks with `reset`
+nothing below the absolute limit.
+
+Waiting on the user: a clean flight log through `altCheckReplay`, which
+gives the allowance and the reach on the real sensors, and the two
+scripts sent earlier, the change of the pressure bias state over 10, 60,
+120 and 240 epochs on run 14 and the characterisation of the altitude
+difference on the flight log.
+
+The injection matrix cannot test the cross-check as it stands: the
+receiver's own solution in the recordings is truthful. `spoofInjectSol`
+called beside `spoofInject` closes that, and the same holds for the
+host's 5 km reset, which reads the receiver's solution.

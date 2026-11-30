@@ -452,24 +452,6 @@ classdef STRUCT_SPF
                 anchor, dwellCount, probationCount, coastCount, armed, armCount, longCoast, sigmaLatch, probationPastLimit);
         end
 
-        function [altXCheck] = setAltXCheck(suspect, altDiff)
-
-            % Define structure
-            altXCheck = struct( ...
-                'suspect', suspect, ...
-                'altDiff', altDiff);
-
-        end
-
-        function [altXCheck] = zeroAltXCheck
-
-            % Init values
-            suspect = false;
-            altDiff = 0.0;
-
-            altXCheck = STRUCT_SPF.setAltXCheck(suspect, altDiff);
-        end
-
         %% ---------------- telemetry / commands ----------------
         function [spoofTel] = setTel(info, kfCommand, nav)
 
@@ -667,6 +649,91 @@ classdef STRUCT_SPF
                 'EPOCH_DT',      0.5, ...         % s between calls
                 'MIN_RATE_ROWS', 4, ...           % rate rows needed for a fit with redundancy
                 'ROWS_SIGN',     -1);             % -1: the innovation is predicted minus measured
+        end
+
+        %% ---------------- host-side altitude cross-check ----------------
+        function [state] = altCheckState
+
+            % Init values: no calibration, no window, no flag (SPF_altCheck)
+            windowLength = double(CST_spfParam.WINDOW_LENGTH);
+            state = struct( ...
+                'init',      false, ...                       % the calibration holds a first pair
+                'armed',     false, ...                       % the change test judges
+                'suspected', false, ...                       % the change test's flag
+                'havePrev',  false, ...                       % a valid pair one epoch back
+                'count',     0, ...                           % valid epochs since the calibration or the window started
+                'gap',       0, ...                           % consecutive epochs without a valid pair
+                'above',     0, ...                           % consecutive epochs with the window median over its gate
+                'below',     0, ...                           % consecutive epochs with it under
+                'fill',      0, ...                           % epochs in the window
+                'difFill',   0, ...                           % changes in the scatter buffer
+                'calib',     zeros(3, 1), ...                 % offset at the present height (m), height term (m per km), timing term (s)
+                'calibCov',  zeros(3, 3), ...                 % their covariance
+                'dPrev',     0.0, ...                         % m, the difference at the previous valid pair
+                'hPrev',     0.0, ...                         % m, the pressure altitude there
+                'sink',      0.0, ...                         % m/s, the pressure altitude's smoothed rate, positive up
+                'innBuf',    zeros(windowLength, 1), ...      % m, the last innovations
+                'difBuf',    zeros(3 * windowLength, 1));     % m, the last sample-to-sample changes of the difference
+        end
+
+        function [prm] = altCheckParam
+
+            % the cross-check's constants (docs/HOST_DECISIONS.md section 18)
+            prm = struct( ...
+                'EPOCH_DT',      0.5, ...         % s between calls
+                'K_SIGMA',       CST_spfParam.K_FALSE_ALERT, ...   % k_FA of the gate's separation test, on the window median
+                'NOMINAL_BIAS',  0.0, ...         % m, the allowance B: the host's. It carries the receiver's own slow height error,
+                                                  % which the scatter does not see: the largest excess held for CONFIRM epochs
+                                                  % over several clean flights, not over one
+                'SIGMA_MIN',     1.0, ...         % m, the scatter never read below this: a receiver's height noise
+                'SIGMA_START',   5.0, ...         % m, the scatter and the offset's sigma before the buffer can say
+                'MIN_CHANGES',   5, ...           % changes in the buffer before the scatter is read from it; with fewer than a
+                                                  % window it is not read below SIGMA_START
+                'SIGMA_HEIGHT0', 100.0, ...       % m per km: 10 %, the standard atmosphere 30 K off, the edge of the climate
+                                                  % taken as one sigma
+                'SIGMA_TIMING0', 0.5, ...         % s: the two samples up to one epoch apart, a bound taken as one sigma
+                'Q_OFFSET',      0.04, ...        % m^2 per s: 2 m in 100 s, a hPa per 100 km at sea level crossed at 250 m/s. The
+                                                  % receiver's own slow error is not in it and goes to B. A level flag on a
+                                                  % jump of J m stands (J / K_SIGMA)^2 / Q_OFFSET seconds
+                'Q_HEIGHT',      225.0, ...       % (m per km)^2 per km of height change: 15 m per km per root km, some 5 K between
+                                                  % layers. Provisional and the host's: from the wander of the learned height
+                                                  % term along a clean descent. It sets the gate in a descent: at 25 a 40 m
+                                                  % jump at 120 m/s was flagged in 72 % of synthetic flights against 13 % here
+                'Q_TIMING',      1.0e-6, ...      % s^2 per s: the mismatch is the installation's and stays
+                'ALPHA_SINK',    0.25, ...        % the share of each epoch's rate in the smoothed sink: 2 s at EPOCH_DT
+                'GATE',          3.0, ...         % sigma: an innovation beyond it is not learned
+                'CONFIRM',       3, ...           % epochs over the gate that set the flag
+                'RELEASE',       10, ...          % epochs under it that clear the flag: one window
+                'ARM_EPOCHS',    20, ...          % valid epochs before the change test judges
+                'GAP_MAX',       10, ...          % epochs without a valid pair after which the window starts afresh
+                'ABS_BASE',      440.0, ...       % m: the geoid under an ellipsoidal height (107 m) and 40 hPa of surface pressure at 8.3 m per hPa
+                'ABS_SLOPE',     0.10);           % m per m of pressure altitude: 10 %, the standard atmosphere 30 K off
+        end
+
+        function [altXCheck] = setAltXCheck(suspect, changeSuspected, absSuspected, armed, valid, ...
+                altDiff, innovation, sigma, ratio, excess, noiseSigma, calib)
+
+            % Define structure
+            altXCheck = struct( ...
+                'suspect',         logical(suspect), ...          % either test
+                'changeSuspected', logical(changeSuspected), ...  % the difference moved away from its calibration
+                'absSuspected',    logical(absSuspected), ...     % the difference itself is beyond the absolute limit
+                'armed',           logical(armed), ...            % the change test judges
+                'valid',           logical(valid), ...            % both altitudes usable this call
+                'altDiff',         altDiff, ...                   % m, receiver altitude minus pressure altitude
+                'innovation',      innovation, ...                % m, what the calibration does not explain
+                'sigma',           sigma, ...                     % m, of the innovation
+                'ratio',           ratio, ...                     % the window median beyond the allowance over its gate, over above 1
+                'excess',          excess, ...                    % m, the window median beyond its gate before the allowance: held for
+                                                                  % CONFIRM armed epochs on clean flights it is what B has to cover
+                'noiseSigma',      noiseSigma, ...                % m, the scatter read from the sample-to-sample changes
+                'calib',           calib);                        % [3 x 1] offset (m), height term (m per km), timing term (s)
+        end
+
+        function [altXCheck] = zeroAltXCheck
+
+            % Init values
+            altXCheck = STRUCT_SPF.setAltXCheck(false, false, false, false, false, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, zeros(3, 1));
         end
 
     end

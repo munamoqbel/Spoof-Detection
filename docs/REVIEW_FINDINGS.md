@@ -42,7 +42,7 @@ were "info"), 33 verdicts were lost to a session usage limit and are marked
 | 17 | Persistent sys/epoch: a host `clear functions` silently re-arms feedback | major | **documented**; host must pass resetRequest deliberately |
 | 18 | SS window runs N-1 tests / coast propagations while CPI uses N innovations | info | by design (CPI-aligned window); documented |
 | 19 | Anchor is the clean window's INS-only coast rather than the window's final KF solution | info | by design (conservative; the coast never ingested the suspect GNSS) |
-| 20 | altXCheck struct unused; no independent altitude source | info | left for a later baro cross-check |
+| 20 | altXCheck struct unused; no independent altitude source | info | filled since by the host-side `SPF_altCheck`, `docs/HOST_DECISIONS.md` section 18 |
 
 ## Unverified (skeptic pass lost to the usage limit)
 - PROBATION/handback require the host EKF to run open-loop for 18 epochs and accept a reseed (integration).

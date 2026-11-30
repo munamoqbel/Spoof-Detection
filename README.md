@@ -342,6 +342,28 @@ gate call, zero when it precedes it, more when a reset is missed), compares
 the coupling blocks of accumPhi with the error dynamics, and repeats the
 one-step prediction with the host's own accumPhi and accumQ.
 
+`SPF_altCheck.m` (root and `deploy/`) is a second function for the host,
+beside the gate: the receiver's altitude against the pressure altitude,
+the one height reference a spoofer of the signals cannot touch
+(`docs/HOST_DECISIONS.md` section 18). The difference itself moves by
+hundreds of metres with the weather and the height, so it is only held
+against a loose limit, for a spoof already on at start-up; the test that
+reads metres holds the difference against a calibration learned while
+the two agree, its offset, its slope with height and what goes with the
+sink rate, and flags the median of the last innovations beyond the
+article's separation gate. The host carries its state
+(`STRUCT_SPF.altCheckState`, `altCheckParam`), gives the pressure
+altitude in metres from its own conversion and marks with `reset` an
+event that shifts the static source. The flags are telemetry.
+`tests/test_altCheck.m` flies it through a synthetic flight with a dive:
+clean flights, jumps, drags, gaps, noise bursts. `tools/altCheckReplay.m`
+replays it over a logged clean flight and prints the scatter it reads per
+band of sink rate, the allowance that flight needs and what the test
+would then catch. `tools/spoofInjectSol.m` puts a scenario's offset into
+the receiver's own position and velocity, which `tools/spoofInject.m`
+leaves truthful, so that what reads the receiver's solution sees in the
+simulation what it would in a real attack.
+
 `tools/spoofProfile.m` reads the spfMeas records of a spoofed run and says
 what the spoof did to the measurements when its profile is not known: per
 epoch it splits the range rows where a gap in their innovations is wider

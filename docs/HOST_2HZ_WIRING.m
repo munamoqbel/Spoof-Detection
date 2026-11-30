@@ -167,6 +167,24 @@
 %   stays, the ranges and the pressure row update as before, and the gate
 %   reads every row at the nominal R; the flag may go to it as telemetry,
 %   never as a blank row.
+%   The altitude cross-check (HOST_DECISIONS section 18) is one call per
+%   epoch, anywhere the receiver's altitude and the static pressure of that
+%   epoch are at hand; it reads neither the filter nor the gate:
+%     [altCheck, altXCheck] = SPF_altCheck(altCheck, pressAlt, pressAltValid, ...
+%         rxAlt, rxAltValid, sourceShift, altCheckPrm);
+%   altCheck persists (STRUCT_SPF.altCheckState at init) and altCheckPrm is
+%   STRUCT_SPF.altCheckParam with the host's NOMINAL_BIAS; pressAlt is the
+%   pressure altitude in metres from the host's own conversion of the static
+%   pressure, rxAlt the receiver's altitude in metres, each with its valid
+%   flag; sourceShift is true for as long as an event shifts the static
+%   source itself (a change of configuration, or of the flow around the port
+%   with speed or load factor), which starts the calibration afresh.
+%   altXCheck.changeSuspected and altXCheck.absSuspected are telemetry: the
+%   first is an event that ages out, so a host that acts on it latches it
+%   and clears it with the reset; altXCheck.armed and noiseSigma say whether
+%   and how finely the change test is judging. In the simulation the
+%   receiver's solution must carry the injected offset for the function to
+%   see anything (tools/spoofInjectSol beside tools/spoofInject).
 %
 % ----------------------------------------------------------------------
 %  2 Hz function (complete skeleton; ONE setKF per epoch, never two)

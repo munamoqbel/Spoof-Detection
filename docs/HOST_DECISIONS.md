@@ -755,3 +755,153 @@ the applied velocity correction in place of the update's step. Open: the
 loss read on run 10; that comparison; the floor, left at 0.2 for the first
 run with the screen; the reversing stretch at 304 to 344 s, a receiver
 behaviour to look at in its raw output.
+
+## 18. The altitude cross-check
+
+What it is for. A receiver computes its position from the signals it
+tracks, so under a real attack its own altitude sits at the spoofed
+height. The pressure altitude is the one height reference a spoofer of
+the GNSS signals cannot touch. `SPF_altCheck` is a function for the host,
+beside the gate and not inside it: it reads the receiver's altitude
+against the pressure altitude and returns two flags as telemetry. It sees
+an attack only through its vertical part; a spoof that keeps the height
+true is invisible to it. The gate's own vertical floor is the 21.7 m of
+section 14 for one window and above 30 m on a host run, so a second
+vertical reading that does not go through the filter has its place.
+
+Why the difference itself is a poor statistic. The pressure altitude is
+the height in a standard atmosphere, the receiver's a geometric one. The
+two differ by about 8 m per hPa of surface pressure off the standard, by
+about 4 % of the height per 10 K off the standard temperature, and by up
+to 107 m of geoid when the receiver gives a height above the ellipsoid;
+no datasheet of the pressure sensor changes this, a typical sensor being
+right to a hPa while the weather moves the difference by hundreds of
+metres. A limit on the difference therefore has to be loose,
+`ABS_BASE + ABS_SLOPE` times the pressure altitude, 440 m and a tenth of
+the height here, the geoid and 40 hPa at 8.3 m per hPa and a temperature
+25 K off. It is kept as the second flag because it needs no history: it
+is the only test that can see a spoof already on at start-up or placed at
+a reset.
+
+The change test. What a spoof moves is the difference in time, and the
+difference also moves by itself: with the height through the temperature
+error, 4.8 m/s at a sink of 120 m/s in an atmosphere 4 % off, and with
+the sink rate through the time between the two samples. A filter on the
+change alone flags every descent. So the difference is held against a
+calibration of three terms learned while the two agree, a Kalman filter
+of the offset at the present height, its slope with height and what goes
+with the sink rate. The height change and the sink come from the
+pressure altitude's earlier samples, and both are taken as zero while
+the sink is within three sigma of what the noise alone gives its
+smoothed rate: a regressor made of noise is read as a slope, minus one
+when it holds the current sample, and with the earlier ones still 375 m
+per km after an hour of level flight, after which a descent of 500 m was
+flagged in 140 of 200 clean flights. The scatter is read from the
+sample-to-sample changes of the difference as a median absolute
+deviation, so it follows a noisy phase within half a window and a jump
+does not move it; with fewer changes than a window it is not read below
+its starting value. The statistic is the median of the last
+`WINDOW_LENGTH` innovations against the article's separation gate,
+`K_FALSE_ALERT` times its sigma plus the allowance B: a shift moves the
+median, a burst of noise does not. Three epochs over the gate set the
+flag, ten judged epochs under it clear it. The calibration learns on
+epochs that are not flagged, with the window median under its gate and
+the sample within three sigma of that median: a single wild sample is
+refused, and a shift the median confirms and the gate cannot call one is
+learned. With the sample held against zero instead, a calibration that
+started badly in a dive refused every later sample and ended the flight
+frozen, hundreds of metres off, silent and still marked as armed.
+
+The flag is an event, not a state. While the calibration is frozen its
+variance grows, with time on a level leg and with the height crossed in a
+descent, and the gate with it; when the gate has grown past the shift
+the flag clears and the shift is learned in full. On a level leg a jump
+of J metres that stays is flagged for about (J / K)^2 / `Q_OFFSET`
+seconds, a minute and a half for 10 m and 13 minutes for 30 m; in a
+descent of 120 m/s for 6 to 34 s, 60 to 400 m. A host that must act for
+longer latches the flag itself and clears it with `reset`.
+
+What the host gives and takes.
+
+| item | from the host | note |
+|---|---|---|
+| `pressAlt`, `pressAltValid` | pressure altitude in metres, its own conversion of the static pressure | any standard-atmosphere formula; its error is what the calibration learns |
+| `rxAlt`, `rxAltValid` | the receiver's altitude in metres | either datum, as long as it stays the same |
+| state | `STRUCT_SPF.altCheckState` at start, carried from call to call | no persistent in the function |
+| constants | `STRUCT_SPF.altCheckParam` | `NOMINAL_BIAS` is the host's, zero in the repository; `Q_HEIGHT` is provisional |
+| `reset` | true while an event shifts the static source itself | a change of configuration, or of the flow around the port with speed or load factor; held until the shift is over |
+| `altXCheck` | `changeSuspected`, `absSuspected`, `suspect`, `armed`, `valid`, `altDiff`, `innovation`, `sigma`, `ratio`, `excess`, `noiseSigma`, `calib` | telemetry; what the host does on a flag is its decision |
+
+Measured, on a synthetic flight only: 120 s level at 8000 m, a dive at
+1 g to a sink of 120 m/s, a steady descent, a pull-out and a level leg,
+the atmosphere 4 % off the standard, the pressure sample 0.12 s late, its
+noise 0.8 m level and 7 m in the descent with a burst at the start of the
+dive, the receiver's altitude with 1.2 m of error correlated over 20 s
+(`tests/test_altCheck.m`). Two independent reviews flew the function
+through harsher cases and through thousands of flights; the corrections
+above are theirs, and their figures are marked. Their detection shares
+were taken before the last corrections, which cost a few points at the
+edge of detection.
+
+| case | result |
+|---|---|
+| clean flights, the start of the dive marked with `reset` | no flag at B = 0, the window median at most 0.68 of its gate and never within 1.6 m of it; review: none flagged and none frozen of 13 000 flights of eleven kinds |
+| half an hour level, then 500 m down | no flag, the slope still at zero before the descent |
+| the start of the dive not marked | flagged in 8 flights of 60 with a transient that decays, in 5 of them to the end of the flight with the calibration run away; review: about one flight in ten |
+| jump on the level leg | 30 m flagged after 3.0 s; review: 4 m in a quarter of the flights, 5 m in three quarters, 6 m in nearly all |
+| jump in the descent at 120 m/s | 100 m flagged after 3.0 s, for 15 of its 20 s; review: 60 m in four flights of five, 40 m in about one of eight |
+| drag on the level leg | 1 m/s flagged after 9.5 s; review: 0.5 m/s after half a minute, 0.4 m/s in most flights, 0.3 m/s in one of seven, slower learned whole |
+| drag in the descent | learned with the slope; review: up to a tenth of the sink rate is never flagged, 20 m/s after 6.5 s |
+| jump placed at a reset | passes: review, some 300 m one way and 750 m the other at 8 km with no flag of either test |
+| noise on the receiver's altitude | opens the gate; review: 20 m of noise, gate 51 m, a 30 m jump not flagged |
+| gap of 15 s, tenfold noise burst | no flag; a standing flag holds across a gap |
+
+So on a level leg the test reads metres, in a fast descent tens of
+metres, and at a marked event nothing below the absolute limit. The host
+can close the last case itself: `altDiff` before the event against
+`altDiff` after it, within the shift a clean event showed. An event that
+is not marked is the function's weak case: what the transient teaches
+the calibration in the first seconds of a dive can leave the flag
+standing for the rest of the flight. The host marks the event, and
+resets on a flag that stands with `ratio` growing. The slope's
+process noise `Q_HEIGHT` sets the gate in a descent and nothing measures
+it yet: at a ninth of its value a 40 m jump at 120 m/s was flagged in
+72 % of the review's flights against 13 %. It is the host's, from the
+wander of the learned slope along a clean descent. Reading the
+telemetry: `noiseSigma` that grows in proportion to the sink rate and is
+quiet on the level is the two samples apart in time or a sensor noisier
+with speed, and pairing the samples by their time tags is the first
+remedy; `noiseSigma` up from an event whatever the sink is the receiver
+or the port after the event; a steady ramp of `altDiff` equal to the
+slope times the sink is the atmosphere and not noise.
+
+The allowance. B carries what the scatter cannot see, the receiver's
+own slow height error. With the 1.2 m over 20 s of the synthetic flight
+B = 0 gives a false flag in ten thousand hours of level flight; with
+twice that error 2.6 an hour, and 0.045 an hour at B = 3 m (review).
+`tools/altCheckReplay.m` replays the function over a logged clean flight
+at any rate: per band of sink rate the scatter it reads and its largest
+statistic, the largest excess over the gate held for three epochs, the
+smallest B with which the flight raises no flag, and with that B what it
+would catch, jumps and drags injected at one time after another. The B
+of one flight is exceeded by the next about every second time, so
+`NOMINAL_BIAS` is the largest over several clean flights with the margin
+the host wants; the receiver's own steps and the port's own shifts that
+are not marked with `reset` belong in it.
+
+In the simulation. `tools/spoofInject.m` puts a spoof into the ranges
+and range rates the host forms from a recording, and the receiver's own
+solution in that recording stays truthful, so the cross-check, and
+anything else on the host that reads the receiver's solution, a reset on
+a gap between the nav and the receiver for one, sees nothing there.
+`tools/spoofInjectSol.m` puts the same offset into the receiver's
+position and velocity, through ECEF as the ranges have it: called once
+per epoch beside `spoofInject`, it makes the receiver's solution what a
+real attack would make it.
+
+Not decided: any role of the flags inside the gate. A study of the
+pressure altitude as a reference found that it can show a height attack
+has started and cannot show that any attack has ended, since the two
+heights agree at the end of every attack and all through one that keeps
+the height true, and that the filter's own pressure bias state is
+calibrated by the GNSS it would judge; no veto rests on either.

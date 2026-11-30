@@ -588,6 +588,27 @@ would read were its S to carry the gate's covariance, with the offset one
 window then latches on, so the cost and the effect of that change are
 read on the log before the gate is touched.
 
+`tools/ssReplay.m` is the same for the SS test, at several window lengths
+at once. From the saved records and the propTel the gate received it
+keeps the windows the gate keeps in NOMINAL, their separations and coast
+covariances, and reads every length from one bank: a gate with a window
+of N epochs tests the windows of 1 to N - 1 increments, with the k_FA
+its length gives from the SS false-alert budget. On the armed NOMINAL
+epochs of a clean stretch it prints, per length and axis, the bias
+allowance the stretch needs for the test to stay silent (the host's rule
+for B, read per length, where the log's ssSep and ssSig give a lower
+bound), the median sigma_SS at the full length, and the slowest drag the
+length catches, the least (k_FA sigma_SS + B) over the window age, with
+the B given and with the B the stretch needs; a drag the filter follows
+with a lag separates later, so the figure is the floor of the test, not
+a latch time. On a spoofed run, given tOn, it prints per length the
+first epoch the test would have alarmed and the largest ratio, up to the
+last epoch before the logged run's first latch, the span over which the
+records are still the host's own updates. With a log it also says whether
+the replay at the gate's own length gives the log's ssRatio back. It is
+the measurement behind a window length and an allowance of the SS
+detector's own, made on the records before the gate is touched.
+
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the
 drift, the trace fit and the budget stop there, so a tReacq given too late

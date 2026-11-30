@@ -21,6 +21,7 @@ function runAllTests()
 %  17. tests/test_rowScreen       the host-side row screen: rows judged against the rows' own fit (SPF_rowScreen)
 %  18. tests/test_dopplerEpisodeCheck  the Doppler rows screened against the INS velocity: episodes caught and false flags, emulated offline (tools/dopplerEpisodeCheck)
 %  19. tests/test_dopplerScreen  the host-side Doppler episode screen, epoch by epoch, against the offline tool (SPF_dopplerScreen)
+%  20. tests/test_ssReplay       the SS test replayed at several window lengths against the gate's own log and SPF_ssMonitor (tools/ssReplay)
 %
 % Each test is run in its own workspace (they may 'clear'); its console
 % output is captured and searched for its own PASS marker.
@@ -61,7 +62,8 @@ tests = { ...
     'test_updateStepCheck',  '=== test_updateStepCheck PASS ===';
     'test_rowScreen',        '=== test_rowScreen PASS ===';
     'test_dopplerEpisodeCheck', '=== test_dopplerEpisodeCheck PASS ===';
-    'test_dopplerScreen',    '=== test_dopplerScreen PASS ==='};
+    'test_dopplerScreen',    '=== test_dopplerScreen PASS ===';
+    'test_ssReplay',         '=== test_ssReplay PASS ==='};
 
 fprintf('==============================================\n');
 fprintf('  Spoof-detection pre-integration tests\n');

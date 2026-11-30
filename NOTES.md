@@ -4,8 +4,8 @@ Read this first in a new session, then `README.md` (what the gate is and
 what each file does), `docs/HOST_DECISIONS.md` (every host decision and the
 measurement behind it) and `deploy/README.md` (what the host receives).
 The standing rules of the work are in `CLAUDE.md`. Last update: the session
-that put the coast's sigma into the log and read run 10, repository at
-commit e452db1 plus this file.
+that planned the two-detector split, built the SS replay and the altitude
+cross-check and studied the hold limit. Sections 8 to 11 are that session.
 
 ## 1. Where the work stands
 
@@ -20,6 +20,10 @@ decision.
 
 The remaining work is the injection matrix on the clean long run as twin,
 its table, and the items deferred until the table exists.
+
+In progress since: the split of the gate into two detectors, SS and CPI,
+each with its own parameters, under one hold (section 8); the altitude
+cross-check on the pressure altitude (section 11).
 
 ## 2. The injection matrix
 
@@ -43,7 +47,7 @@ table with `matrixTable(rows)`.
 | 4 | step 30 m N | latched, held 117 s, largest error 17.5 m; its clean stretch gave the long-coast statistics below |
 | 5 | step 25 m D | no latch at either vertical allowance tried; the vertical floor is about 33 m, set by the clock-height geometry |
 | 6 | ramp 0.3 m/s E | followed; latch only at the step back, 10.9 s after tOff when the host's spike filter released the rows; held to the hold limit, 818 m at its end |
-| 7 | ramp 1.0 m/s E | same; 918 m at the end of the hold, which is the followed drag's velocity carried through the coast |
+| 7 | ramp 1.0 m/s E | same; 918 m at the end of the hold. Rows 6 and 7 end 100 m apart, so the main term is the INS's own drift over the 616 s, not the drag's velocity |
 | 8 | clock step 60 m | no latch by design; the host's own clock states let the step leak into position, a host matter |
 | 9 | step 20 m N on the busy stretch 450 to 550 s | hold broke at 55 s when the coast had drifted 15 m, hand-back into the spoof at 516.8 s, re-latch at the step back, recovery at 577.7 s |
 | 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m |
@@ -152,7 +156,8 @@ isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7
 | Q, R, P0 of the host | unchanged |
 | coast sigma floors | stay, host values |
 | vertical bias allowance | lowered once on the host after the 25 m D row, measured safe against the clean vertical maximum |
-| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, until the table prices it; priced so far by rows 6, 7 and 10 at 818, 918 and 307 m; the user leans to a long hold with the host's 5 km reset behind it, but see the open item on that reset |
+| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, one limit for the gate, by the user's decision; priced so far by rows 6, 7 and 10 at 818, 918 and 307 m; the study of section 10 says what to settle before it is lengthened |
+| two detectors | SS and CPI with their own parameters under one hold, one recovery and one hold limit, agreed; section 8 |
 | PL budget | reports only; a PL-driven recovery was built and withdrawn |
 | design rule | as close to the article as it benefits the gate; no mechanism without a measured need; constants never fitted to a trajectory; one change per run |
 
@@ -170,19 +175,27 @@ After the table:
   instead of 6.4 s.
 - The hold limit: priced by rows 6, 7 and 10 at 818, 918 and 307 m; the
   user's decision. A stranded hold costs the INS's drift at the limit.
+  Section 10 holds the study and the order of work it proposes; nothing
+  of it is built.
 - Vertical monitor on the pressure-altitude bias state, a separate monitor
   inside the gate: article-style SS with a 30 s window; the clean maximum
   of that state's increment is 2.08 m per 5 s and 4.52 m per 30 s, the
   25 m D step gave 3.96 m and 16.39 m; measure the 60 s figures and the
   whole-record clean maximum first. Expected vertical floor about 14 m.
+  Section 11 has the plan this became.
 - A drag test on the range-rate rows, if wanted: the measured need is
   run 7's onset; the Doppler screen already computes the rows' velocity
   against the coast's; the receiver's own Doppler behaviour sets the
   allowance and decides whether 0.3 m/s is reachable or only 1 m/s.
-- The price of the hold: run 7's 918 m is the followed drag's velocity
-  carried through 616 s of coast, not IMU drift. matrixRow now sets the
-  nav error at the hand-back against the coast's own PL per axis; rows 6
-  and 7 need the replay of section 3 or a new run to carry it.
+- The price of the hold: rows 6 and 7 ended 818 and 918 m off, only 100 m
+  apart for drags of 0.3 and 1.0 m/s, where a 0.7 m/s difference carried
+  through 616 s would give about 500 m. So the INS's own drift is the main
+  term and the inherited velocity the smaller one; the earlier reading here
+  said the opposite and was wrong. What a 600 s hold costs on a clean
+  anchor is not measured: one static 30 m step kept for 700 s would give
+  it. matrixRow sets the nav error at the hand-back against the coast's own
+  PL per axis; rows 6 and 7 need the replay of section 3 or a new run to
+  carry it.
 
 Done this session: the log carries `coastSig`, the sigma of the protected
 solution every epoch, the coast's own through COAST and PROBATION, and
@@ -241,6 +254,23 @@ Host-side, for the user:
 - The deploy equivalence command of `CLAUDE.md` added the tools folder
   after `octaveHeadless` had changed directory and found nothing.
   Corrected there.
+- The first `tools/ssReplay.m` read the logged mode as the mode an epoch
+  was tested in. The log holds the mode the gate left the epoch in, so
+  the latch epoch, the one that alarmed, was skipped: a run the SS itself
+  latched printed no alarm. Its test had fixed that behaviour with a log
+  edited by hand. Four independent reviewers found it. A replay tool is
+  tested on a log from the gate with authority, latch and hand-back
+  included.
+- A commit made as the last author on the branch took the user's GitHub
+  identity, because the tip was a merge made on GitHub. The author is the
+  last commit that is not a merge.
+- Scratch scripts under the Octave shim: every path is added, absolute,
+  before `octaveHeadless`, and nothing is started with `run` or after a
+  `cd`, or the stand-in for the mode enumeration is lost.
+- A first calibration of the altitude difference took the height change
+  and the sink rate from the same sample as the difference. That sample's
+  pressure noise sits in both with opposite signs and was read as a
+  height term of minus one. Regressors come from earlier samples.
 
 ## 7. The session's environment
 
@@ -249,4 +279,161 @@ installs it. Before the suite:
 `apt-get update -qq` and
 `apt-get install -y -qq --no-install-recommends octave octave-statistics libopenblas0`,
 about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
-OpenBLAS, on which the suite reads 33 of 33 in about 20 minutes.
+OpenBLAS, on which the suite reads 34 of 34 in about 20 minutes, up to
+40 when other jobs share the four cores.
+
+Studies with several agents: this machine runs two agents of a workflow at
+a time and each takes half an hour or more when it runs Octave, so a
+study of several designs goes as one small workflow per design, not as
+one large one.
+
+## 8. The two-detector split
+
+Agreed with the user: the SS and the CPI become two detectors inside one
+gate, each with its own window length, its own B, its thresholds from the
+article's formulas at its own N, and its own anchor rule, the anchor from
+before its own alarming window. One hold, one recovery and one hold limit
+stay shared.
+
+| step | what | state |
+|---|---|---|
+| 1 | the B the SS needs at today's length on clean run 14, from the log | done: N 5.06 m at 2992.3 s, E 2.44 m at 2262.8 s, D 2.63 m at 489.2 s, with sigma_SS 0.60, 0.49 and 0.11 m there; under the host's B on every axis |
+| 2 | `tools/ssReplay` on run 14 for the B per window length, then on rows 6, 7 and 10 with tWin [1300 1400] for when each length would have alarmed | the tool is built and reviewed; not run by the user yet |
+| 3 | split the constants and the window pool with every value unchanged | suite and replays must come out identical |
+| 4 | the SS's own B and window length | one host run of row 7 |
+| 5 | the anchor rule per detector | one host run of row 10 |
+
+```matlab
+% step 2, with the host's constants on the path
+P14 = [loggedDataSPF14.propTel];                 % the host log of run 14, whatever it is called
+r14 = ssReplay(recSPFmeasSPF14, P14, runSPF14.tKf, spfLogRunSPF14, [10 20 40 80 120 160 240]);
+P7  = [loggedDataInj7.propTel];
+r7  = ssReplay(recSPFmeasInj7, P7, runInj7.tKf, spfLogInj7, r14.windows, 1.5 * r14.needB, [1300 1400]);
+```
+
+What to expect from step 2, an estimate only: with sigma_SS growing as
+the long-coast model does, 42.6 m at 100 s, the slowest drag the SS
+catches is near 1.2 to 1.4 m/s at a window of 12 to 17 s for an allowance
+of some metres, and a nav that trails the drag needs 1.3 to 1.4 times
+that. So the SS's own window may close part of the gap between row 7,
+1 m/s followed, and row 10, 3 m/s caught by the CPI, not all of it.
+Numbers that follow the split: PROBATION_LENGTH 18 covers a CPI window of
+10, not an SS window of 40 to 80; an SS latch on an older anchor raises
+the sigma at the latch, which is the floor of the bound in the dwell.
+
+`tools/ssReplay.m` keeps one bank of windows and reads every length from
+it. `README.md` says what it prints. Its first version dropped the latch
+epoch and was corrected after an independent review, see section 6.
+
+## 9. A hold as the code runs it
+
+Read by four independent readers at commit ceada9d, each point against
+its line. Where the documents say otherwise the code is right and the
+documents are still to be corrected: the header of `CST_spfParam.m` and
+section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit.
+
+- The bound per state is the larger of COAST_SIGMA_MAX and the coast's
+  sigma at the latch, not their sum. After a return the sigma at the
+  latch is the long coast's, tens of metres.
+- Past the hold limit the CPI against the coast is no longer a condition:
+  the chi-square on the coast's own covariance alone opens the probation,
+  whose windows open on that covariance. It is not automatic: an offset
+  outside the coast's own covariance stays refused past the limit.
+- `handbackUncertified` is set only when the probation OPENED past the
+  limit, and lasts one epoch. A probation opened before the limit commits
+  unflagged up to 18 calls after it.
+- The limit counts gate calls and acts from call 1201. The earliest
+  flagged hand-back is 1228 calls, 614 s at 2 Hz, after the latch.
+- An epoch with fewer than REVAL_MIN_MEAS rows neither counts nor resets
+  the dwell, and a call with no rows counts as quiet in a probation. Rows
+  that do not see position can therefore carry a dwell and a probation.
+- The re-admission radius is 15 to 20 m on N and E with range rows
+  present, 21.7 m on D.
+- The long coasts restart in NOMINAL only, only the oldest is read, and
+  the return is read at a latch and on COAST epochs only. The yardstick is
+  K_MD sqrt(sigN^2 + sigE^2) + sqrt(B_N^2 + B_E^2), about 214 m at the
+  median sigma of 42.6 m.
+- The wiring note lets the host reset once `resetInhibit` is false or
+  `coastBudgetExceeded` is true, and the protection-level part of that
+  flag rises about 50 s into a hold on the host's floors. The host's 5 km
+  reset is therefore held off for about 50 s, not for the hold.
+- No pressure update reaches the coast in COAST or PROBATION.
+
+Not settled: whether the host calls the gate through a receiver outage,
+where the wiring note says no and the tunnel run shows 684 flagged epochs
+in 342 s; how the host wires the reset; the spike filter's length, 15 s
+by its rule and 10.9 s measured; row 9's direction of drift and the test
+that passed; the sign of `longSep`.
+
+Six test scripts define local functions in the middle of script code, as
+Octave needs them before their first call: `test_coastBound`,
+`test_designConstants`, `test_dopplerCheck`, `test_runCompare`,
+`test_shadowArm` and `test_updateStepCheck`. MATLAB before R2024a wants
+them at the end of a script and would refuse these files. Read from the
+code, not run there; a function file, as the newer tests are, suits both.
+
+## 10. The hold-limit study
+
+The user's question: what a hold limit per detector, or a hold in one
+detector only, would do, with the aim of holding as long as a very long
+attack lasts. Six designs were each drafted, attacked by two critics, one
+as the spoofer and one on the evidence rules, and rewritten. Four withdrew
+their own mechanism. They agree on the following.
+
+| question | answer |
+|---|---|
+| a limit per detector | no. One coast, whose drift does not depend on which test latched. The spoofer chooses the test by the shape of his onset, so two limits serve him both ways. Every latch the documents name is a CPI latch, so a second limit cannot be priced. What differs between the two holds, the anchor's age, belongs in the count: start it at the anchor's age and one limit is exact for both |
+| a hold in one detector only | no. CPI alone: drags the longer SS window sees are flagged and still followed. SS alone: a step is held only after the nav has moved 8 to 11 m, and in COAST the SS is silent by construction. A limit on one and none on the other: the run without a limit was 1465 m off after 15 min |
+| what the limit is | a prior on the length of an attack and a price, not a statistic. An attack longer than the limit gets the nav at the limit, flagged. Every hold that outlives the INS's reach, about 100 to 150 s, runs to the limit, attack or not |
+| evidence that could end a hold sooner | none that is safe. A jump back, a standing offset and the range-rate rows are the spoofer's to produce: each rule built on them was steered in scratch runs and withdrawn. Evidence read from the refused signal may keep a hold, never end one |
+| aiding the hold | the range-rate rows cannot: given authority they were walked 20 m in 74 s. The pressure row can hold the height, 2 to 13 m against 38 to 73 m at 600 s by the model, with the gate's coast covariance left as it is. Nothing horizontal on this host is beyond the spoofer's reach |
+
+Exits of a hold that need no evidence on position, to be closed before
+any longer limit:
+
+- The host's reset. By the wiring note it is released by
+  `coastBudgetExceeded`, whose protection-level part rises about 50 s
+  into a hold, and it lands on the receiver's solution, which a real
+  attack has spoofed. A spoof 5 km away is then handed the nav 50 s
+  after the latch. Proposed for the host: no reset while `resetInhibit`,
+  released by the hold limit only. Rests on the wiring note, not on a
+  run, and the simulation cannot show it.
+- Rows that do not see position. A dwell passes and a probation counts
+  on range-rate and pressure rows, and on a call with no rows. Run 10
+  opened a probation that way at 1409.4 s and was vetoed 1.5 s later
+  only because the ranges came back. Proposed for the gate, one run: a
+  dwell pass and a probation count need REVAL_MIN_MEAS range rows. In
+  scratch runs it held where today's gate handed back unflagged 17 to
+  19 s after a latch with the ranges out, and it delayed a clean
+  hand-back from 17.5 to 24.5 s when every range was withheld for 11 s.
+  A milder form asks it of the probation only. Replay rows 3, 4, 9 and
+  10 with the rule before building it: row 4 ended at 17.5 m, at the
+  edge of the radius.
+- The coast drifting onto the spoof, run 9 at 55 s. No cure found that
+  the spoofer cannot operate.
+
+The price of the limit, horizontal: 0.3 to 0.9 km at 614 s measured on
+rows 6, 7 and 10; 1.1 km at 475 s in the tunnel; by the model about
+0.9 km at 10 min, 3 km at 20 min and 5 to 6 km at 30 min. Near 18 min
+the INS itself reaches the 5 km of the host's reset. Against a small
+static step a long hold buys nothing: after two to three minutes the INS
+is further off than a 30 m step.
+
+Order proposed, one change per run: the host's reset rule; the range-row
+rule; the split with its anchors and the count on the anchor's age; one
+host run of a 30 m static step kept for 700 s, which prices a hold on a
+clean anchor and shows the hand-over at the limit and the second hold;
+the pressure update in COAST if the limit goes beyond about 10 min; then
+the limit, the user's number, between 10 and about 18 min.
+
+To replay before the anchor rule of step 5 in section 8 is built: an
+anchor one window further back helps a latch on an onset, run 10 gains
+about 20 m and 0.2 m/s by arithmetic, and hurts a latch at the end of a
+followed drag, run 7 may lose up to 110 m at the limit.
+
+Not built, and why: an undo key, a step back equal to the step that
+latched unlocking the flagged recovery at once, has no measured need,
+since no step row stranded on the host, and a forged undo was admitted
+52 m off in scratch. A veto on a standing alarm bridged by the range-rate
+rows is unproven on its one case, run 9, where those rows were 0.15 to
+0.25 m/s off inside the hold.

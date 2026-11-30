@@ -7,8 +7,9 @@ end of each session. Keep it current when a session ends.
 - Develop, commit and push only on the branch the session names; push with
   `git push -u origin <branch>`. Never push elsewhere. No pull request
   unless asked.
-- Commit as the last author on the branch:
-  `git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit`.
+- Commit as the author of the last commit on the branch that is not a
+  merge, since a merge made on GitHub carries the user's own identity:
+  `git -c user.name="$(git log -1 --no-merges --format=%an)" -c user.email="$(git log -1 --no-merges --format=%ae)" commit`.
   End the message with the attribution lines the session gives. No model
   identifiers in code or docs.
 - A code commit needs the full suite green first:

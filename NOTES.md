@@ -40,7 +40,7 @@ table with `matrixTable(rows)`.
 | 1 | step 10 m N | no latch, followed; under the floor |
 | 2 | step 15 m N | row saved in the workspace |
 | 3 | step 20 m N | the authority run: latched, held 114 s through the spoof, largest error 12.1 m, hand-back after tOff; its false return led to the yardstick; identical after the hold-limit change |
-| 4 | step 30 m N | latched, held 117 s, largest error 17.5 m; its clean stretch gave the long-coast statistics below |
+| 4 | step 30 m N | latched, held 117 s, largest error 17.5 m, a figure not checked since: row 3's hand-back delay is 17.5 s and row 4 was not in the table printed; its clean stretch gave the long-coast statistics below |
 | 5 | step 25 m D | no latch at either vertical allowance tried; the vertical floor is about 33 m, set by the clock-height geometry |
 | 6 | ramp 0.3 m/s E | followed; latch only at the step back, 10.9 s after tOff when the host's spike filter released the rows; held to the hold limit, 818 m at its end |
 | 7 | ramp 1.0 m/s E | same; 918 m at the end of the hold, which is the followed drag's velocity carried through the coast |
@@ -57,17 +57,21 @@ the spoof had moved. The check, on run 5, which stayed NOMINAL through
 E -8.2 m, 12.2 m, the INS's own drift on that stretch. The log's
 separations carry the sign of the KF state, and on this host the nav moves
 by the negative of a state increment, as the scripts of section 3 show, so
-the reading is the coast minus the nav; rows 3 and 4 confirm it if their
-errors at tOff read south and west. Run 10's coast stood at N -16.5,
-E +15.7 m at about the same age: the drag left about +24 m east in it by
-1400 s, a quarter of a metre per second carried by the anchor, and the
-7 m north are not attributable, the two coasts starting 7 s apart. The
-INS's own 12 m lies inside the re-admission radius, about 15 to 20 m per
+the reading is the coast minus the nav. Row 3 is the better control and
+needs no sign: the same stretch, the same tool, an anchor before the
+onset, and its coast stood at N -6.5, E +0.1 m at tOff, 12.1 m at most by
+its hand-back 17.5 s later. Its north agrees with the long coast's sign;
+its east, near zero where the long coast reads -8.2, does not settle it,
+the two starting 15 s apart in different frames. Run 10's coast stood at
+N -16.5, E +15.7 m: 15.6 m east and 10 m south of row 3's, 24 m east and
+7 m south of the long coast. The drag left 16 to 24 m east in it by
+1400 s, some 0.2 m/s carried by the anchor; the south part is not
+attributed, the coasts starting 7.6 s apart. A clean coast on this
+stretch lies well inside the re-admission radius, about 15 to 20 m per
 axis, the 16.4 and 15.2 m one window latches on in
 `docs/HOST_DECISIONS.md` section 14 and the first probation window's gate
-near 20 m; rows 3 and 4 are that case on the same stretch, 12.1 and
-17.5 m, handed back. Row 10 stranded on what the drag left in the anchor,
-not on the INS. The passes from 1400.3 s came on the rows the spike
+near 20 m. Row 10 stranded on what the drag left in the anchor, not on
+the INS. The passes from 1400.3 s came on the rows the spike
 filter had left after the step back, which do not see position; the
 probation they opened was vetoed, as designed, when the ranges returned
 and the trial jumped. From then on the gap grew and nothing could end the
@@ -85,6 +89,17 @@ with the table. Open on this row: why the latch came at 11.4 s when a nav
 that does not follow gives 7 s by section 14's sigma. The row was printed
 with the matrixRow before `coastSig`; its PL of 12 km at the hand-back is
 the monitors' on windows opened on the coast's own covariance.
+
+The table as printed in this session holds seven rows: steps 10, 15 and
+20 m N, step 25 m D, ramps 0.3 and 1 m/s E, and the 20 m N step on the
+busy stretch. Rows 4, 8 and 10 are not in it, and the step 10 row was made
+without the 2300 s cut, so its largest error of 1163 m and its clean SS of
+0.74 are the outage at the end of the record. What it shows: steps of 10
+and 15 m followed in full, 20 m latched at ratios of 1.08 and 1.10, so
+the horizontal step floor sits just under 20 m; drags of 0.3 and 1 m/s
+followed in full and latched only at the step back; a clean hold handed
+back 17.5 s after tOff, the others stranded to the limit; on the clean
+epochs SS 0.47 and CPI 0.44 at most.
 
 Long-coast statistics from run 4's clean stretch, 100 s INS-only coasts:
 wander median 19 m, 95th percentile 66 m, maximum 111 m, decreasing along

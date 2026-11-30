@@ -7,12 +7,14 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   res = ssReplay(..., windows, nominalBias)              B per NED position state (m): one row for every length, or
 %                                                          one row per window length in the order of windows (the
 %                                                          needB of the clean twin, with the margin the host wants)
-%   res = ssReplay(..., nominalBias, tWin)                 a spoofed run: tWin [tOn tOff] in s on tKf; the clean part is
-%                                                          then the armed epochs before tOn, and the epochs from tOn
-%                                                          to the first latch of the logged run are read apart
+%   res = ssReplay(..., nominalBias, tWin)                 a spoofed run: tWin [tOn tOff] in s on tKf, the spoof on for
+%                                                          tOn <= t < tOff (tOn alone: on to the end). The clean part
+%                                                          is then the armed epochs before tOn, and the epochs from
+%                                                          tOn to the first latch of the logged run are read apart
 %   spfMeasLog: the per-epoch spfMeas records (struct array or cell; priorState, postState and postCov are read).
 %   propTelLog: the propTel the gate received on the same epochs (struct array or cell; accumPhi, accumQ). tKf: their
-%   times (s). spfLog: the gate log of the run, [] for none.
+%   times (s). spfLog: the gate log of the run, [] for none. The three are read as the same epochs from the first on.
+%   On the path: the gate's files with the host's CST_spfParam, and kujur_params.
 %
 %   What is replayed. In NOMINAL the gate opens a window on every alarm-free epoch. The window's coast is that epoch's
 %   solution propagated INS-only: its separation d from the aided solution is the sum of the filter's increments since
@@ -21,42 +23,59 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   k_FA sigma_SS + B, sigma_SS^2 = P_C - P+ (Eq. 49, 50). A window of N epochs is tested N - 1 times, after 1 to N - 1
 %   increments. The replay keeps one bank of the longest length asked and reads every length from it: a gate with
 %   window length N would have tested the windows of 1 to N - 1 increments, with the k_FA its length gives,
-%   norminv(1 - P_FA- / nAxes / N / 2) (designConstants; the SS false-alert allocation of kujur_params shared over the
-%   N tests of a window). Nothing else of the gate is replayed: no CPI, no latch, no anchor.
-%   Epochs. With a log the bank runs on the epochs the gate was in NOMINAL, armed or in its warm-up (the pool runs in
-%   shadow there), and is emptied where it was not (a latch closes the windows) and on a shadow alarm of the warm-up;
-%   what is printed counts the armed NOMINAL epochs only. Without a log every epoch counts. A record or a propTel
-%   that is not finite empties the bank.
+%   norminv(1 - P_FA- / nAxes / N / 2) (designConstants: the SS false-alert allocation of kujur_params divided by N for
+%   the N - 1 tests of a window). Nothing else of the gate is replayed: no CPI, no latch, no anchor.
+%   Epochs. The log holds the mode the gate LEFT each epoch in. The test is replayed on the epochs the gate ENTERED in
+%   NOMINAL, armed or in its warm-up (the pool runs in shadow there). The latch epoch is one of them: the log shows it
+%   as COAST, but its test was the NOMINAL one, on the host's own update. The bank is emptied after a latch epoch, on a
+%   shadow alarm of the warm-up, on an epoch the log marks with an input fault or whose record or propTel is empty, of
+%   another size or not finite, and at the start of an epoch on which the gate held no window (its logged protection
+%   level is zero: the gate was re-initialised). The epochs of a hold are not read; the hand-back epoch opens the first
+%   window again. What is printed counts the armed epochs among the tested ones. The warm-up, its shadow alarms and the
+%   arming are the logged gate's: a gate of another length would have had its own. Without a log every epoch counts.
+%   After a hand-back the gate still holds the windows its probation opened on the trial while the bank starts again
+%   empty: for the N - 1 epochs from a hand-back a gate of length N tests windows the bank does not have, and need and
+%   ratio are read on fewer windows there.
 %   The clean stretch. need = max over the windows tested of |d| - k_FA sigma_SS: the allowance that epoch needs for
 %   the test of that length to stay silent. needB, its largest value over the clean epochs, never below zero, is the
-%   B that length needs on this stretch (the host's rule for B: the largest separation a clean run produced). The gate
-%   log's ssSep and ssSig hold the window with the largest margin at the B of the run only, so the same read from the
-%   log is a lower bound of this one. sigma_SS by the number of increments, median over the clean epochs, is printed
-%   at the full length.
+%   B that length needs on this stretch (the host's rule for B: the largest separation a clean run produced). It is the
+%   largest value of one stretch, without margin: another stretch like it can need more. The gate log's ssSep and
+%   ssSig hold the window with the largest margin at the B of the run only, so at the gate's own length the same read
+%   from the log is a lower bound of this one. sigma_SS by the number of increments, median over the clean epochs, is
+%   printed at the full length. A length whose B given is below its need on an axis is marked: with that B the test
+%   alarms on the clean stretch itself, so its drag floor and its first alarm in a spoofed run are not the spoof's.
 %   The drag. A drag of v m/s that the filter follows without lag separates the aided solution from a window's coast by
 %   v a dt after a increments, so a length catches it once v a dt > k_FA sigma_SS(a) + B at an age it tests: the
-%   slowest drag caught is the least (k_FA sigma_SS(a) + B) / (a dt) over a = 1 to N - 1, on the median sigma_SS, printed
-%   with the B given and with the B the stretch needs. A filter that lags the drag separates later: the figure is the
-%   floor of the test, not a latch time.
-%   The spoofed run (tWin). From tOn to the last epoch before the logged run's first latch (the records are the host's
-%   own updates only that far: after a latch the host was on the gate's coast), per window length: the first epoch the
-%   test would have alarmed with the B given, and the largest ratio |d| / (k_FA sigma_SS + B).
+%   slowest drag caught is the least (k_FA sigma_SS(a) + B) / (a dt) over a = 1 to N - 1, printed on the median
+%   sigma_SS with the B given and with the B the stretch needs, and on the 95th percentile of sigma_SS with the B
+%   given. It is a lower bound, for a drag along one axis: a nav that trails the drag and a drag between two axes need
+%   a faster one. What a followed drag did is read in the spoof block of its run.
+%   The spoofed run (tWin). From tOn to the first latch of the logged run, that epoch included (the records are the
+%   host's own updates that far: from the epoch after a latch the host was on the gate's coast), per window length:
+%   while the spoof is on, tOn <= t < tOff as tools/spoofScenario injects it, the first epoch the test would have
+%   alarmed with the B given and the largest ratio |d| / (k_FA sigma_SS + B); and apart, from tOff on, the same two.
+%   A run that followed the spoof meets its step back there: an alarm from tOff on is the return of the true ranges,
+%   not the spoof caught.
 %   With a log, the replay at the gate's own WINDOW_LENGTH with the K_FALSE_ALERT and NOMINAL_BIAS on the path is set
-%   against the log's ssRatio on the armed epochs: equal when the log was made by this gate on these records with the
-%   constants on the path.
+%   against the log's ssRatio on the armed epochs, the WINDOW_LENGTH - 1 epochs from each hand-back left out and
+%   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
+%   is printed as a warning: the epochs counted come from the log, so a log that is not on the same epochs as the
+%   records makes every table wrong.
 %   MATLAB desktop tool, not codegen. Runs under Octave with tools/octave_shim. The cost grows with the longest
 %   length: one 22 x 22 covariance per open window and epoch.
 %
-%   Result: t, windows, kFa [1 x nW], dt, axes, nominal, armed, clean [K x 1], bias [nW x 3] (the B used per length),
-%   need and ratio [K x nW x nAxes] (NaN where no window was testable), sigAge [K x A x nAxes] (sigma_SS by number of
-%   increments, single, NaN where none), needB [nW x 3] (per NED position state, as nominalBias), needAt [nW x nAxes]
-%   (s), sigMed and sig95 [A x nAxes], vFloorGiven and vFloorNeed [nW x nAxes] (m/s), vFloorAge [nW x nAxes] (the window
-%   age in s at which vFloorGiven is reached), matchCount, matchOf, matchMaxDiff (the comparison with the log; NaN
-%   without one), and with tWin: window, exactUntil (s), firstAlarm [nW x nAxes] (s, NaN for none), maxRatio
-%   [nW x nAxes].
+%   Result: t, windows, kFa [1 x nW], dt, axes, tested, armed, clean, latch [K x 1], bias [nW x 3] (the B used per
+%   length), need and ratio [K x nW x nAxes] (NaN where no window was testable), sigAge [K x A x nAxes] (sigma_SS by
+%   number of increments, single, NaN where none), needB [nW x 3] (per NED position state, as nominalBias; NaN where
+%   nothing was tested), needAt [nW x nAxes] (s), belowNeed [nW x nAxes] (the B given is below the need), sigMed and
+%   sig95 [A x nAxes], vFloorGiven, vFloorNeed and vFloor95 [nW x nAxes] (m/s), vFloorAge [nW x nAxes] (the window age
+%   in s at which vFloorGiven is reached), matchCount, matchOf, matchMaxDiff, matchLeftOut, matchFirstDiff (the
+%   comparison with the log, the armed epochs after a hand-back left out of it, the time of its first difference; NaN
+%   without one), and with tWin: window, exactUntil (s), firstAlarm and maxRatio [nW x nAxes] while the spoof is on
+%   (s, NaN for none), firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on.
 
-if iscell(spfMeasLog), spfMeasLog = [spfMeasLog{:}]; end
-if iscell(propTelLog), propTelLog = [propTelLog{:}]; end
+REC_FIELDS = {'priorState', 'postState', 'postCov'};
+TEL_FIELDS = {'accumPhi', 'accumQ'};
 if nargin < 4, spfLog = []; end
 if nargin < 5 || isempty(windows), windows = [10 20 40 80 120]; end
 axes = double(CST_spfParam.MONITORED_AXES(:))';
@@ -82,30 +101,53 @@ keep = windows >= 2;
 windows = windows(keep);  biasW = biasW(keep, :);
 nW = numel(windows);
 if nW == 0, error('ssReplay: window lengths of 2 epochs or more'); end
-K = min([numel(spfMeasLog), numel(propTelLog), numel(tKf)]);
+counts = [numel(spfMeasLog), numel(propTelLog), numel(tKf)];
+K = min(counts);
 if K < 2, error('ssReplay: at least two epochs of records, propTel and times'); end
 t = double(tKf(:));  t = t(1:K);
 dt = median(diff(t));
+n = 0;                                                      % the state count, from the first record that holds one
+for k = 1:K
+    [s, okS] = epochOf(spfMeasLog, k, REC_FIELDS);
+    if okS && ~isempty(s.postState), n = numel(s.postState);  break; end
+end
+if n == 0, error('ssReplay: no record with a postState'); end
 
-%% the thresholds per length (designConstants: the SS allocation shared over the axes and the N tests of a window)
+%% the thresholds per length (designConstants: the SS allocation shared over the axes and divided by N)
 prm = kujur_params();
 pFaMinus = prm.P_FA_minus / nAx;
 kFa = sqrt(2) * erfcinv(pFaMinus ./ windows);               % norminv(1 - (pFaMinus / N) / 2)
 nCst = double(CST_spfParam.WINDOW_LENGTH);
 kCst = double(CST_spfParam.K_FALSE_ALERT);
 
-%% the epochs the bank runs on, and the ones counted
-nominal = true(K, 1);  armed = true(K, 1);  shadowAlarm = false(K, 1);
+%% the epochs the test is replayed on, and the ones counted
+% tested: the gate entered the epoch in NOMINAL. endsNominal: it left it in NOMINAL. latch: entered in NOMINAL, left in
+% COAST. A hand-back epoch was entered out of NOMINAL and left in it: its test was the probation's, a window opens on it.
+tested = true(K, 1);  endsNominal = true(K, 1);  armed = true(K, 1);  latch = false(K, 1);
+shadowAlarm = false(K, 1);  poolEmpty = false(K, 1);  faulted = false(K, 1);
 if ~isempty(spfLog)
     nL = min([K, double(spfLog.count), numel(spfLog.mode)]);
-    nominal(:) = false;  armed(:) = false;
-    nominal(1:nL) = double(spfLog.mode(1:nL)) == 1;
-    armed(1:nL)   = logical(spfLog.armed(1:nL)) & nominal(1:nL);
-    shadowAlarm(1:nL) = nominal(1:nL) & ~armed(1:nL) & (any(spfLog.ssRatio(1:nL, :) > 1, 2) | any(spfLog.cpiRatio(1:nL, :) > 1, 2));
+    md = double(spfLog.mode(1:nL));  md = md(:);
+    logArmed = logical(spfLog.armed(1:nL));  logArmed = logArmed(:);
+    tested(:) = false;  endsNominal(:) = false;  armed(:) = false;
+    endsNominal(1:nL) = (md == 1);
+    if nL >= 1, tested(1) = (md(1) == 1); end
+    if nL >= 2, tested(2:nL) = (md(1:nL-1) == 1); end
+    latch(1:nL) = tested(1:nL) & ~endsNominal(1:nL);
+    armed(1:nL) = logArmed & tested(1:nL);
+    shadowAlarm(1:nL) = tested(1:nL) & ~logArmed & (any(spfLog.ssRatio(1:nL, :) > 1, 2) | any(spfLog.cpiRatio(1:nL, :) > 1, 2));
+    if isfield(spfLog, 'pl')
+        pl = double(spfLog.pl(1:nL));  pl = pl(:);
+        if any(pl(tested(1:nL)) > 0)                         % a log that holds the protection level at all
+            poolEmpty(1:nL) = tested(1:nL) & (pl == 0);
+        end
+    end
+    if isfield(spfLog, 'inputFault')
+        f = logical(spfLog.inputFault(1:nL));  faulted(1:nL) = f(:);
+    end
 end
 
 %% the bank, indexed by the number of increments a window has taken
-n = numel(spfMeasLog(1).postState);
 A = max(windows) - 1;
 sep = zeros(n, A);  cov = zeros(n, n, A);  valid = false(1, A);
 havePrev = false;  covPrev = zeros(n);
@@ -113,14 +155,28 @@ need = NaN(K, nW, nAx);  ratio = NaN(K, nW, nAx);  ratioCst = NaN(K, nAx);
 sigAge = NaN(K, A, nAx, 'single');
 canCompare = ~isempty(spfLog) && (nCst - 1 <= A) && (nCst >= 2);
 for k = 1:K
-    s = spfMeasLog(k);
-    good = nominal(k) && all(isfinite(s.postState(:))) && all(isfinite(s.priorState(:))) && all(isfinite(s.postCov(:))) ...
-        && all(isfinite(propTelLog(k).accumPhi(:))) && all(isfinite(propTelLog(k).accumQ(:)));
-    if ~good
+    [s, okS] = epochOf(spfMeasLog, k, REC_FIELDS);
+    [p, okP] = epochOf(propTelLog, k, TEL_FIELDS);
+    good = okS && okP && ~faulted(k);
+    if good
+        good = numel(s.postState) == n && numel(s.priorState) == n && isequal(size(s.postCov), [n n]) ...
+            && isequal(size(p.accumPhi), [n n]) && isequal(size(p.accumQ), [n n]);
+    end
+    if good
+        good = all(isfinite(s.postState(:))) && all(isfinite(s.priorState(:))) && all(isfinite(s.postCov(:))) ...
+            && all(isfinite(p.accumPhi(:))) && all(isfinite(p.accumQ(:)));
+    end
+    if ~good || ~tested(k)
         valid(:) = false;  havePrev = false;
+        if good && endsNominal(k)                           % a hand-back epoch: the window the gate opens on it
+            covPrev = SPF_coastStartCov(s.postCov);  havePrev = true;
+        end
         continue
     end
-    p = SPF_coastPropTel(propTelLog(k));
+    if poolEmpty(k)                                         % the gate held no window on this epoch: re-initialised
+        valid(:) = false;  havePrev = false;
+    end
+    p = SPF_coastPropTel(p);
     Phi = p.accumPhi;  Q = p.accumQ;
     inc = s.postState(:) - s.priorState(:);
     postCov = SPF_coastStartCov(s.postCov);
@@ -160,8 +216,8 @@ for k = 1:K
             if ~isempty(j), ratioCst(k, ia) = max(dAbs(j) ./ (kCst * sg(j) + biasCst(ax))); end
         end
     end
-    if shadowAlarm(k)                                       % the warm-up closes its windows on a shadow alarm and opens none
-        valid(:) = false;  havePrev = false;
+    if shadowAlarm(k) || latch(k)                           % a shadow alarm of the warm-up and a latch close the windows,
+        valid(:) = false;  havePrev = false;                % and none opens
     else
         covPrev = postCov;  havePrev = true;
     end
@@ -170,13 +226,14 @@ end
 %% the clean stretch: the B each length needs, sigma_SS by age, the slowest drag caught
 clean = armed;
 if ~isempty(tWin), clean = clean & (t < tWin(1)); end
-needB = zeros(nW, 3);  needAt = NaN(nW, nAx);
+needB = NaN(nW, 3);  needAt = NaN(nW, nAx);  belowNeed = false(nW, nAx);
 for w = 1:nW
     for ia = 1:nAx
         x = need(:, w, ia);  x(~clean) = NaN;
         [mx, im] = max(x);
         if isfinite(mx)
             needB(w, axes(ia)) = max(mx, 0);  needAt(w, ia) = t(im);
+            belowNeed(w, ia) = biasW(w, axes(ia)) < needB(w, axes(ia));
         end
     end
 end
@@ -189,7 +246,7 @@ for ia = 1:nAx
         end
     end
 end
-vFloorGiven = NaN(nW, nAx);  vFloorNeed = NaN(nW, nAx);  vFloorAge = NaN(nW, nAx);
+vFloorGiven = NaN(nW, nAx);  vFloorNeed = NaN(nW, nAx);  vFloor95 = NaN(nW, nAx);  vFloorAge = NaN(nW, nAx);
 for w = 1:nW
     a = (1:(windows(w) - 1))';
     for ia = 1:nAx
@@ -198,43 +255,67 @@ for w = 1:nW
         if any(okA)
             vg = (kFa(w) * sm(okA) + biasW(w, ax)) ./ (a(okA) * dt);
             vn = (kFa(w) * sm(okA) + needB(w, ax)) ./ (a(okA) * dt);
+            v9 = (kFa(w) * sig95(a(okA), ia) + biasW(w, ax)) ./ (a(okA) * dt);
             aa = a(okA);
             [vFloorGiven(w, ia), ig] = min(vg);  vFloorAge(w, ia) = aa(ig) * dt;
-            vFloorNeed(w, ia) = min(vn);
+            vFloorNeed(w, ia) = min(vn);  vFloor95(w, ia) = min(v9);
         end
     end
 end
 
 %% the comparison with the log at the gate's own length
-matchCount = NaN;  matchOf = NaN;  matchMaxDiff = NaN;
+matchCount = NaN;  matchOf = NaN;  matchMaxDiff = NaN;  matchLeftOut = NaN;  matchFirstDiff = NaN;
 if canCompare
-    nL = min([K, double(spfLog.count), size(spfLog.ssRatio, 1)]);
-    cmp = false(K, 1);  cmp(1:nL) = armed(1:nL);
+    nR = min([K, double(spfLog.count), size(spfLog.ssRatio, 1)]);
+    cmp = false(K, 1);  cmp(1:nR) = armed(1:nR);
+    % from a hand-back the gate still tests the windows its probation opened, for WINDOW_LENGTH - 1 epochs; the bank
+    % does not have them, so those epochs are left out and counted
+    afterBack = false(K, 1);
+    kBack = find(~tested & endsNominal);
+    for i = 1:numel(kBack)
+        afterBack(kBack(i):min(K, kBack(i) + nCst - 2)) = true;
+    end
+    matchLeftOut = sum(cmp & afterBack);  cmp = cmp & ~afterBack;
     a = ratioCst(cmp, :);  a(~isfinite(a)) = 0;             % the gate logs 0 where no window was testable
     b = double(spfLog.ssRatio(cmp, :));
     dif = abs(a - b);
     same = all(dif <= 1e-6 * max(1, abs(b)), 2);
     matchCount = sum(same);  matchOf = numel(same);
     if ~isempty(dif), matchMaxDiff = max(dif(:)); end
+    if any(~same)
+        kc = find(cmp);  matchFirstDiff = t(kc(find(~same, 1)));
+    end
 end
 
-%% the spoofed run: from tOn to the last epoch before the first latch
-firstAlarm = NaN(nW, nAx);  maxRatio = NaN(nW, nAx);  exactUntil = NaN;
+%% the spoofed run: from tOn to the first latch epoch, that epoch included; the epochs the spoof is on, and those after
+firstAlarm = NaN(nW, nAx);  maxRatio = NaN(nW, nAx);  firstAlarmAfter = NaN(nW, nAx);  maxRatioAfter = NaN(nW, nAx);
+exactUntil = NaN;  endsOnLatch = false;  nOn = 0;  nAfter = 0;  tOn = NaN;  tOff = Inf;
 if ~isempty(tWin)
-    kOn = find(t >= tWin(1), 1);
+    tOn = tWin(1);
+    if numel(tWin) >= 2, tOff = tWin(2); end
+    kOn = find(t >= tOn, 1);
     if ~isempty(kOn)
         kEnd = K;
-        kOff = find(~nominal(kOn:end), 1);
-        if ~isempty(kOff), kEnd = kOn + kOff - 2; end
+        j = find(~tested(kOn:K) | latch(kOn:K), 1);
+        if ~isempty(j)
+            kEnd = kOn + j - 1;
+            if latch(kEnd), endsOnLatch = true; else, kEnd = kEnd - 1; end
+        end
         if kEnd >= kOn
             exactUntil = t(kEnd);
             span = false(K, 1);  span(kOn:kEnd) = true;  span = span & armed;
+            spanOn = span & (t < tOff);  spanAfter = span & ~spanOn;
+            nOn = sum(spanOn);  nAfter = sum(spanAfter);
             for w = 1:nW
                 for ia = 1:nAx
-                    x = ratio(:, w, ia);  x(~span) = NaN;
+                    x = ratio(:, w, ia);  x(~spanOn) = NaN;
                     kA = find(x > 1, 1);
                     if ~isempty(kA), firstAlarm(w, ia) = t(kA); end
                     if any(isfinite(x)), maxRatio(w, ia) = max(x); end
+                    x = ratio(:, w, ia);  x(~spanAfter) = NaN;
+                    kA = find(x > 1, 1);
+                    if ~isempty(kA), firstAlarmAfter(w, ia) = t(kA); end
+                    if any(isfinite(x)), maxRatioAfter(w, ia) = max(x); end
                 end
             end
         end
@@ -243,9 +324,12 @@ end
 
 %% printout
 axName = 'NED';
-fprintf('ssReplay: %d epochs at %.2f s, %d in NOMINAL, %d armed; window lengths', K, dt, sum(nominal), sum(armed));
+fprintf('ssReplay: %d epochs at %.2f s, %d entered in NOMINAL, %d armed; window lengths', K, dt, sum(tested), sum(armed));
 fprintf(' %d', windows);
 fprintf(' epochs; B from the %s\n', biasSrc);
+if any(counts ~= K)
+    fprintf('   note: %d records, %d propTel and %d times: the first %d of each are read as the same epochs\n', counts(1), counts(2), counts(3), K);
+end
 if abs(kCst - sqrt(2) * erfcinv(pFaMinus / nCst)) > 1e-6
     fprintf('   note: K_FALSE_ALERT on the path (%.4f) is not the budget''s value at WINDOW_LENGTH %d (%.4f): the lengths below use the budget of kujur_params\n', ...
         kCst, nCst, sqrt(2) * erfcinv(pFaMinus / nCst));
@@ -253,48 +337,102 @@ end
 if canCompare
     fprintf('   the replay at the gate''s own length (%d epochs) against the log''s ssRatio: equal on %d of %d armed epochs, largest difference %.2g\n', ...
         nCst, matchCount, matchOf, matchMaxDiff);
+    if matchLeftOut > 0
+        fprintf('   %d armed epochs within %d epochs of a hand-back are left out of it: the gate still tests its probation''s windows there, the replay does not have them\n', ...
+            matchLeftOut, nCst - 1);
+    end
+    if matchCount < matchOf
+        fprintf('   WARNING: the replay and the log differ, first at %.1f s. The log was not made by this gate on these records with the constants on the path,\n', matchFirstDiff);
+        fprintf('            or the log and the records are not on the same epochs. The epochs counted below come from the log: do not use the tables\n');
+    end
 elseif ~isempty(spfLog)
     fprintf('   no comparison with the log: the longest length asked is shorter than the gate''s WINDOW_LENGTH (%d)\n', nCst);
 end
-fprintf('--- what the clean stretch needs: %d armed NOMINAL epochs', sum(clean));
-if ~isempty(tWin), fprintf(' before tOn = %.1f s', tWin(1)); end
+fprintf('--- what the clean stretch needs: %d armed epochs', sum(clean));
+if ~isempty(tWin), fprintf(' before tOn = %.1f s', tOn); end
 fprintf(' ---\n');
-fprintf('  window         k_FA   |  B given [m]          |  B the stretch needs [m] |  its worst epoch [s]       |  sigma_SS at the full length [m]\n');
+fprintf('  window         k_FA   |  B given [m]          |  B the stretch needs [m] |  its worst epoch [s]       |  median sigma_SS at the full length [m]\n');
 fprintf('  [ep]    [s]           |%s\n', axisHeader(axName, axes));
 for w = 1:nW
     fprintf('  %4d  %5.1f  %6.3f   |', windows(w), (windows(w) - 1) * dt, kFa(w));
     fprintf(' %6.2f', biasW(w, axes));       fprintf('   |');
     fprintf(' %7.2f', needB(w, axes));       fprintf('  |');
     fprintf(' %8.1f', needAt(w, :));         fprintf(' |');
-    fprintf(' %7.3f', sigMed(windows(w) - 1, :));  fprintf('\n');
+    fprintf(' %7.3f', sigMed(windows(w) - 1, :));
+    if any(belowNeed(w, :)), fprintf('   * B given below the need on %s', axName(axes(belowNeed(w, :)))); end
+    fprintf('\n');
 end
-fprintf('--- the slowest drag each length catches, for a drag the filter follows without lag [m/s] ---\n');
-fprintf('  window         |  with the B given       |  with the B the stretch needs |  window age at which the B given is passed [s]\n');
+fprintf('   B the stretch needs is the largest value on this stretch, without margin: another stretch like it can need more\n');
+if any(belowNeed(:))
+    fprintf('   * with the B given that length alarms on the clean stretch itself: its drag floor with the B given and its first alarm in a spoofed run\n');
+    fprintf('     are not the spoof''s. Give the needs of the clean twin, with the margin the host wants, as nominalBias\n');
+end
+fprintf('--- the slowest drag each length catches, for a drag along one axis that the filter follows without lag [m/s] ---\n');
+fprintf('  window         |  with the B given       |  with the B given, sigma_SS at 95 %% |  with the B the stretch needs |  window age at which the first is reached [s]\n');
 for w = 1:nW
     fprintf('  %4d  %5.1f   |', windows(w), (windows(w) - 1) * dt);
     fprintf(' %7.2f', vFloorGiven(w, :));    fprintf(' |');
+    fprintf(' %9.2f', vFloor95(w, :));       fprintf('        |');
     fprintf(' %8.2f', vFloorNeed(w, :));     fprintf('    |');
-    fprintf(' %7.1f', vFloorAge(w, :));      fprintf('\n');
+    fprintf(' %7.1f', vFloorAge(w, :));
+    if any(belowNeed(w, :)), fprintf('   *'); end
+    fprintf('\n');
 end
+fprintf('   a lower bound: a nav that trails the drag and a drag between two axes need a faster one; the spoof block of a followed drag is the measurement\n');
 if ~isempty(tWin)
-    fprintf('--- the spoof, tOn = %.1f s: the records are the host''s own updates up to %.1f s ---\n', tWin(1), exactUntil);
-    fprintf('  window         |  first alarm with the B given, s after tOn |  largest ratio |d| / (k_FA sigma_SS + B)\n');
-    for w = 1:nW
-        fprintf('  %4d  %5.1f   |', windows(w), (windows(w) - 1) * dt);
-        for ia = 1:nAx
-            if isfinite(firstAlarm(w, ia)), fprintf(' %s %7.1f', axName(axes(ia)), firstAlarm(w, ia) - tWin(1));
-            else, fprintf(' %s    none', axName(axes(ia))); end
+    if isfinite(tOff), fprintf('--- the spoof, on from tOn = %.1f s to tOff = %.1f s ---\n', tOn, tOff);
+    else, fprintf('--- the spoof, on from tOn = %.1f s to the end ---\n', tOn); end
+    if isempty(spfLog)
+        fprintf('   no log: every record is taken as the host''s own update; %d epochs read while on, %d from tOff on\n', nOn, nAfter);
+    elseif ~isfinite(exactUntil)
+        fprintf('   nothing read: at tOn the gate was in a hold, or the log ends before it\n');
+    elseif endsOnLatch
+        fprintf('   read up to %.1f s, the first latch of the logged run, that epoch included: %d armed epochs while on, %d from tOff on\n', exactUntil, nOn, nAfter);
+    else
+        fprintf('   read up to %.1f s, no latch in the logged run from tOn on: %d armed epochs while on, %d from tOff on\n', exactUntil, nOn, nAfter);
+    end
+    if nOn + nAfter > 0
+        fprintf('  window         |  while on: first alarm with the B given, s after tOn |  largest ratio while on |  from tOff on: first alarm, s after tOff |  largest ratio from tOff on\n');
+        for w = 1:nW
+            fprintf('  %4d  %5.1f   |', windows(w), (windows(w) - 1) * dt);
+            printAlarms(firstAlarm(w, :), tOn, nOn > 0, axName, axes);
+            fprintf('                     |');
+            fprintf(' %7.2f', maxRatio(w, :));   fprintf(' |');
+            printAlarms(firstAlarmAfter(w, :), tOff, nAfter > 0, axName, axes);
+            fprintf('         |');
+            fprintf(' %7.2f', maxRatioAfter(w, :));
+            if any(belowNeed(w, :)), fprintf('   *'); end
+            fprintf('\n');
         end
-        fprintf('          |');
-        fprintf(' %7.2f', maxRatio(w, :));   fprintf('\n');
+        fprintf('   an alarm from tOff on is the return of the true ranges after a spoof the nav followed, not the spoof caught\n');
     end
 end
 
-res = struct('t', t, 'windows', windows, 'kFa', kFa, 'dt', dt, 'axes', axes, 'nominal', nominal, 'armed', armed, 'clean', clean, ...
-    'bias', biasW, 'need', need, 'ratio', ratio, 'sigAge', sigAge, 'needB', needB, 'needAt', needAt, 'sigMed', sigMed, ...
-    'sig95', sig95, 'vFloorGiven', vFloorGiven, 'vFloorNeed', vFloorNeed, 'vFloorAge', vFloorAge, 'matchCount', matchCount, ...
-    'matchOf', matchOf, 'matchMaxDiff', matchMaxDiff, 'window', tWin, 'exactUntil', exactUntil, 'firstAlarm', firstAlarm, ...
-    'maxRatio', maxRatio);
+res = struct('t', t, 'windows', windows, 'kFa', kFa, 'dt', dt, 'axes', axes, 'tested', tested, 'armed', armed, 'clean', clean, ...
+    'latch', latch, 'bias', biasW, 'need', need, 'ratio', ratio, 'sigAge', sigAge, 'needB', needB, 'needAt', needAt, ...
+    'belowNeed', belowNeed, 'sigMed', sigMed, 'sig95', sig95, 'vFloorGiven', vFloorGiven, 'vFloorNeed', vFloorNeed, ...
+    'vFloor95', vFloor95, 'vFloorAge', vFloorAge, 'matchCount', matchCount, 'matchOf', matchOf, 'matchMaxDiff', matchMaxDiff, ...
+    'matchLeftOut', matchLeftOut, 'matchFirstDiff', matchFirstDiff, 'window', tWin, 'exactUntil', exactUntil, ...
+    'firstAlarm', firstAlarm, 'maxRatio', maxRatio, 'firstAlarmAfter', firstAlarmAfter, 'maxRatioAfter', maxRatioAfter);
+end
+
+function [s, ok] = epochOf(log, k, names)
+% the element of a struct array or of a cell for epoch k; ok when it is one struct holding the fields read. A cell is
+% not concatenated: that drops its empty cells, which shifts every later epoch, and refuses records whose fields differ
+if iscell(log), s = log{k}; else, s = log(k); end
+ok = isstruct(s) && isscalar(s);
+for i = 1:numel(names)
+    ok = ok && isfield(s, names{i});
+end
+end
+
+function printAlarms(tAlarm, tRef, wasRead, axName, axes)
+% the first alarm per axis in seconds after tRef: none where the part was read without one, a dash where it was not read
+for ia = 1:numel(axes)
+    if isfinite(tAlarm(ia)), fprintf(' %s %7.1f', axName(axes(ia)), tAlarm(ia) - tRef);
+    elseif wasRead, fprintf(' %s    none', axName(axes(ia)));
+    else, fprintf(' %s       -', axName(axes(ia))); end
+end
 end
 
 function [s] = axisHeader(axName, axes)

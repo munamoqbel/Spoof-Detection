@@ -593,21 +593,35 @@ at once. From the saved records and the propTel the gate received it
 keeps the windows the gate keeps in NOMINAL, their separations and coast
 covariances, and reads every length from one bank: a gate with a window
 of N epochs tests the windows of 1 to N - 1 increments, with the k_FA
-its length gives from the SS false-alert budget. On the armed NOMINAL
-epochs of a clean stretch it prints, per length and axis, the bias
-allowance the stretch needs for the test to stay silent (the host's rule
-for B, read per length, where the log's ssSep and ssSig give a lower
-bound), the median sigma_SS at the full length, and the slowest drag the
-length catches, the least (k_FA sigma_SS + B) over the window age, with
-the B given and with the B the stretch needs; a drag the filter follows
-with a lag separates later, so the figure is the floor of the test, not
-a latch time. On a spoofed run, given tOn, it prints per length the
-first epoch the test would have alarmed and the largest ratio, up to the
-last epoch before the logged run's first latch, the span over which the
-records are still the host's own updates. With a log it also says whether
-the replay at the gate's own length gives the log's ssRatio back. It is
-the measurement behind a window length and an allowance of the SS
-detector's own, made on the records before the gate is touched.
+its length gives from the SS false-alert budget. The log holds the mode
+the gate left each epoch in, so the test is replayed on the epochs the
+gate entered in NOMINAL: the latch epoch is one of them, logged as COAST
+while its test was the NOMINAL one on the host's own update. The bank is
+emptied where the gate's pool was: after a latch, on a shadow alarm of the
+warm-up, on an input fault and on a re-initialisation, which the log
+shows as a protection level of zero. On the armed epochs of a clean
+stretch it prints, per length and axis, the bias allowance the stretch
+needs for the test to stay silent (the host's rule for B, read per
+length; the largest value of that stretch, without margin; at the gate's
+own length the log's ssSep and ssSig give a lower bound of it), the
+median sigma_SS at the full length, and the slowest drag the length
+catches, the least (k_FA sigma_SS + B) over the window age, with the B
+given, on the 95th percentile of sigma_SS, and with the B the stretch
+needs. That figure is a lower bound, for a drag along one axis that the
+filter follows without lag: a nav that trails the drag and a drag between
+two axes need a faster one. A length whose B given is below what the
+clean stretch needs is marked, since its floor and its alarms are then
+not a spoof's. On a spoofed run, given tOn and tOff, it prints per length
+the first epoch the test would have alarmed and the largest ratio while
+the spoof is on, and apart the same two from tOff on, where a spoof the
+nav followed steps back, all up to the logged run's first latch, that
+epoch included: the span over which the records are the host's own
+updates. With a log it also says whether the replay at the gate's own
+length gives the log's ssRatio back, the epochs after each hand-back left
+out, where the gate still tests the windows of its probation; a
+difference is printed as a warning, since the epochs counted come from
+the log. It is the measurement behind a window length and an allowance
+of the SS detector's own, made on the records before the gate is touched.
 
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the

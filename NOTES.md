@@ -156,6 +156,35 @@ rec = recSPFmeasInj7;  P = [loggedDataInj7.propTel];  n = min(numel(rec), numel(
 clear SPF_gate;  Lr = SPF_logInit(n);
 for k = 1:n, tel = SPF_gate(rec(k), P(k), true, k == 1);  Lr = SPF_logAppend(Lr, tel, rec(k)); end
 isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7.armed(1:n))
+
+% the read that sizes a drag test: the velocity the range-rate rows ask for per epoch, the clock drifts left free,
+% and what a ten-epoch sum with an allowance B would read on it; on the clean twin for the allowance, then on
+% runs 7 and 10, where [t(k0:k0+5), v(k0:k0+5, 1:2), sg(k0:k0+5, 1:2)] from k0 = find(t >= 1300, 1) is the onset
+rec = recSPFmeasSPF14;  t = runSPF14.tKf(:);  t0 = 100;  t1 = 2300;
+cols = [4 5 6 17 19 22];  n = min(numel(rec), numel(t));  v = NaN(n, 3);  sg = NaN(n, 3);
+for k = 1:n
+    m = double(rec(k).numMeas);
+    if m < 1, continue, end
+    H = rec(k).obsMatrix(1:m, :);  Sk = rec(k).innovationCov(1:m, 1:m);  y = rec(k).innovation(1:m);
+    gv = sqrt(sum(H(:, 4:6).^2, 2));
+    r = find(gv > 0.5 & gv > sqrt(sum(H(:, 1:3).^2, 2)));
+    if isempty(r), continue, end
+    Hr = H(r, cols);  use = any(abs(Hr) > 1e-9, 1);
+    if numel(r) <= nnz(use) || ~all(use(1:3)), continue, end
+    Hr = Hr(:, use);  Sr = Sk(r, r);  C = inv(Hr' * (Sr \ Hr));  x = C * (Hr' * (Sr \ y(r)));
+    v(k, :) = x(1:3)';  sg(k, :) = sqrt(diag(C(1:3, 1:3)))';
+end
+tt = t(1:n);  ok = all(isfinite(v), 2) & tt >= t0 & tt <= t1;
+a = abs(v(:, 1:2));  as = sort(a(ok, :));  nOk = nnz(ok);
+fprintf('%d epochs with a fit, %.0f to %.0f s\n', nOk, t0, t1);
+fprintf('|v| N E in m/s: median %.2f %.2f, 99 %% %.2f %.2f, max %.2f %.2f; sigma of the reading, median %.3f %.3f\n', ...
+    as(ceil(0.5 * nOk), :), as(ceil(0.99 * nOk), :), as(end, :), median(sg(ok, 1:2)));
+for B = [0.1 0.2 0.3 0.4 0.5 0.6 0.8]
+    xi2 = zeros(n, 2);  xi2(ok, :) = (max(a(ok, :) - B, 0) ./ sg(ok, 1:2)) .^ 2;
+    q = filter(ones(10, 1), 1, xi2) / 45.64;
+    [qm, i] = max(q);
+    fprintf('B %.1f m/s: largest ten-epoch sum over T_N: N %8.2f at %6.0f s, E %8.2f at %6.0f s\n', B, qm(1), tt(i(1)), qm(2), tt(i(2)));
+end
 ```
 
 ## 4. Decisions in force

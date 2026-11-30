@@ -202,6 +202,21 @@ end
 
 ## 5. Open items
 
+A design idea of the user, from an earlier session and not written down
+then; restated by the user on 2026-11-30. The SS and the CPI act as
+separate filters inside the one gate. Each owns the variables the two
+share today and has them set individually, the B values and the hold
+limit among them, so that each can work at its full range and cover the
+blind spots of the other. What the two share in the code today: the
+window length, one pool of windows serving both; `NOMINAL_BIAS`, read
+alike by the SS gate, the PL and the CPI's deadband; the anchor,
+refreshed when a shared window closes clean; the one COAST with its one
+hold limit, whichever monitor latched; the re-admission. Already
+separate: `K_FALSE_ALERT` and `CPI_THRESHOLD`. By this session's
+reading, not the user's words, the vertical monitor and the drag test
+below are filters of that kind. Not designed yet, and no measurement
+taken for it.
+
 After the table:
 
 - The anchor inside a drag: run 10 is the measured need, about +24 m

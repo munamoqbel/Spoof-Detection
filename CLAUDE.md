@@ -1,0 +1,40 @@
+# Standing rules for this repository
+
+Read `NOTES.md` first in every session: it is the hand-off, updated at the
+end of each session. Keep it current when a session ends.
+
+## Git
+- Develop, commit and push only on the branch the session names; push with
+  `git push -u origin <branch>`. Never push elsewhere. No pull request
+  unless asked.
+- Commit as the last author on the branch:
+  `git -c user.name="$(git log -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit`.
+  End the message with the attribution lines the session gives. No model
+  identifiers in code or docs.
+- A code commit needs the full suite green first:
+  `octave --no-gui --quiet --eval "addpath tools/octave_shim; octaveHeadless; runAllTests"`
+  (25 to 30 min; run it in the background with the largest timeout). Remove
+  the stray `octave-workspace` before committing.
+- Whenever a root or deploy file changes, run
+  `octave --no-gui --quiet --eval "addpath('tools/octave_shim'); octaveHeadless(); addpath('tools'); same = deployEquivalence(); disp(same)"`.
+
+## Files
+- `deploy/SPF_protectedNav.m` and `deploy/STRUCT_SPF.m` are the root copies
+  with `sed 's/ % ELSE:.*$//'`. `deploy/CST_spfParam.m` is a distinct file
+  with its own header: edit its comment lines directly, never overwrite it.
+- Runtime code: camelCase, ALL CAPS constants, `SPF_` `STRUCT_` `CST_`
+  prefixes, no nargin, varargin, return or persistent, element loops for
+  Coder, every `if` with an else or an `end % ELSE:` comment in the root
+  copies, readable printouts.
+
+## Confidentiality
+- The user's host code, IMU model, measurement functions, feedback and
+  constants are personal designs. Nothing from them, no code, no names of
+  their functions, no values of their constants, goes into the repository
+  or its docs. Docs describe host behaviour generically only.
+
+## Working style
+- Brief answers, tables where the content is parallel, no parentheses, no
+  em-dashes. One change per run. No mechanism without a measured need.
+  Constants are never fitted to a trajectory. Follow the article where it
+  benefits the gate. Say plainly when an earlier reading was wrong.

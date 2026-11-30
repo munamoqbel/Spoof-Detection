@@ -25,6 +25,15 @@ In progress since: the split of the gate into two detectors, SS and CPI,
 each with its own parameters, under one hold (section 8); the altitude
 cross-check on the pressure altitude (section 11).
 
+What the next session starts from, in this order:
+
+| waiting on | then |
+|---|---|
+| the user's three printouts of step 2, `ssReplay` on run 14 and on rows 7 and 10 (section 8) | choose the SS window and B from them, then steps 3 to 5 of the split, one change per run |
+| the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
+| a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host, and whether a slower reference for level drags is wanted |
+| the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check |
+
 ## 2. The injection matrix
 
 All rows on the same stretch of the clean long run unless noted, the

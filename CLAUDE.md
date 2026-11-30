@@ -16,7 +16,8 @@ end of each session. Keep it current when a session ends.
   (25 to 30 min; run it in the background with the largest timeout). Remove
   the stray `octave-workspace` before committing.
 - Whenever a root or deploy file changes, run
-  `octave --no-gui --quiet --eval "addpath('tools/octave_shim'); octaveHeadless(); addpath('tools'); same = deployEquivalence(); disp(same)"`.
+  `octave --no-gui --quiet --eval "addpath('tools/octave_shim'); addpath(fullfile(pwd, 'tools')); octaveHeadless(); same = deployEquivalence(); disp(same)"`.
+  The tools folder goes on the path first: `octaveHeadless` changes directory.
 
 ## Files
 - `deploy/SPF_protectedNav.m` and `deploy/STRUCT_SPF.m` are the root copies

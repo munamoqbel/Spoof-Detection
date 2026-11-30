@@ -4,7 +4,8 @@ Read this first in a new session, then `README.md` (what the gate is and
 what each file does), `docs/HOST_DECISIONS.md` (every host decision and the
 measurement behind it) and `deploy/README.md` (what the host receives).
 The standing rules of the work are in `CLAUDE.md`. Last update: the session
-that closed on the run 7 analysis, repository at commit 67ce99e plus this file.
+that put the coast's sigma into the log and read run 10, repository at
+commit e452db1 plus this file.
 
 ## 1. Where the work stands
 
@@ -13,8 +14,9 @@ monitors, COAST and PROBATION, the re-validation on the bounded coast
 covariance, the return path with its protection-level yardstick, the hold
 limit `COAST_BUDGET_EPOCHS` with the article's recovery past it (hand-back
 flagged `handbackUncertified`), the long-coast telemetry in `info` and the
-log. The Doppler episode screen exists in the repository and in deploy but
-the host runs with it off, by the user's decision.
+log, the coast's own sigma in the log. The Doppler episode screen exists in
+the repository and in deploy but the host runs with it off, by the user's
+decision.
 
 The remaining work is the injection matrix on the clean long run as twin,
 its table, and the items deferred until the table exists.
@@ -44,8 +46,45 @@ table with `matrixTable(rows)`.
 | 7 | ramp 1.0 m/s E | same; 918 m at the end of the hold, which is the followed drag's velocity carried through the coast |
 | 8 | clock step 60 m | no latch by design; the host's own clock states let the step leak into position, a host matter |
 | 9 | step 20 m N on the busy stretch 450 to 550 s | hold broke at 55 s when the coast had drifted 15 m, hand-back into the spoof at 516.8 s, re-latch at the step back, recovery at 577.7 s |
-| next | ramp 3.0 m/s E | the drag floor measured; expect a CPI latch within seconds of 1300, a nearly clean coast, hand-back soon after 1400 |
+| 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m |
 | optional | step 40 m D | the vertical floor from above |
+
+Run 10 against what was expected. The latch came 11.4 s after the onset
+and the anchor is the window opened 5 s before the latch, so the coast
+started 6.4 s inside the drag; the nav had then followed 4.9 m of the 34 m
+the spoof had moved. The check, on run 5, which stayed NOMINAL through
+1400 s: its oldest long coast, 86.5 s old at 1400 s, reads N -9.1,
+E -8.2 m, 12.2 m, the INS's own drift on that stretch. The log's
+separations carry the sign of the KF state, and on this host the nav moves
+by the negative of a state increment, as the scripts of section 3 show, so
+the reading is the coast minus the nav; rows 3 and 4 confirm it if their
+errors at tOff read south and west. Run 10's coast stood at N -16.5,
+E +15.7 m at about the same age: the drag left about +24 m east in it by
+1400 s, a quarter of a metre per second carried by the anchor, and the
+7 m north are not attributable, the two coasts starting 7 s apart. The
+INS's own 12 m lies inside the re-admission radius, about 15 to 20 m per
+axis, the 16.4 and 15.2 m one window latches on in
+`docs/HOST_DECISIONS.md` section 14 and the first probation window's gate
+near 20 m; rows 3 and 4 are that case on the same stretch, 12.1 and
+17.5 m, handed back. Row 10 stranded on what the drag left in the anchor,
+not on the INS. The passes from 1400.3 s came on the rows the spike
+filter had left after the step back, which do not see position; the
+probation they opened was vetoed, as designed, when the ranges returned
+and the trial jumped. From then on the gap grew and nothing could end the
+hold before the limit.
+
+Two readings of this row were wrong. The arithmetic written before the
+run had the mechanism, an anchor inside the drag, and five times the
+size, 1.1 to 1.5 m/s. The reading written right after the run, the INS's
+own drift and a hold that ends inside the radius half the time by chance,
+ignored that rows 3, 4 and 10 share the stretch and the IMU errors.
+Across the run the wander has a median of 19 m in 100 s, at the edge of
+the radius, so section 9 of `docs/HOST_DECISIONS.md`, some 100 s and two
+to three minutes for the bound's reach, is still optimistic; correct it
+with the table. Open on this row: why the latch came at 11.4 s when a nav
+that does not follow gives 7 s by section 14's sigma. The row was printed
+with the matrixRow before `coastSig`; its PL of 12 km at the hand-back is
+the monitors' on windows opened on the coast's own covariance.
 
 Long-coast statistics from run 4's clean stretch, 100 s INS-only coasts:
 wander median 19 m, 95th percentile 66 m, maximum 111 m, decreasing along
@@ -75,7 +114,11 @@ closed two ideas: a long-window drag monitor and a learned drift.
 
 Scripts used, in the workspace names above. The per-epoch hand-over must
 be rebuilt from the records; the host's own feedback log is not usable
-for a propagation as it stands.
+for a propagation as it stands. The last one replays the gate over a
+run's records, which gives a log with every column added since that run,
+`coastSig` among them, without a host run; it is the run when the modes
+and the arming agree, and it is not when the host reset the gate or left
+navigation mode in between.
 
 ```matlab
 % the INS error the feedback built, propagated with the host's accumPhi, up to the latch
@@ -92,6 +135,12 @@ m = double(rec(k).numMeas);  H = rec(k).obsMatrix(1:m, :);  S = rec(k).innovatio
 r = find(sqrt(sum(H(:, 4:6).^2, 2)) > 0.5 & sqrt(sum(H(:, 4:6).^2, 2)) > sqrt(sum(H(:, 1:3).^2, 2)));
 Hr = H(r, cols);  use = any(abs(Hr) > 1e-9, 1);  Hr = Hr(:, use);  Sr = S(r, r);
 x = (Hr' * (Sr \ Hr)) \ (Hr' * (Sr \ y(r)));  xe = zeros(1, numel(cols));  xe(use) = x;  dV = -xe(2);
+
+% the gate replayed over the records and the propTel it received, with the host's constants on the path
+rec = recSPFmeasInj7;  P = [loggedDataInj7.propTel];  n = min(numel(rec), numel(P));
+clear SPF_gate;  Lr = SPF_logInit(n);
+for k = 1:n, tel = SPF_gate(rec(k), P(k), true, k == 1);  Lr = SPF_logAppend(Lr, tel, rec(k)); end
+isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7.armed(1:n))
 ```
 
 ## 4. Decisions in force
@@ -103,7 +152,7 @@ x = (Hr' * (Sr \ Hr)) \ (Hr' * (Sr \ y(r)));  xe = zeros(1, numel(cols));  xe(us
 | Q, R, P0 of the host | unchanged |
 | coast sigma floors | stay, host values |
 | vertical bias allowance | lowered once on the host after the 25 m D row, measured safe against the clean vertical maximum |
-| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, until the table prices it; the user leans to a long hold with the host's 5 km reset behind it, but see the open item on that reset |
+| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, until the table prices it; priced so far by rows 6, 7 and 10 at 818, 918 and 307 m; the user leans to a long hold with the host's 5 km reset behind it, but see the open item on that reset |
 | PL budget | reports only; a PL-driven recovery was built and withdrawn |
 | design rule | as close to the article as it benefits the gate; no mechanism without a measured need; constants never fitted to a trajectory; one change per run |
 
@@ -111,6 +160,16 @@ x = (Hr' * (Sr \ Hr)) \ (Hr' * (Sr \ y(r)));  xe = zeros(1, numel(cols));  xe(us
 
 After the table:
 
+- The anchor inside a drag: run 10 is the measured need, about +24 m
+  east left in the coast by a 3 m/s drag latched after 11.4 s. Two
+  candidates, one change per run. The drag test on the range-rate rows,
+  below, latches at the first epochs and puts the anchor before the
+  onset. Or, at a latch by the CPI, the anchor that closed before the
+  alarming window opened: a CPI alarm speaks of the last N epochs, so the
+  certified coast is 9.5 s back instead of 5 s, 1.9 s into run 10's drag
+  instead of 6.4 s.
+- The hold limit: priced by rows 6, 7 and 10 at 818, 918 and 307 m; the
+  user's decision. A stranded hold costs the INS's drift at the limit.
 - Vertical monitor on the pressure-altitude bias state, a separate monitor
   inside the gate: article-style SS with a 30 s window; the clean maximum
   of that state's increment is 2.08 m per 5 s and 4.52 m per 30 s, the
@@ -121,9 +180,16 @@ After the table:
   against the coast's; the receiver's own Doppler behaviour sets the
   allowance and decides whether 0.3 m/s is reachable or only 1 m/s.
 - The price of the hold: run 7's 918 m is the followed drag's velocity
-  carried through 616 s of coast, not IMU drift.
-- Add the coast's own sigma to the log so matrixRow reads the coast's PL
-  at the hand-back; today the logged PL is the monitors'.
+  carried through 616 s of coast, not IMU drift. matrixRow now sets the
+  nav error at the hand-back against the coast's own PL per axis; rows 6
+  and 7 need the replay of section 3 or a new run to carry it.
+
+Done this session: the log carries `coastSig`, the sigma of the protected
+solution every epoch, the coast's own through COAST and PROBATION, and
+matrixRow reads the coast's PL at the coast's last epoch from it. Tools
+only: the host takes `tools/SPF_logInit.m`, `tools/SPF_logAppend.m` and
+`tools/matrixRow.m`; no runtime file changed, root or deploy. The row's
+fields are the same, so old and new rows still go into one table.
 
 Host-side, for the user:
 
@@ -151,3 +217,36 @@ Host-side, for the user:
   data set has none.
 - The PL-driven recovery: admits a 100 s step spoof at 70 s on these floors.
 - A sed copy over `deploy/CST_spfParam.m`: that file is distinct.
+- The PL matrixRow printed at the hand-back was the monitors', on the
+  trial's windows at the hand-back epoch, and was read as the coast's. On
+  the synthetic host it is 45 m where the coast's is 82 m. Rows logged
+  before `coastSig` keep that number, now named as the monitors'.
+- `tests/test_matrixRow.m` called a helper it did not define and passed
+  only because the Octave shim supplies one. In MATLAB the call resolves
+  to nothing and the test would stop at its last check; read from the
+  code, not run there. Defined in the file now.
+- An Octave installed without OpenBLAS runs on the reference LAPACK, and
+  the suite then read 32 of 33 on the untouched tree: one check of
+  `test_coastDriftCheck` rode on a single random realisation, whose shape
+  follows the eigenvectors `eig` returns. The check now reads the
+  realisation scaled inside and outside the datasheet sigma and passes on
+  both. Install as in section 7 before judging a red suite.
+- Scaling run 7's lag linearly to a faster drag: the host weights down
+  the rows far from the filter, so a fast drag is followed less.
+- Explaining a row before reading its twins. Rows on the same stretch
+  share the IMU errors, so a difference between them is the gate's state,
+  not chance: rows 3 and 4 against row 10.
+- The sign of the log's separations. `longSep` and `ssSep` are in the KF
+  state's convention; on this host that is the coast minus the nav.
+- The deploy equivalence command of `CLAUDE.md` added the tools folder
+  after `octaveHeadless` had changed directory and found nothing.
+  Corrected there.
+
+## 7. The session's environment
+
+The cloud container has no Octave unless the environment's setup script
+installs it. Before the suite:
+`apt-get update -qq` and
+`apt-get install -y -qq --no-install-recommends octave octave-statistics libopenblas0`,
+about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
+OpenBLAS, on which the suite reads 33 of 33 in about 20 minutes.

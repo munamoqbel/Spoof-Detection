@@ -427,7 +427,15 @@ solution against the truth, with the mean error over the minute before
 tOn taken out: the error at the latch, the largest horizontal excursion
 until the hand-back, the error at tOff and its mean over the window (how
 far the nav followed), and the error and the sigma carried at the
-hand-back. After a latch it prints the re-validation through the coast,
+hand-back. The log carries the sigma of the protected solution every
+epoch (`coastSig`, the gate's `nav.sigmaPosition`: the host's P in
+NOMINAL, the coast's own covariance through COAST and PROBATION), so the
+row reads the coast's own protection level at its last epoch,
+`K_MISSED_DETECTION` times that sigma, and sets the nav error at the
+hand-back against it per axis. The protection level read there before
+was the monitors', on the trial's windows at the hand-back epoch, which
+is not the coast's; a log without `coastSig` still gives it, named as
+such. After a latch it prints the re-validation through the coast,
 per epoch the rows the host handed over, the chi-square against its
 threshold, pass and dwell, and says whether the probation opened while
 the spoof was still on, with fewer rows than before the latch (the host

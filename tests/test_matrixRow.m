@@ -3,7 +3,10 @@ function test_matrixRow()
 % tools/matrixRow and tools/matrixTable on a synthetic gate log and nav run: a 20 m north step at 100 to 130 s that
 % latches 2.5 s in on the SS N monitor, coasts, is vetoed once, hands back 9 s after tOff, with one false latch at
 % 49.5 s and a nav error that follows the step; the same log read for a scenario at 150 s that nothing answered
-% (NOMINAL, no latch) and without the run. Run from anywhere: octave --no-gui --quiet --eval test_matrixRow
+% (NOMINAL, no latch) and without the run; the coast's own PL just before the hand-back from the log's coastSig, on the
+% synthetic log and on the log SPF_logAppend fills from the gate itself (the synthetic host of test_coastBound without
+% noise: a 30 m north step latched, held and handed back). Run from the repo root (MATLAB, or Octave with
+% tools/octave_shim).
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));
 K = 400;  tKf = 0.5 * (0:K-1)';
@@ -79,6 +82,86 @@ catch err
     okCut = okCut && ~isempty(strfind(err.message, 'tOff'));
 end
 fprintf('cut at 145 s drops the fault at 149.5 s and keeps the latch, a cut before tOff is refused: %s\n', pf(okCut));
-if ok1 && ok2 && ok3 && okC && okCut, fprintf('=== test_matrixRow PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d okC %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC); end
+% the coast's own PL just before the hand-back: K_MISSED_DETECTION times the largest coastSig of the last coast epoch,
+% 278 here; the log so far carries none there and the rows above read the monitors' PL of the hand-back epoch, 25 m.
+% The nav error at the hand-back, 20 m north, sits inside a coast of 10 m sigma north and outside one of 3 m
+kMd = CST_spfParam.K_MISSED_DETECTION;
+L2 = L;  L2.coastSig(278, :) = [10 12 8];  r7 = [];  r8 = [];
+fprintf('--- the coast''s PL from the log''s coast sigma ---\n');
+txt7 = evalc('r7 = matrixRow(L2, tKf, run, scn, ''run 3 coast PL'');');  fprintf('%s', txt7);
+L2.coastSig(278, :) = [3 3 3];
+txt8 = evalc('r8 = matrixRow(L2, tKf, run, scn, ''run 3 thin coast'');');  fprintf('%s', txt8);
+okPl = abs(r7.plAtHandback - kMd * 12) < 1e-9 && abs(r8.plAtHandback - kMd * 3) < 1e-9 && r6.plAtHandback == 25 ...
+    && ~isempty(strfind(txt7, 'inside the coast''s PL')) && isempty(strfind(txt7, 'OUTSIDE')) && ~isempty(strfind(txt8, 'OUTSIDE the coast''s PL')) ...
+    && ~isempty(strfind(txt7, 'coast PL')) && isequal(fieldnames(r7), fieldnames(r1));
+fprintf('the coast''s PL read from coastSig at the last coast epoch, the monitors'' PL without it, the same row fields: %s\n', pf(okPl));
+% the same from the gate itself: every epoch through SPF_gate and SPF_logAppend
+fprintf('--- the gate''s own log ---\n');
+[G, tG, runG, navSig] = gateLog();
+kL = G.evLatch(1);  kH = G.evHandback(1);
+scnG = struct('kind', 'step', 'tOn', tG(100), 'tOff', tG(201), 'size', 30, 'dirNed', [1 0 0]);
+rG = matrixRow(G, tG, runG, scnG, 'gate log');
+rO = matrixRow(rmfield(G, 'coastSig'), tG, runG, scnG, 'gate log, no coastSig');
+j = (kL + 1:kH - 1)';                                                        % the coast after the latch epoch, to its last epoch
+grow = G.coastSig(j, 1).^2 - G.coastSig(kL, 1)^2;                           % Phi the identity: the coast's own variance adds Q, 2 m^2, per epoch
+nom = (G.mode == 1);
+okG = numel(G.evLatch) == 1 && kL >= 100 && kL <= 102 && numel(G.evHandback) == 1 && kH > 201 && kH < 250 && all(G.mode(kL:kH - 1) ~= 1) ...
+    && isequal(G.coastSig, navSig) ...                                      % the log carries the gate's nav.sigmaPosition
+    && max(max(abs(G.coastSig(nom, :) - G.sigmaPos(nom, :)))) < 1e-9 ...    % in NOMINAL the protected solution is the host's, hand-back epoch included
+    && max(abs(grow - 2 * (j - kL))) < 1e-6 ...                             % through COAST and PROBATION the coast's own covariance, unbounded
+    && G.coastSig(kH - 1, 1) > 5 * CST_spfParam.COAST_SIGMA_MAX && G.sigmaPos(kH - 1, 1) < CST_spfParam.COAST_SIGMA_MAX ...   % where sigmaPos is the trial's
+    && abs(rG.plAtHandback - kMd * max(G.coastSig(kH - 1, :))) < 1e-9 && rG.plAtHandback > 1.5 * G.pl(kH) ...   % the coast's PL, above the monitors' on the trial
+    && rO.plAtHandback == G.pl(kH) && rG.handbackDelay > 0 && ~rG.probationInSpoof && rG.maxHorizIn < 5;
+fprintf('latch at epoch %d, hand-back at %d; coast sigma N %.2f m at the latch, %.2f m at its last epoch (the trial''s %.2f m); coast PL %.1f m, monitors'' %.1f m: %s\n', ...
+    kL, kH, G.coastSig(kL, 1), G.coastSig(kH - 1, 1), G.sigmaPos(kH - 1, 1), rG.plAtHandback, G.pl(kH), pf(okG));
+if ok1 && ok2 && ok3 && okC && okCut && okPl && okG, fprintf('=== test_matrixRow PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCut %d okPl %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCut, okPl, okG); end
+end
+
+function [L, tKf, run, navSig] = gateLog()
+% the gate's log of a synthetic host, filled by SPF_logAppend after every SPF_gate call: a static truth, 14 range rows
+% at 5 m with the receiver clock on state 16 and a pressure row, Phi the identity with 2 m^2 per epoch on the position
+% and 0.5 m^2 on the clock, an INS that drifts 0.02 m north per coast epoch, and a 30 m north step on every range from
+% epoch 100 to 200. No noise and a fixed sky, so the events are the same on every platform. navSig is the gate's
+% nav.sigmaPosition per epoch; run the nav at the epochs, as it stood when each epoch came
+n = CST_gnssHybrid.NO_STATES;  N = 280;  m = 15;  R = 25 * eye(m);
+Phi = eye(n);  Q = zeros(n);  Q(1:3, 1:3) = 2.0 * eye(3);  Q(16, 16) = 0.5;
+propTel = STRUCT_SPF.setPropTel(Phi, Q);
+el = 0.3 + 0.6 * (0.5:13.5)' / 14;  az = 2 * pi * (0:13)' * 5 / 14;
+u = [cos(el) .* cos(az), cos(el) .* sin(az), -sin(el)];
+H = zeros(m, n);  H(1:14, 1:3) = -u;  H(1:14, 16) = 1;  H(15, 3) = 1;       % range rows: line of sight and the clock; the pressure row
+P0 = 0.01 * eye(n);  P0(1:3, 1:3) = eye(3);  P0(16, 16) = 1;
+kf_x = zeros(n, 1);  kf_P = P0;  tr_x = kf_x;  tr_P = P0;  mode = CST_spfMode.NOMINAL;
+L = SPF_logInit(N);  navSig = zeros(N, 3);  navN = zeros(N, 1);
+for k = 1:N
+    navN(k) = kf_x(1);
+    z = zeros(m, 1);
+    if k >= 100 && k <= 200, z(1:14) = H(1:14, 1:3) * [30; 0; 0]; end       % the ranges describe a point 30 m north; the baro is not spoofed
+    inProb = (mode == CST_spfMode.PROBATION);  kfUpd = (mode == CST_spfMode.NOMINAL);
+    if inProb
+        [tr_x, tr_P, y, ~, ~, xp, xpP] = kalman_update_step(tr_x, tr_P, z, H, propTel, R);
+        post = tr_x;  postP = tr_P;
+    else
+        [ax, aP, y, ~, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z, H, propTel, R);
+        post = ax;  postP = aP;
+    end
+    kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H, R, m, xp, xpP, post, postP);
+    tel = SPF_gate(kfMeas, propTel, true, k == 1);
+    L = SPF_logAppend(L, tel, kfMeas);
+    mode = tel.info.mode;
+    if kfUpd, kf_x = post;  kf_P = postP;
+    else, [kf_x, kf_P] = SPF_insCoast(kf_x, kf_P, propTel);  kf_x(1) = kf_x(1) + 0.02; end
+    if tel.nav.applyCorrection, kf_x = tel.nav.state;  kf_P = tel.nav.covar; end
+    if tel.kfCommand.startTrial, tr_x = kf_x;  tr_P = kf_P; end
+    navSig(k, :) = tel.nav.sigmaPosition(:)';
+end
+tKf = 0.5 * (0:N - 1)';
+a = 6378137;  e2 = 6.69437999014e-3;  lat0 = 0.43;  lon0 = 0.81;  h0 = 43;
+Rm = a * (1 - e2) / (1 - e2 * sin(lat0)^2)^1.5;
+run = struct('t', tKf, 'navPos', [lat0 + navN / (Rm + h0), lon0 * ones(N, 1), h0 * ones(N, 1)], ...
+    'tTrue', [0; 200], 'truePos', [lat0 lon0 h0; lat0 lon0 h0]);
+end
+
+function [s] = pf(ok)
+if ok, s = 'PASS'; else, s = 'FAIL'; end
 end

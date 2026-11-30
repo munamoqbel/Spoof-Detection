@@ -1,3 +1,4 @@
+function test_runCompare()
 %% test_runCompare.m
 % Synthetic check of tools/runCompare.m (desktop post-processing tool, not
 % codegen). A 300 s truth trajectory with speed and heading changes, two nav
@@ -33,88 +34,6 @@ truePos = [lat lon h0 * ones(size(tTrue))];
 trueVel = [vN vE vD];
 trueAtt = [zeros(size(tTrue)) zeros(size(tTrue)) yaw];                 % yaw continuous here; wrapped where logged
 biasTrue = [0.3e-3*G, -0.2e-3*G, 0.1e-3*G, 1/3600*pi/180, -0.5/3600*pi/180, 2/3600*pi/180];
-
-function [C] = dcmT(e)
-    cr = cos(e(1)); sr = sin(e(1)); cp = cos(e(2)); sp = sin(e(2)); cy = cos(e(3)); sy = sin(e(3));
-    C = [cy*cp, cy*sp*sr - sy*cr, cy*sp*cr + sy*sr; sy*cp, sy*sp*sr + cy*cr, sy*sp*cr - cy*sr; -sp, cp*sr, cp*cr];
-end
-
-function [p] = mechCoast(Cnav, Ctrue, db, T)
-    % stationary level truth with DCM Ctrue; the nav starts at Cnav, integrates the corrected gyro (0 - db_g)
-    % and the corrected specific force (f_b - db_a), with gravity compensation, for T s at 100 Hz
-    g = 9.80665;  dt = 0.01;
-    fb = Ctrue' * [0; 0; -g];
-    w = -db(4:6);  th = norm(w) * dt;  k = w / max(norm(w), eps);
-    K = [0 -k(3) k(2); k(3) 0 -k(1); -k(2) k(1) 0];
-    R = eye(3) + sin(th) * K + (1 - cos(th)) * K * K;             % body rotation per step
-    C = Cnav;  v = zeros(3, 1);  p = zeros(3, 1);
-    for i = 1:round(T / dt)
-        C = C * R;
-        a = C * (fb - db(1:3)) + [0; 0; g];
-        v = v + a * dt;
-        p = p + v * dt;
-    end
-end
-
-function [M] = pDiagCat(c)
-    M = zeros(numel(c), 22);
-    for k = 1:numel(c), M(k, :) = diag(c{k})'; end
-end
-
-function [e] = nedDeltaT(p, q)
-    a = 6378137; e2 = 6.69437999014e-3;
-    L = p(:,1); h = p(:,3);
-    RN = a * (1 - e2) ./ (1 - e2 * sin(L).^2).^1.5;  RE = a ./ sqrt(1 - e2 * sin(L).^2);
-    e = [(p(:,1) - q(:,1)) .* (RN + h), (p(:,2) - q(:,2)) .* (RE + h) .* cos(L), -(p(:,3) - q(:,3))];
-end
-
-function [r, yawExp] = makeRun(name, lags, dv, acc, jerk, attErr, dBias, yawCouple, tTrue, truePos, trueVel, trueAtt, biasTrue)
-    % lags(1): the nav at time t is the truth at t + lags(1). lags(2), lags(3): the logged truth velocity
-    % and attitude arrays are shifted so that the tool must find lags(2) and lags(3) for them.
-    a = 6378137; e2 = 6.69437999014e-3;
-    t = (1:0.01:298)';                      % nav samples inside the truth span even with the lag
-    tp = [interp1(tTrue, truePos(:,1), t + lags(1)) interp1(tTrue, truePos(:,2), t + lags(1)) interp1(tTrue, truePos(:,3), t + lags(1))];
-    tv = [interp1(tTrue, trueVel(:,1), t + lags(1)) interp1(tTrue, trueVel(:,2), t + lags(1)) interp1(tTrue, trueVel(:,3), t + lags(1))];
-    ta = [interp1(tTrue, trueAtt(:,1), t + lags(1)) interp1(tTrue, trueAtt(:,2), t + lags(1)) interp1(tTrue, trueAtt(:,3), t + lags(1))];
-    rng_state = 42; randn('seed', rng_state);
-    w = randn(numel(t) + 4000, 3);                                  % smooth aided position error (two 10 s moving averages)
-    w = filter(ones(1, 1000) / 1000, 1, w);  w = filter(ones(1, 1000) / 1000, 1, w);
-    eNed = w(4001:end, :);  eNed = eNed / std(eNed(:)) * 0.1;        % 0.1 m, slow: its derivative stays ~0.03 m/s
-    vErr = ([eNed(2:end, :); eNed(end, :)] - [eNed(1, :); eNed(1:end-1, :)]) / 0.02;   % its derivative: the nav is consistent
-    out = (t >= 100) & (t < 250);
-    x = t(out) - 100;
-    eNed(out, :) = x * dv + 0.5 * x.^2 * acc + x.^3 * jerk / 6;
-    vErr(out, :) = repmat(dv, nnz(out), 1) + x * acc + 0.5 * x.^2 * jerk;
-    yawExp = [0 0 0];
-    if yawCouple                             % yaw error rotates the integrated specific force: -psi x (dp - v0 x)
-        iOut = find(out, 1);
-        psiD = -attErr(3);
-        u = nedDeltaT(tp(out, :), repmat(tp(iOut, :), nnz(out), 1)) - x * tv(iOut, :);
-        eNed(out, :) = eNed(out, :) + [psiD * u(:, 2), -psiD * u(:, 1), zeros(nnz(out), 1)];
-        vErr(out, :) = vErr(out, :) + [psiD * (tv(out, 2) - tv(iOut, 2)), -psiD * (tv(out, 1) - tv(iOut, 1)), zeros(nnz(out), 1)];
-        yawExp = [psiD * u(end, 2), -psiD * u(end, 1), 0];
-    end
-    if numel(lags) > 3                       % lags(4): GNSS measurements applied late: pos err = -lat v, vel err = -lat a
-        aTrue = ([trueVel(2:end, :); trueVel(end, :)] - [trueVel(1, :); trueVel(1:end-1, :)]) / 0.02;
-        ta4 = [interp1(tTrue, aTrue(:,1), t + lags(1)) interp1(tTrue, aTrue(:,2), t + lags(1)) interp1(tTrue, aTrue(:,3), t + lags(1))];
-        eNed = eNed - lags(4) * tv;
-        vErr = vErr - lags(4) * ta4;
-    end
-    L = tp(:,1); h = tp(:,3);
-    RN = a * (1 - e2) ./ (1 - e2 * sin(L).^2).^1.5;  RE = a ./ sqrt(1 - e2 * sin(L).^2);
-    r.name = name;  r.t = t;
-    r.navPos = [tp(:,1) + eNed(:,1) ./ (RN + h), tp(:,2) + eNed(:,2) ./ ((RE + h) .* cos(L)), tp(:,3) - eNed(:,3)];
-    r.navVel = tv + vErr;
-    r.navAtt = ta + repmat(attErr, numel(t), 1);
-    r.navAtt(:, 3) = atan2(sin(r.navAtt(:, 3)), cos(r.navAtt(:, 3)));          % logged wrapped to +-pi
-    r.biasEst = repmat(biasTrue + dBias, numel(t), 1);
-    r.tTrue = tTrue; r.truePos = truePos; r.biasTrue = biasTrue;
-    sV = lags(1) - lags(2);  sA = lags(1) - lags(3);      % logged(tTrue) = truth(tTrue + s): nav(t) = logged(t + lags(1) - s)
-    r.trueVel = [interp1(tTrue, trueVel(:,1), tTrue + sV) interp1(tTrue, trueVel(:,2), tTrue + sV) interp1(tTrue, trueVel(:,3), tTrue + sV)];
-    r.trueAtt = [interp1(tTrue, trueAtt(:,1), tTrue + sA) interp1(tTrue, trueAtt(:,2), tTrue + sA) interp1(tTrue, trueAtt(:,3), tTrue + sA)];
-    r.trueAtt(:, 3) = atan2(sin(r.trueAtt(:, 3)), cos(r.trueAtt(:, 3)));        % logged wrapped to +-pi
-    r.pDiag = repmat([ones(1,3) 0.05^2*ones(1,3) 1e-6*ones(1,3) (1/3600*pi/180)^2*ones(1,3) (0.2e-3*9.80665)^2*ones(1,3) ones(1,7)], numel(t), 1);   % gyro biases 10:12, accelerometer 13:15
-end
 
 dvA = [0.10 -0.05 0.02]; jerkA = [0 2e-5 0];
 attErrA = [0.5e-3 -0.3e-3 1e-3];  dBiasA = [-0.6e-3*G 0.1e-3*G 0 0.3/3600*pi/180 0 -1/3600*pi/180];
@@ -350,3 +269,86 @@ resZ0 = runCompare(runA, [], [], [], [21 95; 255 295]);
 okZ = ~isempty(strfind(txtZ, 'not navigating there')) && all(abs(resZ.run1.rmsPos - resZ0.run1.rmsPos) < 0.05 * resZ0.run1.rmsPos + 0.05) ...
    && all(resZ.run1.rmsPos < 10) && abs(resZ.run1.rmsAtt(3) - resZ0.run1.rmsAtt(3)) < 0.1 * resZ0.run1.rmsAtt(3) + 1e-3;
 if okZ, fprintf('=== not-navigating samples check PASS ===\n'); else, fprintf('=== not-navigating samples check FAIL ===\n'); end
+end
+
+function [C] = dcmT(e)
+    cr = cos(e(1)); sr = sin(e(1)); cp = cos(e(2)); sp = sin(e(2)); cy = cos(e(3)); sy = sin(e(3));
+    C = [cy*cp, cy*sp*sr - sy*cr, cy*sp*cr + sy*sr; sy*cp, sy*sp*sr + cy*cr, sy*sp*cr - cy*sr; -sp, cp*sr, cp*cr];
+end
+
+function [p] = mechCoast(Cnav, Ctrue, db, T)
+    % stationary level truth with DCM Ctrue; the nav starts at Cnav, integrates the corrected gyro (0 - db_g)
+    % and the corrected specific force (f_b - db_a), with gravity compensation, for T s at 100 Hz
+    g = 9.80665;  dt = 0.01;
+    fb = Ctrue' * [0; 0; -g];
+    w = -db(4:6);  th = norm(w) * dt;  k = w / max(norm(w), eps);
+    K = [0 -k(3) k(2); k(3) 0 -k(1); -k(2) k(1) 0];
+    R = eye(3) + sin(th) * K + (1 - cos(th)) * K * K;             % body rotation per step
+    C = Cnav;  v = zeros(3, 1);  p = zeros(3, 1);
+    for i = 1:round(T / dt)
+        C = C * R;
+        a = C * (fb - db(1:3)) + [0; 0; g];
+        v = v + a * dt;
+        p = p + v * dt;
+    end
+end
+
+function [M] = pDiagCat(c)
+    M = zeros(numel(c), 22);
+    for k = 1:numel(c), M(k, :) = diag(c{k})'; end
+end
+
+function [e] = nedDeltaT(p, q)
+    a = 6378137; e2 = 6.69437999014e-3;
+    L = p(:,1); h = p(:,3);
+    RN = a * (1 - e2) ./ (1 - e2 * sin(L).^2).^1.5;  RE = a ./ sqrt(1 - e2 * sin(L).^2);
+    e = [(p(:,1) - q(:,1)) .* (RN + h), (p(:,2) - q(:,2)) .* (RE + h) .* cos(L), -(p(:,3) - q(:,3))];
+end
+
+function [r, yawExp] = makeRun(name, lags, dv, acc, jerk, attErr, dBias, yawCouple, tTrue, truePos, trueVel, trueAtt, biasTrue)
+    % lags(1): the nav at time t is the truth at t + lags(1). lags(2), lags(3): the logged truth velocity
+    % and attitude arrays are shifted so that the tool must find lags(2) and lags(3) for them.
+    a = 6378137; e2 = 6.69437999014e-3;
+    t = (1:0.01:298)';                      % nav samples inside the truth span even with the lag
+    tp = [interp1(tTrue, truePos(:,1), t + lags(1)) interp1(tTrue, truePos(:,2), t + lags(1)) interp1(tTrue, truePos(:,3), t + lags(1))];
+    tv = [interp1(tTrue, trueVel(:,1), t + lags(1)) interp1(tTrue, trueVel(:,2), t + lags(1)) interp1(tTrue, trueVel(:,3), t + lags(1))];
+    ta = [interp1(tTrue, trueAtt(:,1), t + lags(1)) interp1(tTrue, trueAtt(:,2), t + lags(1)) interp1(tTrue, trueAtt(:,3), t + lags(1))];
+    rng_state = 42; randn('seed', rng_state);
+    w = randn(numel(t) + 4000, 3);                                  % smooth aided position error (two 10 s moving averages)
+    w = filter(ones(1, 1000) / 1000, 1, w);  w = filter(ones(1, 1000) / 1000, 1, w);
+    eNed = w(4001:end, :);  eNed = eNed / std(eNed(:)) * 0.1;        % 0.1 m, slow: its derivative stays ~0.03 m/s
+    vErr = ([eNed(2:end, :); eNed(end, :)] - [eNed(1, :); eNed(1:end-1, :)]) / 0.02;   % its derivative: the nav is consistent
+    out = (t >= 100) & (t < 250);
+    x = t(out) - 100;
+    eNed(out, :) = x * dv + 0.5 * x.^2 * acc + x.^3 * jerk / 6;
+    vErr(out, :) = repmat(dv, nnz(out), 1) + x * acc + 0.5 * x.^2 * jerk;
+    yawExp = [0 0 0];
+    if yawCouple                             % yaw error rotates the integrated specific force: -psi x (dp - v0 x)
+        iOut = find(out, 1);
+        psiD = -attErr(3);
+        u = nedDeltaT(tp(out, :), repmat(tp(iOut, :), nnz(out), 1)) - x * tv(iOut, :);
+        eNed(out, :) = eNed(out, :) + [psiD * u(:, 2), -psiD * u(:, 1), zeros(nnz(out), 1)];
+        vErr(out, :) = vErr(out, :) + [psiD * (tv(out, 2) - tv(iOut, 2)), -psiD * (tv(out, 1) - tv(iOut, 1)), zeros(nnz(out), 1)];
+        yawExp = [psiD * u(end, 2), -psiD * u(end, 1), 0];
+    end
+    if numel(lags) > 3                       % lags(4): GNSS measurements applied late: pos err = -lat v, vel err = -lat a
+        aTrue = ([trueVel(2:end, :); trueVel(end, :)] - [trueVel(1, :); trueVel(1:end-1, :)]) / 0.02;
+        ta4 = [interp1(tTrue, aTrue(:,1), t + lags(1)) interp1(tTrue, aTrue(:,2), t + lags(1)) interp1(tTrue, aTrue(:,3), t + lags(1))];
+        eNed = eNed - lags(4) * tv;
+        vErr = vErr - lags(4) * ta4;
+    end
+    L = tp(:,1); h = tp(:,3);
+    RN = a * (1 - e2) ./ (1 - e2 * sin(L).^2).^1.5;  RE = a ./ sqrt(1 - e2 * sin(L).^2);
+    r.name = name;  r.t = t;
+    r.navPos = [tp(:,1) + eNed(:,1) ./ (RN + h), tp(:,2) + eNed(:,2) ./ ((RE + h) .* cos(L)), tp(:,3) - eNed(:,3)];
+    r.navVel = tv + vErr;
+    r.navAtt = ta + repmat(attErr, numel(t), 1);
+    r.navAtt(:, 3) = atan2(sin(r.navAtt(:, 3)), cos(r.navAtt(:, 3)));          % logged wrapped to +-pi
+    r.biasEst = repmat(biasTrue + dBias, numel(t), 1);
+    r.tTrue = tTrue; r.truePos = truePos; r.biasTrue = biasTrue;
+    sV = lags(1) - lags(2);  sA = lags(1) - lags(3);      % logged(tTrue) = truth(tTrue + s): nav(t) = logged(t + lags(1) - s)
+    r.trueVel = [interp1(tTrue, trueVel(:,1), tTrue + sV) interp1(tTrue, trueVel(:,2), tTrue + sV) interp1(tTrue, trueVel(:,3), tTrue + sV)];
+    r.trueAtt = [interp1(tTrue, trueAtt(:,1), tTrue + sA) interp1(tTrue, trueAtt(:,2), tTrue + sA) interp1(tTrue, trueAtt(:,3), tTrue + sA)];
+    r.trueAtt(:, 3) = atan2(sin(r.trueAtt(:, 3)), cos(r.trueAtt(:, 3)));        % logged wrapped to +-pi
+    r.pDiag = repmat([ones(1,3) 0.05^2*ones(1,3) 1e-6*ones(1,3) (1/3600*pi/180)^2*ones(1,3) (0.2e-3*9.80665)^2*ones(1,3) ones(1,7)], numel(t), 1);   % gyro biases 10:12, accelerometer 13:15
+end

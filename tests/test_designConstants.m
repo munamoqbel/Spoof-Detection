@@ -1,3 +1,4 @@
+function test_designConstants()
 %% test_designConstants.m
 % tools/designConstants on synthetic spfMeas records: s2 per axis against the direct Eq. 20, the design sky
 % (5th percentile of the armed epochs), the window length against solve_N_min on that sky, the constants at
@@ -12,37 +13,6 @@ K = 120;  nSat = 7;  n = CST_gnssHybrid.NO_STATES;  mMax = double(CST_spfParam.M
 prm = kujur_params();
 nAx = 3;  pFaPlus = prm.P_FA_plus / nAx;  pFaMinus = prm.P_FA_minus / nAx;
 sigmaT = 0.1;
-
-function [log, s2ref] = makeLog(K, nSat, n, mMax, sigPos, sigR, sigP)
-    pVar = 1e-6 * ones(n, 1);  pVar(1:3) = sigPos^2;  pVar(16) = 8^2;
-    Pm = diag(pVar);
-    log = cell(K, 1);  s2ref = zeros(K, 3);
-    for k = 1:K
-        el = 0.15 + 0.9 * rand(nSat, 1);  az = 2 * pi * rand(nSat, 1);
-        u  = [cos(el) .* cos(az), cos(el) .* sin(az), -sin(el)];
-        m  = nSat + 1;                                          % range rows and a pressure row
-        H = zeros(mMax, n);  R = zeros(mMax, mMax);
-        for j = 1:nSat, H(j, 1:3) = -u(j, :);  H(j, 16) = 1;  R(j, j) = sigR^2; end
-        H(m, 3) = 1;  R(m, m) = sigP^2;
-        S = H * Pm * H' + R;  S = (S + S') / 2;
-        y = zeros(mMax, 1);  y(1:m) = chol(S(1:m, 1:m))' * randn(m, 1);
-        numMeas = uint8(m);
-        if k == 7, numMeas = uint8(2); end                      % too few rows: left out of the design
-        log{k} = struct('innovation', y, 'innovationCov', S, 'obsMatrix', H, 'measNoiseCov', R, ...
-            'numMeas', numMeas, 'numMeasClamped', false, 'priorState', zeros(n, 1), 'postState', zeros(n, 1), 'postCov', Pm);
-        for a = 1:3
-            f = H(1:m, a);  s2ref(k, a) = f' * (S(1:m, 1:m) \ f);
-        end
-    end
-    s2ref(7, :) = NaN;
-end
-
-function [v] = pct5(x)
-    v = NaN(1, size(x, 2));
-    for c = 1:size(x, 2)
-        s = sort(x(isfinite(x(:, c)), c));  v(c) = s(max(1, ceil(0.05 * numel(s))));
-    end
-end
 
 % A. a centimetre prior with carrier-level rows: the requirement is reachable
 [logA, s2A] = makeLog(K, nSat, n, mMax, 0.01, 0.02, 0.02);
@@ -93,3 +63,35 @@ okB = all(isnan(desB.nAxis)) && isnan(desB.N) && desB.nUse == desB.current.N ...
    && all(desB.cpiOffsetMd > desB.cpiOffsetMin) && all(abs(desB.rampFloor - 5 / (desB.nUse * 0.5)) < 1e-12);
 
 if okA && okB, fprintf('=== test_designConstants PASS ===\n'); else, fprintf('=== test_designConstants FAIL (A %d, B %d) ===\n', okA, okB); end
+end
+
+function [log, s2ref] = makeLog(K, nSat, n, mMax, sigPos, sigR, sigP)
+    pVar = 1e-6 * ones(n, 1);  pVar(1:3) = sigPos^2;  pVar(16) = 8^2;
+    Pm = diag(pVar);
+    log = cell(K, 1);  s2ref = zeros(K, 3);
+    for k = 1:K
+        el = 0.15 + 0.9 * rand(nSat, 1);  az = 2 * pi * rand(nSat, 1);
+        u  = [cos(el) .* cos(az), cos(el) .* sin(az), -sin(el)];
+        m  = nSat + 1;                                          % range rows and a pressure row
+        H = zeros(mMax, n);  R = zeros(mMax, mMax);
+        for j = 1:nSat, H(j, 1:3) = -u(j, :);  H(j, 16) = 1;  R(j, j) = sigR^2; end
+        H(m, 3) = 1;  R(m, m) = sigP^2;
+        S = H * Pm * H' + R;  S = (S + S') / 2;
+        y = zeros(mMax, 1);  y(1:m) = chol(S(1:m, 1:m))' * randn(m, 1);
+        numMeas = uint8(m);
+        if k == 7, numMeas = uint8(2); end                      % too few rows: left out of the design
+        log{k} = struct('innovation', y, 'innovationCov', S, 'obsMatrix', H, 'measNoiseCov', R, ...
+            'numMeas', numMeas, 'numMeasClamped', false, 'priorState', zeros(n, 1), 'postState', zeros(n, 1), 'postCov', Pm);
+        for a = 1:3
+            f = H(1:m, a);  s2ref(k, a) = f' * (S(1:m, 1:m) \ f);
+        end
+    end
+    s2ref(7, :) = NaN;
+end
+
+function [v] = pct5(x)
+    v = NaN(1, size(x, 2));
+    for c = 1:size(x, 2)
+        s = sort(x(isfinite(x(:, c)), c));  v(c) = s(max(1, ceil(0.05 * numel(s))));
+    end
+end

@@ -1,3 +1,4 @@
+function test_coastBound()
 %% test_coastBound.m
 % The re-admission path of the gate: the coast covariance bounded by COAST_SIGMA_MAX, the CPI of the innovations
 % against the coast in the dwell, and the first probation window opened on the coast. (1) STRUCT_SPF.boundCoastCov: a
@@ -77,75 +78,6 @@ u = [cos(el) .* cos(az), cos(el) .* sin(az), -sin(el)];
 H = zeros(m, n);  H(1:14, 1:3) = -u;  H(1:14, 16) = 1;  H(15, 3) = 1;                     % range rows: line of sight and the clock; the pressure row
 P0 = 0.01 * eye(n);  P0(1:3, 1:3) = eye(3);  P0(16, 16) = 1;
 DRIFT = 0.02;                                                                             % m per coast epoch, north
-function [res] = runCase(offsetAt, tOff, stepB, tOffB, n, mMax, m, N, H, R, P0, propTel, DRIFT, driftAlways, fastForward)
-    % offsetAt(k) = the [N E D] offset the ranges describe at epoch k; stepB (north) from the epoch after the first probation
-    % that opens after tOff until tOffB; driftAlways = the INS drifts in NOMINAL too (the GNSS corrects it there, and the
-    % long coast collects that drift); fastForward = coast epochs added at the first latch (the hold counter, the coast
-    % covariance by that many Q, the INS drift), 0 for none
-    sys = STRUCT_SPF.zeroSys;  sys.coastCov = P0;
-    sys.anchor = STRUCT_SPF.setAnchor(true, zeros(n, 1), P0, uint32(0));
-    kf_x = zeros(n, 1);  kf_P = P0;  tr_x = kf_x;  tr_P = P0;  mode = CST_spfMode.NOMINAL;
-    st = zeros(1, N);  det = [];  hb = [];  veto = [];  prob = [];  ret = [];  qRaw = NaN;  qBound = NaN;  passRaw = false;  passBound = false;
-    qPos = NaN;  passPos = false;  tOnB = Inf;  xNE = zeros(N, 2);  wander = NaN(N, 1);  landing = NaN(N, 1);  yard = NaN(N, 1);
-    budget = false(N, 1);  hbUnc = false(N, 1);  forwarded = false;  longW = NaN(N, 1);  longA = zeros(N, 1);
-    for k = 1:N
-        z = sqrt(diag(R)) .* randn(m, 1);
-        off = offsetAt(k);
-        z(1:14) = z(1:14) + H(1:14, 1:3) * off(:);                                             % the ranges describe a point off; the baro is not spoofed
-        if k >= tOnB && k <= tOffB, z(1:14) = z(1:14) + H(1:14, 1:3) * [stepB 0 0]'; end
-        inProb = (mode == CST_spfMode.PROBATION);  kfUpd = (mode == CST_spfMode.NOMINAL);
-        if inProb
-            [tr_x, tr_P, y, S, ~, xp, xpP] = kalman_update_step(tr_x, tr_P, z, H, propTel, R);
-            post = tr_x;  postP = tr_P;
-        else
-            [ax, aP, y, S, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z, H, propTel, R);
-            post = ax;  postP = aP;
-        end
-        kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H, R, m, xp, xpP, post, postP);
-        if k == 200 && mode == CST_spfMode.COAST                                             % mid-spoof: the two covariances side by side
-            yP = zeros(mMax, 1);  yP(1:m) = y;  HP = zeros(mMax, n);  HP(1:m, :) = H;  RP = zeros(mMax);  RP(1:m, 1:m) = R;
-            [passRaw, qRaw] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), sys.coastCov);
-            [passBound, qBound] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), STRUCT_SPF.boundCoastCov(sys.coastCov, zeros(n, 1)));
-            sc = ones(n, 1);                                                                  % the bound on the position alone
-            for a = 1:3, if sys.coastCov(a, a) > 9, sc(a) = 3 / sqrt(sys.coastCov(a, a)); end, end
-            [passPos, qPos] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), (sc * sc') .* sys.coastCov);
-        end
-        [sys, tel] = SPF_protectedNav(sys, kfMeas, propTel, k);
-        mode = tel.info.mode;
-        if kfUpd, kf_x = post;  kf_P = postP;  if driftAlways, kf_x(1) = kf_x(1) + DRIFT; end
-        else, [kf_x, kf_P] = SPF_insCoast(kf_x, kf_P, propTel);  kf_x(1) = kf_x(1) + DRIFT; end
-        if tel.nav.applyCorrection, kf_x = tel.nav.state;  kf_P = tel.nav.covar; end
-        if fastForward > 0 && tel.info.eventLatched && ~forwarded
-            sys.coastCount = sys.coastCount + fastForward;                                     % the hold counter
-            sys.coastCov   = sys.coastCov + fastForward * propTel.accumQ;                       % the coast covariance, Phi = I
-            kf_x(1) = kf_x(1) + fastForward * DRIFT;  kf_P = kf_P + fastForward * propTel.accumQ;   % the INS as it would have drifted
-            forwarded = true;
-        end
-        if tel.kfCommand.startTrial, tr_x = kf_x;  tr_P = kf_P; end
-        st(k) = double(tel.info.mode);  xNE(k, :) = kf_x(1:2)';
-        budget(k) = tel.info.coastBudgetExceeded;  hbUnc(k) = tel.info.handbackUncertified;
-        longW(k) = hypot(tel.info.longSeparation(1), tel.info.longSeparation(2));  longA(k) = double(tel.info.longAge);
-        if tel.info.returnChecked, wander(k) = tel.info.returnWander;  landing(k) = tel.info.returnLanding;  yard(k) = tel.info.returnYardstick; end
-        if tel.info.eventReturn, ret(end+1) = k; end %#ok<AGROW>
-        if tel.info.eventLatched, det(end+1) = k; end %#ok<AGROW>
-        if tel.info.eventHandback, hb(end+1) = k; end %#ok<AGROW>
-        if tel.info.eventProbationVetoed, veto(end+1) = k; end %#ok<AGROW>
-        if tel.info.eventProbationStarted
-            prob(end+1) = k; %#ok<AGROW>
-            if stepB ~= 0 && k > tOff && ~isfinite(tOnB), tOnB = k + 1; end                  % the spoofer resumes as GNSS is re-admitted
-        end
-    end
-    res = struct('st', st, 'det', det, 'hb', hb, 'veto', veto, 'prob', prob, 'ret', ret, 'tOnB', tOnB, 'qRaw', qRaw, 'qBound', qBound, ...
-        'passRaw', passRaw, 'passBound', passBound, 'qPos', qPos, 'passPos', passPos, 'xNE', xNE, 'wander', wander, 'landing', landing, 'yard', yard, ...
-        'budget', budget, 'hbUnc', hbUnc, 'longW', longW, 'longA', longA);
-end
-function s = pf(ok)
-if ok, s = 'PASS'; else, s = 'FAIL'; end
-end
-function v = latchVal(x, det)
-% the value at the first latch epoch, NaN without one
-if isempty(det), v = NaN; else, v = x(det(1)); end
-end
 stepOn = @(s, k, t1, t2) s * double(k >= t1 && k <= t2);
 rA = runCase(@(k) stepOn([30 0 0], k, 100, 300), 300, 0, 0, n, mMax, m, N, H, R, P0, propTel, DRIFT, false, 0);
 rB = runCase(@(k) stepOn([16 0 0], k, 100, 300), 300, 0, 0, n, mMax, m, N, H, R, P0, propTel, DRIFT, false, 0);
@@ -217,3 +149,76 @@ okT = rE.longA(299) >= 160 && rE.longA(299) <= 240 && rE.longW(299) > 150 && rE.
     && rH.longA(299) >= 160 && rH.longA(299) <= 240 && abs(rH.longW(299) - 0.1 * rH.longA(299)) < 3;
 fprintf('T, the long-coast telemetry reads the followed ramp in E and the INS''s own wander in H: %s\n', pf(okT));
 if okBound && okA && okB && okC && okD && okE && okG && okF && okH && okI && okJ && okT, fprintf('=== test_coastBound PASS ===\n'); else, fprintf('=== test_coastBound FAIL ===\n'); end
+end
+
+function [res] = runCase(offsetAt, tOff, stepB, tOffB, n, mMax, m, N, H, R, P0, propTel, DRIFT, driftAlways, fastForward)
+    % offsetAt(k) = the [N E D] offset the ranges describe at epoch k; stepB (north) from the epoch after the first probation
+    % that opens after tOff until tOffB; driftAlways = the INS drifts in NOMINAL too (the GNSS corrects it there, and the
+    % long coast collects that drift); fastForward = coast epochs added at the first latch (the hold counter, the coast
+    % covariance by that many Q, the INS drift), 0 for none
+    sys = STRUCT_SPF.zeroSys;  sys.coastCov = P0;
+    sys.anchor = STRUCT_SPF.setAnchor(true, zeros(n, 1), P0, uint32(0));
+    kf_x = zeros(n, 1);  kf_P = P0;  tr_x = kf_x;  tr_P = P0;  mode = CST_spfMode.NOMINAL;
+    st = zeros(1, N);  det = [];  hb = [];  veto = [];  prob = [];  ret = [];  qRaw = NaN;  qBound = NaN;  passRaw = false;  passBound = false;
+    qPos = NaN;  passPos = false;  tOnB = Inf;  xNE = zeros(N, 2);  wander = NaN(N, 1);  landing = NaN(N, 1);  yard = NaN(N, 1);
+    budget = false(N, 1);  hbUnc = false(N, 1);  forwarded = false;  longW = NaN(N, 1);  longA = zeros(N, 1);
+    for k = 1:N
+        z = sqrt(diag(R)) .* randn(m, 1);
+        off = offsetAt(k);
+        z(1:14) = z(1:14) + H(1:14, 1:3) * off(:);                                             % the ranges describe a point off; the baro is not spoofed
+        if k >= tOnB && k <= tOffB, z(1:14) = z(1:14) + H(1:14, 1:3) * [stepB 0 0]'; end
+        inProb = (mode == CST_spfMode.PROBATION);  kfUpd = (mode == CST_spfMode.NOMINAL);
+        if inProb
+            [tr_x, tr_P, y, S, ~, xp, xpP] = kalman_update_step(tr_x, tr_P, z, H, propTel, R);
+            post = tr_x;  postP = tr_P;
+        else
+            [ax, aP, y, S, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z, H, propTel, R);
+            post = ax;  postP = aP;
+        end
+        kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H, R, m, xp, xpP, post, postP);
+        if k == 200 && mode == CST_spfMode.COAST                                             % mid-spoof: the two covariances side by side
+            yP = zeros(mMax, 1);  yP(1:m) = y;  HP = zeros(mMax, n);  HP(1:m, :) = H;  RP = zeros(mMax);  RP(1:m, 1:m) = R;
+            [passRaw, qRaw] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), sys.coastCov);
+            [passBound, qBound] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), STRUCT_SPF.boundCoastCov(sys.coastCov, zeros(n, 1)));
+            sc = ones(n, 1);                                                                  % the bound on the position alone
+            for a = 1:3, if sys.coastCov(a, a) > 9, sc(a) = 3 / sqrt(sys.coastCov(a, a)); end, end
+            [passPos, qPos] = SPF_revalidation(yP, HP, RP, m, zeros(n, 1), (sc * sc') .* sys.coastCov);
+        end
+        [sys, tel] = SPF_protectedNav(sys, kfMeas, propTel, k);
+        mode = tel.info.mode;
+        if kfUpd, kf_x = post;  kf_P = postP;  if driftAlways, kf_x(1) = kf_x(1) + DRIFT; end
+        else, [kf_x, kf_P] = SPF_insCoast(kf_x, kf_P, propTel);  kf_x(1) = kf_x(1) + DRIFT; end
+        if tel.nav.applyCorrection, kf_x = tel.nav.state;  kf_P = tel.nav.covar; end
+        if fastForward > 0 && tel.info.eventLatched && ~forwarded
+            sys.coastCount = sys.coastCount + fastForward;                                     % the hold counter
+            sys.coastCov   = sys.coastCov + fastForward * propTel.accumQ;                       % the coast covariance, Phi = I
+            kf_x(1) = kf_x(1) + fastForward * DRIFT;  kf_P = kf_P + fastForward * propTel.accumQ;   % the INS as it would have drifted
+            forwarded = true;
+        end
+        if tel.kfCommand.startTrial, tr_x = kf_x;  tr_P = kf_P; end
+        st(k) = double(tel.info.mode);  xNE(k, :) = kf_x(1:2)';
+        budget(k) = tel.info.coastBudgetExceeded;  hbUnc(k) = tel.info.handbackUncertified;
+        longW(k) = hypot(tel.info.longSeparation(1), tel.info.longSeparation(2));  longA(k) = double(tel.info.longAge);
+        if tel.info.returnChecked, wander(k) = tel.info.returnWander;  landing(k) = tel.info.returnLanding;  yard(k) = tel.info.returnYardstick; end
+        if tel.info.eventReturn, ret(end+1) = k; end %#ok<AGROW>
+        if tel.info.eventLatched, det(end+1) = k; end %#ok<AGROW>
+        if tel.info.eventHandback, hb(end+1) = k; end %#ok<AGROW>
+        if tel.info.eventProbationVetoed, veto(end+1) = k; end %#ok<AGROW>
+        if tel.info.eventProbationStarted
+            prob(end+1) = k; %#ok<AGROW>
+            if stepB ~= 0 && k > tOff && ~isfinite(tOnB), tOnB = k + 1; end                  % the spoofer resumes as GNSS is re-admitted
+        end
+    end
+    res = struct('st', st, 'det', det, 'hb', hb, 'veto', veto, 'prob', prob, 'ret', ret, 'tOnB', tOnB, 'qRaw', qRaw, 'qBound', qBound, ...
+        'passRaw', passRaw, 'passBound', passBound, 'qPos', qPos, 'passPos', passPos, 'xNE', xNE, 'wander', wander, 'landing', landing, 'yard', yard, ...
+        'budget', budget, 'hbUnc', hbUnc, 'longW', longW, 'longA', longA);
+end
+
+function s = pf(ok)
+if ok, s = 'PASS'; else, s = 'FAIL'; end
+end
+
+function v = latchVal(x, det)
+% the value at the first latch epoch, NaN without one
+if isempty(det), v = NaN; else, v = x(det(1)); end
+end

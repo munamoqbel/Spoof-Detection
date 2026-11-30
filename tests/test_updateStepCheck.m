@@ -1,3 +1,4 @@
+function test_updateStepCheck()
 %% test_updateStepCheck.m
 % Synthetic spfMeas records from hosts with the same rows, P- and innovations: one whose state
 % takes the whole Kalman step, one whose gain was built with an R scaled per row type (range-rate
@@ -30,53 +31,6 @@ isRate = (1:m)' > nSat & (1:m)' <= 2 * nSat;
 isRange = (1:m)' <= nSat;
 R = diag(Rd(1:m));
 Hm = H(1:m, :);
-
-function [log] = makeHost(mode, K, n, mMax, m, Hm, R, Pm, isRate, isRange)
-    % mode: 'whole' | 'R' | 'perState' | 'bothConsistent' | 'bothNominalP'
-    %   R:              gain and P from a scaled R, the record carries the nominal R as both (single-R record call)
-    %   bothConsistent: the same host recording the applied R and S beside the nominal ones (the Both call)
-    %   bothNominalP:   state from the scaled R, but P updated with the nominal R; recorded the Both way
-    cR = ones(m, 1);
-    if any(strcmp(mode, {'R', 'bothConsistent', 'bothNominalP'})), cR(isRate) = 10;  cR(isRange) = 4; end
-    Rused = diag(cR) * R;
-    F = ones(n, 1);
-    if strcmp(mode, 'perState'), F(1:3) = 0.25;  F(4:6) = 0.10;  F(7:9) = 0.14; end
-    S = Hm * Pm * Hm' + Rused;  S = (S + S') / 2;
-    Kg = Pm * Hm' / S;
-    I = eye(n);
-    Pp = (I - Kg * Hm) * Pm * (I - Kg * Hm)' + Kg * Rused * Kg';     % Joseph form with the R the gain used
-    Pp = (Pp + Pp') / 2;
-    Sl = Hm * Pm * Hm' + R;  Sl = (Sl + Sl') / 2;                  % what the record carries: the host's prior P with the handed-over R
-    if strcmp(mode, 'bothNominalP')
-        Kn = Pm * Hm' / Sl;
-        Pp = (I - Kn * Hm) * Pm * (I - Kn * Hm)' + Kn * R * Kn';     % the P a nominal-R update leaves, booked against a scaled-R state step
-        Pp = (Pp + Pp') / 2;
-    end
-    recordBoth = any(strcmp(mode, {'bothConsistent', 'bothNominalP'}));
-    if recordBoth, Rrec = Rused;  Srec = S; else, Rrec = R;  Srec = Sl; end
-    log = cell(K, 1);
-    xm = zeros(n, 1);
-    for k = 1:K
-        err = zeros(n, 1);                                          % a slowly varying truth error the rows see
-        err(1:3) = [3 * cos(k / 15); -2 * sin(k / 20); 1];
-        err(4:6) = [0.3 * sin(k / 25); 0.4 * cos(k / 30); 0.05];
-        y = zeros(mMax, 1);
-        y(1:m) = Hm * err + sqrt(diag(R)) .* randn(m, 1);
-        dx = Kg * y(1:m);
-        xp = xm + F .* dx;
-        numMeas = uint8(m);
-        if mod(k, 60) == 0, numMeas = uint8(0); end
-        Hpad = zeros(mMax, n);  Hpad(1:m, :) = Hm;
-        Rpad = zeros(mMax);  Rpad(1:m, 1:m) = R;
-        Spad = zeros(mMax);  Spad(1:m, 1:m) = Sl;
-        RpadH = zeros(mMax);  RpadH(1:m, 1:m) = Rrec;
-        SpadH = zeros(mMax);  SpadH(1:m, 1:m) = Srec;
-        log{k} = struct('innovation', y, 'innovationCov', Spad, 'obsMatrix', Hpad, 'measNoiseCov', Rpad, ...
-            'measNoiseCovHost', RpadH, 'innovationCovHost', SpadH, 'numMeas', numMeas, 'numMeasClamped', false, ...
-            'priorState', xm, 'postState', xp, 'postCov', Pp);
-        xm = 0.9 * xp;                                              % the split: a tenth leaves the state per epoch
-    end
-end
 
 ok = true;  chk = struct();
 tK = 0.5 * (1:K)';
@@ -138,4 +92,52 @@ if ok
     fprintf('=== test_updateStepCheck PASS ===\n');
 else
     fprintf('=== test_updateStepCheck FAIL ===\n');
+end
+end
+
+function [log] = makeHost(mode, K, n, mMax, m, Hm, R, Pm, isRate, isRange)
+    % mode: 'whole' | 'R' | 'perState' | 'bothConsistent' | 'bothNominalP'
+    %   R:              gain and P from a scaled R, the record carries the nominal R as both (single-R record call)
+    %   bothConsistent: the same host recording the applied R and S beside the nominal ones (the Both call)
+    %   bothNominalP:   state from the scaled R, but P updated with the nominal R; recorded the Both way
+    cR = ones(m, 1);
+    if any(strcmp(mode, {'R', 'bothConsistent', 'bothNominalP'})), cR(isRate) = 10;  cR(isRange) = 4; end
+    Rused = diag(cR) * R;
+    F = ones(n, 1);
+    if strcmp(mode, 'perState'), F(1:3) = 0.25;  F(4:6) = 0.10;  F(7:9) = 0.14; end
+    S = Hm * Pm * Hm' + Rused;  S = (S + S') / 2;
+    Kg = Pm * Hm' / S;
+    I = eye(n);
+    Pp = (I - Kg * Hm) * Pm * (I - Kg * Hm)' + Kg * Rused * Kg';     % Joseph form with the R the gain used
+    Pp = (Pp + Pp') / 2;
+    Sl = Hm * Pm * Hm' + R;  Sl = (Sl + Sl') / 2;                  % what the record carries: the host's prior P with the handed-over R
+    if strcmp(mode, 'bothNominalP')
+        Kn = Pm * Hm' / Sl;
+        Pp = (I - Kn * Hm) * Pm * (I - Kn * Hm)' + Kn * R * Kn';     % the P a nominal-R update leaves, booked against a scaled-R state step
+        Pp = (Pp + Pp') / 2;
+    end
+    recordBoth = any(strcmp(mode, {'bothConsistent', 'bothNominalP'}));
+    if recordBoth, Rrec = Rused;  Srec = S; else, Rrec = R;  Srec = Sl; end
+    log = cell(K, 1);
+    xm = zeros(n, 1);
+    for k = 1:K
+        err = zeros(n, 1);                                          % a slowly varying truth error the rows see
+        err(1:3) = [3 * cos(k / 15); -2 * sin(k / 20); 1];
+        err(4:6) = [0.3 * sin(k / 25); 0.4 * cos(k / 30); 0.05];
+        y = zeros(mMax, 1);
+        y(1:m) = Hm * err + sqrt(diag(R)) .* randn(m, 1);
+        dx = Kg * y(1:m);
+        xp = xm + F .* dx;
+        numMeas = uint8(m);
+        if mod(k, 60) == 0, numMeas = uint8(0); end
+        Hpad = zeros(mMax, n);  Hpad(1:m, :) = Hm;
+        Rpad = zeros(mMax);  Rpad(1:m, 1:m) = R;
+        Spad = zeros(mMax);  Spad(1:m, 1:m) = Sl;
+        RpadH = zeros(mMax);  RpadH(1:m, 1:m) = Rrec;
+        SpadH = zeros(mMax);  SpadH(1:m, 1:m) = Srec;
+        log{k} = struct('innovation', y, 'innovationCov', Spad, 'obsMatrix', Hpad, 'measNoiseCov', Rpad, ...
+            'measNoiseCovHost', RpadH, 'innovationCovHost', SpadH, 'numMeas', numMeas, 'numMeasClamped', false, ...
+            'priorState', xm, 'postState', xp, 'postCov', Pp);
+        xm = 0.9 * xp;                                              % the split: a tenth leaves the state per epoch
+    end
 end

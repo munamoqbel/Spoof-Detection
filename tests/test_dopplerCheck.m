@@ -1,3 +1,4 @@
+function test_dopplerCheck()
 %% test_dopplerCheck.m
 % Synthetic spfMeas records (the struct STRUCT_SPF.setKfMeas builds, padded to the host layout)
 % for a healthy Doppler, an inflated R, a small share with R at the receiver's noise, a self-referential
@@ -11,35 +12,6 @@ el = 0.2 + 0.9 * rand(nSat, 1);  az = 2 * pi * rand(nSat, 1);
 u  = [cos(el) .* cos(az), cos(el) .* sin(az), -sin(el)];           % unit line of sight, NED (up is -D)
 pVar = zeros(n, 1);  pVar(1:3) = 4^2;  pVar(4:6) = 0.15^2;  pVar(16) = 10^2;  pVar(17) = 0.01^2;  pVar(pVar == 0) = 1e-6;
 Pm = diag(pVar);                                                   % prior covariance
-
-function [log] = makeLog(K, nSat, n, mMax, u, Pm, sigRr, rrMode, pressure)
-    % rrMode: 'ok' | 'self' | 'oppSign' | 'frame'
-    m = 2 * nSat + pressure;
-    log = cell(K, 1);
-    for k = 1:K
-        H = zeros(mMax, n);  R = zeros(mMax, mMax);
-        for j = 1:nSat
-            H(j, 1:3) = -u(j, :);          H(j, 16) = 1;          R(j, j) = 3^2;
-            v = -u(j, :);
-            if strcmp(rrMode, 'oppSign'), v = u(j, :); end
-            if strcmp(rrMode, 'frame'),   v = -[u(j, 2), -u(j, 1), u(j, 3)]; end      % rotated 90 deg about D
-            H(nSat + j, 4:6) = v;          H(nSat + j, 17) = 1;   R(nSat + j, nSat + j) = sigRr^2;
-        end
-        if pressure, H(m, 3) = 1;  R(m, m) = 2^2; end
-        S = H * Pm * H' + R;  S = (S + S') / 2;
-        y = zeros(mMax, 1);
-        Sm = S(1:m, 1:m);
-        y(1:m) = chol(Sm)' * randn(m, 1);
-        if strcmp(rrMode, 'self'), y(nSat + (1:nSat)) = 0.001 * randn(nSat, 1); end
-        xm = zeros(n, 1);
-        Kg = Pm * H(1:m, :)' / Sm;
-        xp = xm + Kg * y(1:m);
-        numMeas = uint8(m);
-        if mod(k, 50) == 0, numMeas = uint8(0); end                     % an epoch without GNSS
-        log{k} = struct('innovation', y, 'innovationCov', S, 'obsMatrix', H, 'measNoiseCov', R, ...
-            'numMeas', numMeas, 'numMeasClamped', false, 'priorState', xm, 'postState', xp, 'postCov', Pm);
-    end
-end
 
 ok = true;
 % A healthy: R = 0.05 m/s on the range rate, a pressure row, cell input, epoch times
@@ -88,3 +60,33 @@ end
 fprintf('B gain %.3f, C innovation rms %.4f m/s, D pair dot %+.3f, E pair dot %+.3f\n', ...
     resB.summary.gain(2), resC.summary.innRms(2), resD.summary.pairDot, resE.summary.pairDot);
 if ok, fprintf('=== test_dopplerCheck PASS ===\n'); else, fprintf('=== test_dopplerCheck FAIL ===\n'); end
+end
+
+function [log] = makeLog(K, nSat, n, mMax, u, Pm, sigRr, rrMode, pressure)
+    % rrMode: 'ok' | 'self' | 'oppSign' | 'frame'
+    m = 2 * nSat + pressure;
+    log = cell(K, 1);
+    for k = 1:K
+        H = zeros(mMax, n);  R = zeros(mMax, mMax);
+        for j = 1:nSat
+            H(j, 1:3) = -u(j, :);          H(j, 16) = 1;          R(j, j) = 3^2;
+            v = -u(j, :);
+            if strcmp(rrMode, 'oppSign'), v = u(j, :); end
+            if strcmp(rrMode, 'frame'),   v = -[u(j, 2), -u(j, 1), u(j, 3)]; end      % rotated 90 deg about D
+            H(nSat + j, 4:6) = v;          H(nSat + j, 17) = 1;   R(nSat + j, nSat + j) = sigRr^2;
+        end
+        if pressure, H(m, 3) = 1;  R(m, m) = 2^2; end
+        S = H * Pm * H' + R;  S = (S + S') / 2;
+        y = zeros(mMax, 1);
+        Sm = S(1:m, 1:m);
+        y(1:m) = chol(Sm)' * randn(m, 1);
+        if strcmp(rrMode, 'self'), y(nSat + (1:nSat)) = 0.001 * randn(nSat, 1); end
+        xm = zeros(n, 1);
+        Kg = Pm * H(1:m, :)' / Sm;
+        xp = xm + Kg * y(1:m);
+        numMeas = uint8(m);
+        if mod(k, 50) == 0, numMeas = uint8(0); end                     % an epoch without GNSS
+        log{k} = struct('innovation', y, 'innovationCov', S, 'obsMatrix', H, 'measNoiseCov', R, ...
+            'numMeas', numMeas, 'numMeasClamped', false, 'priorState', xm, 'postState', xp, 'postCov', Pm);
+    end
+end

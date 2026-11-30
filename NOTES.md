@@ -4,8 +4,8 @@ Read this first in a new session, then `README.md` (what the gate is and
 what each file does), `docs/HOST_DECISIONS.md` (every host decision and the
 measurement behind it) and `deploy/README.md` (what the host receives).
 The standing rules of the work are in `CLAUDE.md`. Last update: the session
-that put the coast's sigma into the log and read run 10, repository at
-commit e452db1 plus this file.
+that turned the six test scripts with helpers in mid-script into function
+files, repository at commit 446d016 plus this file.
 
 ## 1. Where the work stands
 
@@ -184,12 +184,22 @@ After the table:
   nav error at the hand-back against the coast's own PL per axis; rows 6
   and 7 need the replay of section 3 or a new run to carry it.
 
-Done this session: the log carries `coastSig`, the sigma of the protected
-solution every epoch, the coast's own through COAST and PROBATION, and
-matrixRow reads the coast's PL at the coast's last epoch from it. Tools
-only: the host takes `tools/SPF_logInit.m`, `tools/SPF_logAppend.m` and
-`tools/matrixRow.m`; no runtime file changed, root or deploy. The row's
-fields are the same, so old and new rows still go into one table.
+Done in the session of the coast's sigma: the log carries `coastSig`, the
+sigma of the protected solution every epoch, the coast's own through COAST
+and PROBATION, and matrixRow reads the coast's PL at the coast's last epoch
+from it. Tools only: the host takes `tools/SPF_logInit.m`,
+`tools/SPF_logAppend.m` and `tools/matrixRow.m`; no runtime file changed,
+root or deploy. The row's fields are the same, so old and new rows still go
+into one table.
+
+Commit d4c2607 after it added `tools/ssReplay.m` and
+`tests/test_ssReplay.m`, the SS test replayed at several window lengths,
+described in `README.md`. These notes did not record it.
+
+Done this session: the six tests that defined their helpers in the middle
+of script code are function files, as the newer tests already were. Tests
+only: no runtime file changed, root or deploy. Section 8 has what was
+checked and what is left to check in MATLAB.
 
 Host-side, for the user:
 
@@ -249,4 +259,53 @@ installs it. Before the suite:
 `apt-get update -qq` and
 `apt-get install -y -qq --no-install-recommends octave octave-statistics libopenblas0`,
 about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
-OpenBLAS, on which the suite reads 33 of 33 in about 20 minutes.
+OpenBLAS, on which the suite reads 34 of 34 in about 21 minutes. The
+MathWorks documentation is outside the container's network.
+
+## 8. The tests under MATLAB
+
+Nothing in `tests/` has been run in MATLAB. This section is read from the
+code, from a MATLAB-grammar linter and from memory of MATLAB's rules, none
+of it observed in MATLAB.
+
+- A test with helpers of its own is a function file: `function test_x()`,
+  the body, `end`, then the helpers, each closed by `end`. Octave wants a
+  script's functions defined before their first call, MATLAB before R2024a
+  wants them at the end of the script, so a script that calls a helper
+  above its definition serves only one of the two. The six that did are
+  function files now: `test_coastBound`, `test_designConstants`,
+  `test_dopplerCheck`, `test_runCompare`, `test_shadowArm`,
+  `test_updateStepCheck`. Their console output is byte for byte the one
+  before, under Octave.
+- The scripts that remain, `test_monitors`, `test_variable_numMeas`,
+  `test_shadow_mode`, `test_feedback_split`, `test_error_handlers`,
+  `test_matrixInv`, `test_kfMeasBoth` and `run_scheduler_test`, have at
+  most the helper `pf`, at their end, where MATLAB accepts it. Octave gets
+  `pf` as a file from the shim.
+- The linter is MISS_HIT 0.9.44: `pip install miss_hit`, then
+  `mh_lint --matlab 2022a tests`. It refused the six old scripts at the
+  line of their first helper and passes every file of `tests/` now.
+- A function file keeps its variables: after `test_coastBound` at the
+  prompt the workspace no longer holds `rA` to `rJ`. No file read them,
+  and `runAllTests` gives each test a workspace of its own. Under Octave
+  the old scripts also left their helpers behind as command-line functions
+  for the rest of the session. No file called them.
+- The tests that capture a tool's printout with
+  `evalc('resA = tool(...)')` create `resA` at run time. As remembered, a
+  MATLAB function takes that as long as it has no nested function and no
+  function of that name is on the path.
+- `tests/test_runCompare.m` is not in `runAllTests.m`. It takes six to
+  seven minutes under Octave and prints sixteen PASS lines, no single
+  marker. Whether it joins the suite is open.
+- To check in MATLAB before anything is changed: the tests up to
+  `run_scheduler_test` seed with `rng(n)`, directly or through
+  `generate_test_data`; `test_designConstants` is the first of those that
+  seed with `rand('seed', n)`. As remembered, `rng(n)` raises an error
+  once a call of the second kind has put the session's generator in its
+  legacy mode. If so, `runAllTests` in one MATLAB session fails every test
+  that calls `rng(n)` from there on: `test_imuModelCheck`,
+  `test_imuModelTerms`, `test_coastDriftCheck`, `test_navConsistency`,
+  `test_leverArmCheck`, `test_kfMeasBoth`, `test_coastBound`,
+  `test_shadowArm` and `test_ssReplay`, while each of them alone in a
+  fresh session runs. The check is `rand('seed', 5); rng(3)` at the
+  prompt. Octave does not mind the mix.

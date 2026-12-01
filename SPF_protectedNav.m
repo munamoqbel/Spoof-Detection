@@ -311,6 +311,9 @@ switch sys.mode
         %         and T_N as in NOMINAL. The windows of the pool serve as the
         %         sliding window; they are closed at the latch and at the
         %         probation open, and none of them touches the anchor here.
+        %         The CPI bank alone is opened: with no update the solution
+        %         separation has nothing to read, and its bank stays empty
+        %         from the latch to the probation open.
         coastS = kfMeas.obsMatrix * coastCovBound * kfMeas.obsMatrix' + kfMeas.measNoiseCov;
         kfMeasCoast = kfMeas;
         kfMeasCoast.innovation    = kfMeas.innovation - kfMeas.obsMatrix * coastMinusPrior;
@@ -319,7 +322,7 @@ switch sys.mode
             coastCovBound, coastCovBound, CST_spfParam.CPI_CLOCK_STATES, CST_spfParam.CPI_CLOCK_SIGMA);   % the clock free for the CPI here too
         kfMeasCoast.postState     = kfMeas.priorState;
         [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeasCoast, propTel);
-        sys.pool = STRUCT_SPF.openWindow(sys.pool, kfMeasCoast);
+        sys.pool = STRUCT_SPF.openCpiWindow(sys.pool, kfMeasCoast);
         info.cpiRatio   = report.cpiRatio;             % the CPI against the coast, logged through the coast
         info.solveFault = info.solveFault || report.solveFault;
         quiet = (~report.cpiAlarm) || holdExpired;     % past the hold limit the paper's chi-square alone decides

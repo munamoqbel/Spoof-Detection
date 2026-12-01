@@ -3,8 +3,8 @@
 % Struct constructors for the spoofing-detection gate (definitions only).
 % Every struct used by SPF_gate / SPF_protectedNav / SPF_monitorPool is built
 % here so Coder sees one fixed layout per type. All vector/matrix fields are
-% sized from CST_gnssHybrid.NO_STATES, CST_spfParam.MAX_MEAS and
-% CST_spfParam.WINDOW_LENGTH.
+% sized from CST_gnssHybrid.NO_STATES, CST_spfParam.MAX_MEAS,
+% CST_spfParam.WINDOW_LENGTH and CST_spfParam.SS_WINDOW_LENGTH.
 %
 % STATE CONVENTION (host error-state EKF, closed loop):
 %   The gate never uses an absolute state. It accumulates the host KF's
@@ -211,11 +211,17 @@ classdef STRUCT_SPF
         %% ---------------- monitor pool ----------------
         function [pool] = setMonitorPool(active, hadAlarm, windowAge, ...
                 separation, coastCovariance, innovationBuffer, ...
-                innovationCovBuffer, obsMatrixBuffer, numMeasBuffer)
+                innovationCovBuffer, obsMatrixBuffer, numMeasBuffer, ...
+                ssActive, ssWindowAge, ssSeparation, ssCoastCovariance)
+            % Two banks of windows, opened on the same epochs. The CPI bank
+            % (N = WINDOW_LENGTH slots) buffers the innovations of each window
+            % and carries its coast, which a clean close hands to the anchor.
+            % The solution-separation bank (N_SS = SS_WINDOW_LENGTH slots)
+            % carries the coast of each window the separation test reads.
 
             % Define structure
             pool = struct( ...
-                'active',              logical(active), ...
+                'active',              logical(active), ...   % the CPI bank             [N x 1]
                 'hadAlarm',            logical(hadAlarm), ...
                 'windowAge',           windowAge, ...
                 'separation',          separation, ...        % d_w = KF - coast (increments) [n x N]
@@ -223,7 +229,11 @@ classdef STRUCT_SPF
                 'innovationBuffer',    innovationBuffer, ...
                 'innovationCovBuffer', innovationCovBuffer,...
                 'obsMatrixBuffer',     obsMatrixBuffer, ...
-                'numMeasBuffer',       numMeasBuffer);
+                'numMeasBuffer',       numMeasBuffer, ...
+                'ssActive',            logical(ssActive), ... % the separation bank      [N_SS x 1]
+                'ssWindowAge',         ssWindowAge, ...
+                'ssSeparation',        ssSeparation, ...      % d_w of each separation window [n x N_SS]
+                'ssCoastCovariance',   ssCoastCovariance);    % its P_C                      [n x n x N_SS]
         end
 
         function [pool] = zeroMonitorPool
@@ -248,10 +258,18 @@ classdef STRUCT_SPF
                 windowLength);
             numMeasBuffer = zeros(windowLength, windowLength, 'uint8');
 
+            % the solution-separation bank, its own length
+            ssWindowLength = CST_spfParam.SS_WINDOW_LENGTH;
+            ssActive    = false(ssWindowLength, 1);
+            ssWindowAge = zeros(ssWindowLength, 1);
+            ssSeparation      = zeros(numStates, ssWindowLength);
+            ssCoastCovariance = zeros(numStates, numStates, ssWindowLength);
+
             % Set the output
             pool = STRUCT_SPF.setMonitorPool(active, hadAlarm, windowAge, ...
                 separation, coastCovariance, innovationBuffer, ...
-                innovationCovBuffer, obsMatrixBuffer, numMeasBuffer);
+                innovationCovBuffer, obsMatrixBuffer, numMeasBuffer, ...
+                ssActive, ssWindowAge, ssSeparation, ssCoastCovariance);
         end
 
         function [report] = setMonitorReport(alarmPerAxis, anyAlarm, ...
@@ -295,13 +313,50 @@ classdef STRUCT_SPF
             poolOut.active(:)    = false;
             poolOut.hadAlarm(:)  = false;
             poolOut.windowAge(:) = 0;
+            poolOut.ssActive(:)    = false;
+            poolOut.ssWindowAge(:) = 0;
 
         end
 
         function [poolOut] = openWindow(poolIn, kfMeas)
-            % Open a window on this epoch's post-update solution: the window's
+            % Open a window in each bank on this epoch's post-update solution:
+            % the CPI's (openCpiWindow) and the solution separation's, whose
             % coast is that solution propagated INS-only, so its separation
             % starts at zero and its covariance at P+ (paper E24).
+
+            % Set the output
+            poolOut = STRUCT_SPF.openCpiWindow(poolIn, kfMeas);
+
+            % ---- find the first free slot of the separation bank ----
+            slotFound = false;
+            freeSlot = uint8(1);
+            ssWindowLength = CST_spfParam.SS_WINDOW_LENGTH;
+
+            for wIndx = 1:ssWindowLength
+                if (~slotFound) && (~poolIn.ssActive(wIndx))
+                    freeSlot = wIndx;
+                    slotFound = true;
+                end % ELSE: an open window, or the free slot is found already
+            end
+
+            % ---- initialise the window ----
+            if (slotFound)
+                poolOut.ssActive(freeSlot)    = true;
+                poolOut.ssWindowAge(freeSlot) = 1;
+
+                poolOut.ssSeparation(:, freeSlot)         = zeros(CST_gnssHybrid.NO_STATES, 1);
+                poolOut.ssCoastCovariance(:, :, freeSlot) = kfMeas.postCov;
+            end % ELSE: no free slot, the bank is full
+
+        end
+
+        function [poolOut] = openCpiWindow(poolIn, kfMeas)
+            % Open a window of the CPI bank alone on this epoch's post-update
+            % solution: its innovation buffer starts with this epoch, and its
+            % coast (the anchor at a clean close) is that solution propagated
+            % INS-only, separation zero and covariance P+ (paper E24). The
+            % caller in COAST opens these alone: no update there, so the
+            % separation has nothing to read.
 
             % Set the output
             poolOut = poolIn;

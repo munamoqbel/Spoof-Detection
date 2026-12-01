@@ -103,7 +103,7 @@ fprintf('Re-validation: T_reval = %.2f (chi2_%d), dwell = %d ep, probation = %d 
 % is informational; warn if the two have drifted apart.
 chk = {'WINDOW_LENGTH',        double(CST_spfParam.WINDOW_LENGTH),        N_c;
        'CPI_THRESHOLD',        CST_spfParam.CPI_THRESHOLD,                T_Nc;
-       'K_FALSE_ALERT',        CST_spfParam.K_FALSE_ALERT,                kFAc;
+       'K_FALSE_ALERT',        CST_spfParam.K_FALSE_ALERT,                norminv(1 - (PFAm_ax / double(CST_spfParam.SS_WINDOW_LENGTH)) / 2);
        'K_MISSED_DETECTION',   CST_spfParam.K_MISSED_DETECTION,           kMDc;
        'REVAL_THRESHOLD',      CST_spfParam.REVAL_THRESHOLD,              rec.T_reval;
        'REVAL_DWELL_REQUIRED', double(CST_spfParam.REVAL_DWELL_REQUIRED), rec.M_dwell;

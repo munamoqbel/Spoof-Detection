@@ -29,11 +29,10 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's choice of the SS detector's threshold and one host run of a drag between rows 7 and 10, 1.5 m/s east, replayed with the step 2 lines (section 8) | that run is the measured need the SS half of the split does not have yet: no row of today's matrix is newly caught by an SS window of its own. Then steps 3 to 5, one change per run |
-| the share of armed epochs on which the SS test on D is defined, per window length, one line on `r14.sigAge` (section 8) | at today's length it is about 2 %: whether a longer SS window is what gives the gate a vertical SS at all |
-| `ssReplay` with the pressure bias state as a fourth axis, on run 14 and on row 5 (section 11) | the vertical floor of an SS axis on that state: about 15 m expected from step B1, against 33 m today |
+| row 11, the user's run of row 7's drag at 1.5 m/s east on today's gate, replayed with the step 2 lines (section 8) | when the separation on 80 epochs would alarm and whether the CPI latches first: the prediction for the host run that follows |
+| the host with the split pool, the three runs of section 8 | the separation's latch at the epoch the replay named. The hold after it is not good yet: the anchor is still the CPI's clean close 5 s back. Step 5, the anchor from the alarming window, is the next change |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
-| a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host, and whether a slower reference for level drags is wanted |
+| a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check |
 
 ## 2. The injection matrix
@@ -295,6 +294,12 @@ Host-side, for the user:
   clause, and was run in the repository folder on the repository's
   constants. A command that depends on the path names the file that must
   come first and the line that checks it.
+- A reference of the gate's outputs for a byte comparison is recorded
+  before the first edit and while nothing else touches the runtime
+  files; `cmp` on the two saved files is the comparison.
+- A table that holds both the allowance a run needs and the floors with
+  the host's allowance gives the host's constant away by arithmetic. The
+  notes carry the need and the floors at the need, not the host's.
 - The first warning of `ssReplay` said only that the log and the replay
   differ. A comparison that fails says which of the three it is, the
   constants, the covariance or the epochs, from the log's own columns.
@@ -333,9 +338,9 @@ stay shared.
 |---|---|---|
 | 1 | the B the SS needs at today's length on clean run 14, from the log | done: N 5.06 m at 2992.3 s, E 2.44 m at 2262.8 s, D 2.63 m at 489.2 s, with sigma_SS 0.60, 0.49 and 0.11 m there; under the host's B on every axis |
 | 2 | `tools/ssReplay` on run 14 for the B per window length, then on rows 6, 7 and 10 with tWin [1300 1400] for when each length would have alarmed | done, twice: on the repository's constants by the fault of my instruction, then on the host's. Both below |
-| 3 | split the constants and the window pool with every value unchanged | suite and replays must come out identical |
-| 4 | the SS's own B and window length | one host run of row 7 |
-| 5 | the anchor rule per detector | one host run of row 10 |
+| 3 | split the constants and the window pool with every value unchanged | done: two banks in one pool, `SS_WINDOW_LENGTH` and `SS_NOMINAL_BIAS`. Twelve scenarios through the gate byte for byte the same as before, suite green, deploy check true |
+| 4 | the SS's own B and window length | the user chose 80 epochs. The code runs any length; `tests/test_ssOwnWindow.m` runs 40 and 3 beside a CPI of 10. On the host: the three runs below |
+| 5 | the anchor rule per detector | not built. For the separation: the alarming window's own coast, which its bank holds. One host run |
 
 ```matlab
 % step 2, with the host's constants on the path
@@ -405,6 +410,11 @@ end
 | row 7, largest E ratio while on, B at 1.5 times the need | 0.45 | 0.61 | 0.85 | 0.95 | 0.94 | 0.93 | 0.92 |
 | row 10, largest E ratio in the 11.4 s before the CPI | 0.68 | 0.63 | 0.63 | 0.63 | 0.64 | 0.64 | 0.64 |
 
+The share of the armed epochs on which the test on D is defined, the
+user's run of that line: 2.4 % at 10 epochs, 3.2 % at 20, 97.6 % at 40,
+100 % from 80. A separation window of its own is what gives the gate a
+vertical separation test at all.
+
 What it shows:
 
 - No SS alarm on row 7 or row 10 at any length. The expectation held, and
@@ -459,6 +469,21 @@ that. So the SS's own window may close part of the gap between row 7,
 Numbers that follow the split: PROBATION_LENGTH 18 covers a CPI window of
 10, not an SS window of 40 to 80; an SS latch on an older anchor raises
 the sigma at the latch, which is the floor of the bound in the dwell.
+
+Step 4 on the host, in this order, each a run:
+
+| # | the host's `CST_spfParam.m` | run | expect |
+|---|---|---|---|
+| a | as it is, today's gate | row 11, then the step 2 lines on its records | the replay names the epoch the separation on 80 would alarm; the log shows whether the CPI latched first |
+| b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | the same log, ssRatio and mode on every epoch: the split changed nothing |
+| c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | an SS latch at the epoch of a; then a hold on an anchor 5 s back, which carries the drag's velocity: a hand-back into the spoof or a hold that drifts with it, the measured need of step 5 |
+
+The allowance for c: N and E as the host has them, and D from the clean
+need at 80 epochs with the host's margin: that need is 7.72 m, three
+times the need at 10 epochs. Lowering E towards its own need is a change
+of its own, after c. `K_FALSE_ALERT` at 80 is
+`norminv(1 - (P_FA_minus / 3 / 80) / 2)` with the budget of
+`kujur_params`, 5.60493483.
 
 `tools/ssReplay.m` keeps one bank of windows and reads every length from
 it. `README.md` says what it prints. Its first version dropped the latch

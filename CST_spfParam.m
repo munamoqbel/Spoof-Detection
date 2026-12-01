@@ -181,11 +181,35 @@
 % solution-separation gate becomes K_FALSE_ALERT * sigma_SS + B, the
 % protection level (Eq. 51) grows by B, and the CPI counts only the part
 % of the axis innovation beyond B (a deadband of B metres on the
-% position-domain innovation). A spoofer must move the solution beyond B
+% position-domain innovation). The separation reads its B from
+% SS_NOMINAL_BIAS, the CPI and the return path from NOMINAL_BIAS. A spoofer must move the solution beyond B
 % before either test can see it: the host sets B from the largest
 % separation a clean run produced, and accepts that detection comes B
 % metres later. The repository value is 0 (the design as published, the
 % test references); the host sets its own, as with ARM_EPOCHS.
+%
+% - SS_WINDOW_LENGTH, SS_NOMINAL_BIAS (the solution separation's own window
+% and allowance):
+% The two monitors are two detectors over one hold. The CPI reads the last
+% WINDOW_LENGTH innovations; the solution separation reads how far the nav
+% has moved from an INS-only coast, and a drag the filter follows needs
+% tens of seconds to separate from one. Nothing ties the two to one
+% length, so the pool keeps two banks of windows, opened on the same
+% epochs: the CPI's, WINDOW_LENGTH long, whose clean close refreshes the
+% anchor, and the separation's, SS_WINDOW_LENGTH long, tested on every
+% epoch of its life with K_FALSE_ALERT and SS_NOMINAL_BIAS.
+% K_FALSE_ALERT is the article's threshold at the separation's own length,
+% norminv(1 - (P_FA_minus / nAxes / SS_WINDOW_LENGTH) / 2): 5.2331 at 10,
+% 5.3598 at 20, 5.4836 at 40, 5.6049 at 80, 5.6748 at 120; the two are set
+% together. SS_NOMINAL_BIAS is the allowance of the separation gate and of
+% its protection level; NOMINAL_BIAS stays the CPI's deadband and the
+% return path's. A longer window reaches slower drags only as far as the
+% coast sigma lets it: tools/ssReplay reads, on the host's own records,
+% the allowance a clean run needs and the slowest drag caught per length,
+% before the constant is touched. info.maxProtectionLevel is the largest
+% over the separation's windows, so with a longer one it reads the oldest
+% window's. The repository values equal WINDOW_LENGTH and NOMINAL_BIAS
+% (the published design, the test references); the host sets its own.
 %
 % - CPI_CLOCK_STATES / CPI_CLOCK_SIGMA (the monitors' S carries the gate's
 % covariance): S = H P H' + R comes from the host with its own P. The gate
@@ -215,14 +239,17 @@ classdef CST_spfParam
         %------------------------------------------------------------------
         % Kujur Configuration
         %------------------------------------------------------------------
-        WINDOW_LENGTH = uint8(10);                        % N (epochs)
+        WINDOW_LENGTH = uint8(10);                        % N (epochs): the CPI's window
         CPI_THRESHOLD = 45.639677645740022;               % T_N  (Eq. 35)
-        K_FALSE_ALERT = 5.233126417847868;                % SS gate
+        SS_WINDOW_LENGTH = uint8(10);                     % epochs: the solution separation's own window (see header)
+        K_FALSE_ALERT = 5.233126417847868;                % SS gate, at SS_WINDOW_LENGTH
         K_MISSED_DETECTION = 4.753424308817088;           % PL term
         MONITORED_AXES = [1 2 3];                         % NED position state indices
         NOMINAL_BIAS = [0.0 0.0 0.0];                     % m per NED position state: tolerated nominal
                                                           % GNSS excursion (0 = the published design;
                                                           % the host sets its own, see header)
+        SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % m per NED position state: the same allowance as the solution
+                                                          % separation reads it, its gate and its protection level
         COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit, and the time belt behind the PL flag: 600 s of
                                                           % COAST + PROBATION raises coastBudgetExceeded
                                                           % even if sigma_C never reaches the limit

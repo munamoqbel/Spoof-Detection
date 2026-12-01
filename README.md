@@ -16,12 +16,12 @@ bookkeeping of `KF.states`.
 |---|---|
 | `SPF_gate.m` | persistent-state 2 Hz gate; wraps `SPF_protectedNav` |
 | `SPF_protectedNav.m` | FSM in increment form; host owns its filters, gate returns corrections |
-| `SPF_monitorPool.m` | overlapping-window bank (N slots) |
+| `SPF_monitorPool.m` | the two banks of overlapping windows: the CPI's (`WINDOW_LENGTH` slots) and the solution separation's (`SS_WINDOW_LENGTH` slots) |
 | `SPF_cpiMonitor.m`, `SPF_ssMonitor.m` | per-window CPI (Eq. 33/35) and SS (Eq. 49-52) tests |
 | `SPF_insCoast.m`, `SPF_revalidation.m` | INS-only propagation (E28/E31), chi-square re-validation |
 | `matrixInv.m` | STAND-IN for the simulation's SVD inverse (`[inv, invalid] = matrixInv(A)`), used by the CPI and re-validation on the zero-padded covariances; replace with the simulation's own file |
 | `STRUCT_SPF.m` | all struct constructors + window open/close |
-| `CST_spfParam.m` | solved monitor constants (single source of truth at runtime); `NOMINAL_BIAS` is the nominal GNSS excursion the host tolerates per axis, added to the SS gate and the PL and a deadband of the CPI, 0 in the repository |
+| `CST_spfParam.m` | solved monitor constants (single source of truth at runtime); `NOMINAL_BIAS` is the nominal GNSS excursion the host tolerates per axis, a deadband of the CPI, and `SS_NOMINAL_BIAS` the same as the solution separation reads it, added to the SS gate and the PL; both 0 in the repository. `SS_WINDOW_LENGTH` is the separation's own window, equal to `WINDOW_LENGTH` in the repository |
 | `CST_spfMode.m` | mode enumeration |
 | `CST_gnssHybrid.m` | **stand-in** (`NO_STATES = 60`); the simulation has its own |
 
@@ -653,6 +653,15 @@ with which sigma_SS: a window the replay does not hold, a coast
 covariance that differs on some epochs only, or a window the gate had
 dropped. The tables are the reading of the constants on the path. It is the measurement behind a window length and an allowance
 of the SS detector's own, made on the records before the gate is touched.
+
+The two monitors are two detectors over one hold: the pool keeps a bank
+of windows for each, opened on the same epochs, the CPI's `WINDOW_LENGTH`
+long and the solution separation's `SS_WINDOW_LENGTH` long, tested with
+`K_FALSE_ALERT` at that length and the allowance `SS_NOMINAL_BIAS`. The
+repository keeps both lengths at 10 and both allowances at zero, where
+the pool is the single bank of the published design, byte for byte;
+`docs/HOST_DECISIONS.md` section 19 has the measurement behind a longer
+separation window and what it does not change.
 
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the

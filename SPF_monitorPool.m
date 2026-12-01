@@ -1,15 +1,26 @@
 %******************************************************************************************
 % DESCRIPTION:
-% One epoch of the overlapping-window dual monitor.
+% One epoch of the two detectors' windows.
 %
-% For every OPEN window:
-%   1. buffer this epoch's (y, S, H, numMeas)
-%   2. SS test via SPF_ssMonitor (accumulates this window's separation and
+% The pool holds two banks of windows, opened on the same epochs
+% (STRUCT_SPF.openWindow).
+%
+% The CPI bank, CST_spfParam.WINDOW_LENGTH long. For every OPEN window:
+%   1. buffer this epoch's (y, S, H, numMeas) and propagate the window's
+%      coast, the anchor it becomes if it closes clean (E28, E31)
+%   2. at full length: CPI via SPF_cpiMonitor once per monitored axis
+%      (Eq. 33/35), then free the slot. A window whose CPI raised no alarm
+%      is reported as the anchor candidate.
+%
+% The solution-separation bank, CST_spfParam.SS_WINDOW_LENGTH long. For
+% every OPEN window:
+%   3. SS test via SPF_ssMonitor (accumulates this window's separation and
 %      propagates its coast covariance once, tests every monitored axis,
-%      Eq. 49-52)
-%   3. at full length: CPI via SPF_cpiMonitor once per monitored axis
-%      (Eq. 33/35), then free the slot. A window that lived its whole
-%      life with NO alarm is reported as the anchor candidate.
+%      Eq. 49-52) with K_FALSE_ALERT and SS_NOMINAL_BIAS, on every epoch of
+%      the window's life; at full length the slot is freed.
+%
+% With the two lengths equal the two banks hold the same windows and the
+% pool is the single bank of the published design.
 %
 % INPUTS:
 %   - poolIn   (STRUCT_SPF.setMonitorPool)
@@ -21,6 +32,9 @@
 %   - report  (STRUCT_SPF.setMonitorReport)
 %
 % ASSUMPTIONS AND LIMITATIONS:
+% The caller closes every window on the epoch a separation alarm is raised
+% (latch, shadow restart, veto), so a CPI window that reaches its end has
+% seen none: its clean close needs the CPI's own verdict only.
 %
 % REQUIREMENT TRACEABILITY:
 %
@@ -29,19 +43,25 @@
 function [poolOut, report] = SPF_monitorPool(poolIn, kfMeas, propTel)
 
 % Define variables
-windowLength = CST_spfParam.WINDOW_LENGTH;
-monitoredAxes = CST_spfParam.MONITORED_AXES;
+windowLength   = CST_spfParam.WINDOW_LENGTH;
+ssWindowLength = CST_spfParam.SS_WINDOW_LENGTH;
+monitoredAxes  = CST_spfParam.MONITORED_AXES;
 numAxes = cast(numel(monitoredAxes), 'uint8');
 poolOut = poolIn;
 kfIncrement = kfMeas.postState - kfMeas.priorState;     % K*y of the watched filter
+Phi = propTel.accumPhi;
+Q   = propTel.accumQ;
 
 report = STRUCT_SPF.zeroMonitorReport;
 
+% ======================================================================
+%  The CPI bank
+% ======================================================================
 for wIdx = 1:windowLength
 
     if (poolIn.active(wIdx))
         % ------------------------------------------------------------------
-        %  1. age the window and buffer this epoch
+        %  1. age the window, buffer this epoch, propagate its coast
         % ------------------------------------------------------------------
         age = poolIn.windowAge(wIdx) + 1;
         poolOut.windowAge(wIdx) = age;
@@ -52,42 +72,12 @@ for wIdx = 1:windowLength
         poolOut.obsMatrixBuffer(:, :, age, wIdx)        = kfMeas.obsMatrix;
         poolOut.numMeasBuffer(age, wIdx)                = kfMeas.numMeas;
 
-        % ------------------------------------------------------------------
-        %  2. Solution-Separation test (all monitored axes)
-        % ------------------------------------------------------------------
-        [newSeparation, newCoastCov, ssResult] = SPF_ssMonitor( ...
-            poolIn.separation(:, wIdx), poolIn.coastCovariance(:, :, wIdx), ...
-            kfIncrement, kfMeas.postCov, propTel, CST_spfParam.NOMINAL_BIAS);
-
-        poolOut.separation(:, wIdx)         = newSeparation;
-        poolOut.coastCovariance(:, :, wIdx) = newCoastCov;
-
-        if (ssResult.anyAlarm)
-            report.ssAlarm         = true;
-            report.anyAlarm        = true;
-            poolOut.hadAlarm(wIdx) = true;
-            report.alarmPerAxis = report.alarmPerAxis | ssResult.alarmPerAxis;
-        end % ELSE is trivial
-
-        if (ssResult.maxProtectionLevel > report.maxProtectionLevel)
-            report.maxProtectionLevel = ssResult.maxProtectionLevel;
-        end % ELSE is trivial
-
-        % telemetry: SS margin per monitored axis, max over the open windows
-        for idx = 1:numAxes
-            if (ssResult.sigmaSeparation(idx) > 0.0)
-                ratio = abs(ssResult.separation(idx)) / (CST_spfParam.K_FALSE_ALERT * ssResult.sigmaSeparation(idx) ...
-                    + CST_spfParam.NOMINAL_BIAS(monitoredAxes(idx)));
-                if (ratio > report.ssRatio(idx))
-                    report.ssRatio(idx)      = ratio;
-                    report.ssSeparation(idx) = ssResult.separation(idx);        % telemetry: the d and sigma_SS behind the margin
-                    report.ssSigma(idx)      = ssResult.sigmaSeparation(idx);
-                end % ELSE is trivial
-            end % ELSE: test undefined this epoch
-        end
+        % the coast from the window's open: what the anchor becomes at a clean close
+        poolOut.separation(:, wIdx)         = Phi * poolIn.separation(:, wIdx) + kfIncrement;             % E28 (increment form)
+        poolOut.coastCovariance(:, :, wIdx) = Phi * poolIn.coastCovariance(:, :, wIdx) * Phi' + Q;        % E31
 
         % ------------------------------------------------------------------
-        %  3. window complete: CPI verdict per axis, then close
+        %  2. window complete: CPI verdict per axis, then close
         % ------------------------------------------------------------------
         if (age >= windowLength)
             for idx = 1:numAxes
@@ -125,6 +115,54 @@ for wIdx = 1:windowLength
             end % ELSE is trivial
 
             poolOut.active(wIdx) = false;        % free the slot
+        end % ELSE is trivial
+    end % ELSE is trivial
+end
+
+% ======================================================================
+%  The solution-separation bank
+% ======================================================================
+for wIdx = 1:ssWindowLength
+
+    if (poolIn.ssActive(wIdx))
+        % ------------------------------------------------------------------
+        %  3. age the window, Solution-Separation test (all monitored axes)
+        % ------------------------------------------------------------------
+        age = poolIn.ssWindowAge(wIdx) + 1;
+        poolOut.ssWindowAge(wIdx) = age;
+
+        [newSeparation, newCoastCov, ssResult] = SPF_ssMonitor( ...
+            poolIn.ssSeparation(:, wIdx), poolIn.ssCoastCovariance(:, :, wIdx), ...
+            kfIncrement, kfMeas.postCov, propTel, CST_spfParam.SS_NOMINAL_BIAS);
+
+        poolOut.ssSeparation(:, wIdx)         = newSeparation;
+        poolOut.ssCoastCovariance(:, :, wIdx) = newCoastCov;
+
+        if (ssResult.anyAlarm)
+            report.ssAlarm      = true;
+            report.anyAlarm     = true;
+            report.alarmPerAxis = report.alarmPerAxis | ssResult.alarmPerAxis;
+        end % ELSE is trivial
+
+        if (ssResult.maxProtectionLevel > report.maxProtectionLevel)
+            report.maxProtectionLevel = ssResult.maxProtectionLevel;
+        end % ELSE is trivial
+
+        % telemetry: SS margin per monitored axis, max over the open windows
+        for idx = 1:numAxes
+            if (ssResult.sigmaSeparation(idx) > 0.0)
+                ratio = abs(ssResult.separation(idx)) / (CST_spfParam.K_FALSE_ALERT * ssResult.sigmaSeparation(idx) ...
+                    + CST_spfParam.SS_NOMINAL_BIAS(monitoredAxes(idx)));
+                if (ratio > report.ssRatio(idx))
+                    report.ssRatio(idx)      = ratio;
+                    report.ssSeparation(idx) = ssResult.separation(idx);        % telemetry: the d and sigma_SS behind the margin
+                    report.ssSigma(idx)      = ssResult.sigmaSeparation(idx);
+                end % ELSE is trivial
+            end % ELSE: test undefined this epoch
+        end
+
+        if (age >= ssWindowLength)
+            poolOut.ssActive(wIdx) = false;      % free the slot
         end % ELSE is trivial
     end % ELSE is trivial
 end

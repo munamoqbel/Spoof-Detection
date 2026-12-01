@@ -56,12 +56,13 @@ covariance line next to it is E31 unchanged.
 - `P_C - P_KF` is what GNSS has contributed since the reference and, for a
   consistent linear filter, the covariance of the separation. The SS test uses
   its diagonal on each monitored axis: `sigma_SS = sqrt(P_C - P_KF)`, alarm when
-  `|d| > k_FA * sigma_SS + B`. B is `CST_spfParam.NOMINAL_BIAS` on that axis, the
-  nominal GNSS excursion the host tolerates (multipath, reacquisition) without a
-  latch: 0 in the repository, the published design; the host sets its own from
-  the largest separation a clean run produced. The protection level grows by B
-  and the CPI counts only the axis innovation beyond B, so a spoofer must move
-  the solution beyond B before either test sees it.
+  `|d| > k_FA * sigma_SS + B`. B is `CST_spfParam.SS_NOMINAL_BIAS` on that axis,
+  the nominal GNSS excursion the host tolerates (multipath, reacquisition)
+  without a latch: 0 in the repository, the published design; the host sets its
+  own from the largest separation a clean run produced. The protection level
+  grows by B and the CPI counts only the axis innovation beyond its own B,
+  `NOMINAL_BIAS`, so a spoofer must move the solution beyond B before either
+  test sees it.
 
 | | Variance | Sigma |
 |---|---|---|
@@ -80,10 +81,13 @@ raw innovation against.
 
 ## 4. Windows and the anchor
 
-- One window opens every alarm-free armed epoch (line 147) and lives
-  `WINDOW_LENGTH` = 10 epochs, so about ten are open at once and one closes
-  every epoch. A window's separation starts at zero at its open epoch and is
-  dropped at its close.
+- One window opens every alarm-free armed epoch (line 147) in each of two
+  banks, the CPI's and the solution separation's. The CPI's lives
+  `WINDOW_LENGTH` = 10 epochs and the separation's `SS_WINDOW_LENGTH`, 10 in
+  the repository and the host's own choice (docs/HOST_DECISIONS.md section
+  19), so about ten are open at once in each and one closes every epoch. A
+  window's separation starts at zero at its open epoch and is dropped at its
+  close.
 - The anchor uses the same recursion (lines 99 to 101, every armed NOMINAL
   epoch), so it is always "live": subtracting it from today's `x+` gives the
   anchor's coast at today, nothing to replay.

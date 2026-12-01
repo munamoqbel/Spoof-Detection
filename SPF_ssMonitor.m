@@ -18,7 +18,7 @@
 %   - kfCovariance         [n x n]  P+ of the watched filter this epoch
 %   - propTel              .accumPhi / .accumQ  interval Phi / Q
 %   - nominalBias          [1 x 3]  tolerated nominal excursion per NED position
-%                          state (m), CST_spfParam.NOMINAL_BIAS from the pool;
+%                          state (m), CST_spfParam.SS_NOMINAL_BIAS from the pool;
 %                          a test passes its own
 %   k_FA and k_MD are CST_spfParam.K_FALSE_ALERT / K_MISSED_DETECTION.
 %

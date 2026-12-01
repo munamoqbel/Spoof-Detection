@@ -3,7 +3,7 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   needs at each length, and the drag each length would catch.
 %   res = ssReplay(spfMeasLog, propTelLog, tKf, spfLog)    windows of 10, 20, 40, 80 and 120 epochs, B from the
 %                                                          CST_spfParam on the path (the host's values)
-%   res = ssReplay(..., spfLog, windows)                   the window lengths in epochs, counted as WINDOW_LENGTH is
+%   res = ssReplay(..., spfLog, windows)                   the window lengths in epochs, counted as SS_WINDOW_LENGTH is
 %   res = ssReplay(..., windows, nominalBias)              B per NED position state (m): one row for every length, or
 %                                                          one row per window length in the order of windows (the
 %                                                          needB of the clean twin, with the margin the host wants)
@@ -56,8 +56,8 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   alarmed with the B given and the largest ratio |d| / (k_FA sigma_SS + B); and apart, from tOff on, the same two.
 %   A run that followed the spoof meets its step back there: an alarm from tOff on is the return of the true ranges,
 %   not the spoof caught.
-%   With a log, the replay at the gate's own WINDOW_LENGTH with the K_FALSE_ALERT and NOMINAL_BIAS on the path is set
-%   against the log's ssRatio on the armed epochs, the WINDOW_LENGTH - 1 epochs from each hand-back left out and
+%   With a log, the replay at the gate's own SS_WINDOW_LENGTH with the K_FALSE_ALERT and SS_NOMINAL_BIAS on the path
+%   is set against the log's ssRatio on the armed epochs, the SS_WINDOW_LENGTH - 1 epochs from each hand-back left out and
 %   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
 %   is printed as a warning, with what tells a wrong constant from a wrong epoch, read from the log's own ssSep, ssSig
 %   and ssRatio: the k_FA and the B the log was made with (|ssSep| / ssRatio = k_FA ssSig + B on every epoch); whether
@@ -89,7 +89,13 @@ if nargin < 4, spfLog = []; end
 if nargin < 5 || isempty(windows), windows = [10 20 40 80 120]; end
 axes = double(CST_spfParam.MONITORED_AXES(:))';
 nAx = numel(axes);
-biasCst = double(CST_spfParam.NOMINAL_BIAS(:))';
+% the solution separation's own window and allowance. A CST_spfParam from before the two detectors were given
+% their own has neither constant: its WINDOW_LENGTH and NOMINAL_BIAS were the separation's as well
+try
+    nCst = double(CST_spfParam.SS_WINDOW_LENGTH);  biasCst = double(CST_spfParam.SS_NOMINAL_BIAS(:))';
+catch
+    nCst = double(CST_spfParam.WINDOW_LENGTH);  biasCst = double(CST_spfParam.NOMINAL_BIAS(:))';
+end
 if nargin < 6 || isempty(nominalBias)
     nominalBias = biasCst;  biasSrc = 'CST_spfParam on the path';
 else
@@ -126,7 +132,6 @@ if n == 0, error('ssReplay: no record with a postState'); end
 prm = kujur_params();
 pFaMinus = prm.P_FA_minus / nAx;
 kFa = sqrt(2) * erfcinv(pFaMinus ./ windows);               % norminv(1 - (pFaMinus / N) / 2)
-nCst = double(CST_spfParam.WINDOW_LENGTH);
 kCst = double(CST_spfParam.K_FALSE_ALERT);
 
 %% the epochs the test is replayed on, and the ones counted
@@ -298,7 +303,7 @@ difAx = false(K, nAx);                                      % the axis readings 
 if canCompare
     nR = min([K, double(spfLog.count), size(spfLog.ssRatio, 1)]);
     cmp = false(K, 1);  cmp(1:nR) = armed(1:nR);
-    % from a hand-back the gate still tests the windows its probation opened, for WINDOW_LENGTH - 1 epochs; the bank
+    % from a hand-back the gate still tests the windows its probation opened, for SS_WINDOW_LENGTH - 1 epochs; the bank
     % does not have them, so those epochs are left out and counted
     afterBack = false(K, 1);
     kBack = find(~tested & endsNominal);
@@ -395,7 +400,7 @@ if any(counts ~= K)
     fprintf('   note: %d records, %d propTel and %d times: the first %d of each are read as the same epochs\n', counts(1), counts(2), counts(3), K);
 end
 if abs(kCst - sqrt(2) * erfcinv(pFaMinus / nCst)) > 1e-6
-    fprintf('   note: K_FALSE_ALERT on the path (%.4f) is not the budget''s value at WINDOW_LENGTH %d (%.4f): the lengths below use the budget of kujur_params\n', ...
+    fprintf('   note: K_FALSE_ALERT on the path (%.4f) is not the budget''s value at SS_WINDOW_LENGTH %d (%.4f): the lengths below use the budget of kujur_params\n', ...
         kCst, nCst, sqrt(2) * erfcinv(pFaMinus / nCst));
 end
 if canCompare
@@ -450,7 +455,7 @@ if canCompare
         end
     end
 elseif ~isempty(spfLog)
-    fprintf('   no comparison with the log: the longest length asked is shorter than the gate''s WINDOW_LENGTH (%d)\n', nCst);
+    fprintf('   no comparison with the log: the longest length asked is shorter than the gate''s SS_WINDOW_LENGTH (%d)\n', nCst);
 end
 fprintf('--- what the clean stretch needs: %d armed epochs', sum(clean));
 if ~isempty(tWin), fprintf(' before tOn = %.1f s', tOn); end

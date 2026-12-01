@@ -13,12 +13,12 @@ set on the path. The root copies keep the long design notes.
 |---|---|
 | `SPF_gate.m` | persistent-state 2 Hz gate |
 | `SPF_protectedNav.m` | NOMINAL / COAST / PROBATION FSM |
-| `SPF_monitorPool.m` | overlapping-window bank |
+| `SPF_monitorPool.m` | the two banks of overlapping windows, the CPI's and the solution separation's |
 | `SPF_ssMonitor.m`, `SPF_cpiMonitor.m` | per-window SS and CPI tests |
 | `SPF_revalidation.m` | chi-square re-validation in COAST / PROBATION |
 | `SPF_insCoast.m` | INS-only propagation helper |
 | `STRUCT_SPF.m` | struct constructors, window open / close |
-| `CST_spfParam.m` | constants (`ARM_EPOCHS` is the repository value 10; the host runs 120. `NOMINAL_BIAS` is 0 here; the host sets the nominal GNSS excursion it tolerates per axis, in metres) |
+| `CST_spfParam.m` | constants (`ARM_EPOCHS` is the repository value 10; the host runs 120. `NOMINAL_BIAS` is 0 here; the host sets the nominal GNSS excursion it tolerates per axis, in metres. `SS_WINDOW_LENGTH` and `SS_NOMINAL_BIAS` are the solution separation's own window and allowance, equal to `WINDOW_LENGTH` and `NOMINAL_BIAS` here; a host file from before them needs both added, and `K_FALSE_ALERT` set for the length chosen) |
 | `CST_spfMode.m` | mode enumeration |
 
 Not included, the simulation provides its own: `CST_gnssHybrid`

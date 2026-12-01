@@ -40,6 +40,9 @@
 %   k_MD  = norminv(1 - 1e-6)
 %   B     = NOMINAL_BIAS per axis: the largest separation a clean run produced
 %           (0 = the published design); SS gate k_FA*sigma_SS + B, CPI deadband B
+%   The solution separation may run on a window of its own, SS_WINDOW_LENGTH,
+%   with k_FA at that length and its own allowance SS_NOMINAL_BIAS; tools/ssReplay
+%   reads both from the saved records of a clean run (docs/HOST_DECISIONS.md, 19)
 %   T_reval(m) = gaminv(1 - 1e-3, m/2, 2)    for each possible sat count
 % Hard-code all values. Re-run only if IMU / constellation / budget change.
 %

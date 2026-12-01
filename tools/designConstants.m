@@ -24,8 +24,9 @@ function [des] = designConstants(spfMeasLog, sigmaT, pDiag, nominalBias)
 %   Reachable: N(a) per axis from Eq. 38, common window N = max N(a) + 1. Not reachable: the current
 %   WINDOW_LENGTH is kept. At the window used:
 %       T_N  = gaminv(1 - P_FA_plus / nAxes, N/2, 2)                       (Eq. 35, CPI_THRESHOLD)
-%       k_FA = norminv(1 - (P_FA_minus / nAxes / N) / 2)                   (K_FALSE_ALERT)
 %       k_MD = norminv(1 - P_MD_minus)                                     (K_MISSED_DETECTION)
+%   and at the solution separation's own window, SS_WINDOW_LENGTH, which this design does not move:
+%       k_FA = norminv(1 - (P_FA_minus / nAxes / N_SS) / 2)                (K_FALSE_ALERT)
 %   These depend on the budgets and N only, so on a code-based filter they come out equal to the published
 %   ones; what the data sets is the offset the CPI can see, printed per axis on the median armed sky:
 %       d50 = B + sqrt(T_N / N) / sqrt(s2med)        the constant offset at which q reaches T_N within one window
@@ -39,8 +40,8 @@ function [des] = designConstants(spfMeasLog, sigmaT, pDiag, nominalBias)
 %   s2des (design sky), s2med (median armed sky), nAxis, pmdAxis, sigmaTreq [nAxes x 2] (at the current window
 %   and at MAX_WINDOW, when not reachable), N (designed common window, NaN when not reachable), nUse, tN, kFa,
 %   kMd (the window used and the constants at it), pmdAtN, sigmaT, nominalBias, cpiOffsetMin (d50),
-%   cpiOffsetMd (dMD), rampFloor (B / (N dt): the ramp rate below which the separation test cannot fire within one
-%   window, before the coast uncertainty is counted), armEpoch, current (the CST_spfParam values).
+%   cpiOffsetMd (dMD), rampFloor (B / (N_SS dt): the ramp rate below which the separation test cannot fire within one
+%   window of its own, before the coast uncertainty is counted), armEpoch, current (the CST_spfParam values).
 
 MAX_WINDOW = 240;                                            % epochs (2 min at 2 Hz): longer is not a monitor
 DESIGN_PCT = 5;                                              % percentile of the armed epochs taken as the design sky
@@ -60,8 +61,16 @@ nAx = numel(axes);
 pFaPlus  = prm.P_FA_plus  / nAx;                           % CPI false-alert allocation per axis
 pFaMinus = prm.P_FA_minus / nAx;                           % SS  false-alert allocation per axis (total over the window)
 minRows  = double(CST_spfParam.REVAL_MIN_MEAS);
+% the solution separation's own window and allowance; a CST_spfParam from before the two detectors were given their
+% own has neither, and its WINDOW_LENGTH and NOMINAL_BIAS were the separation's as well
+try
+    nSs = double(CST_spfParam.SS_WINDOW_LENGTH);  ssBias = double(CST_spfParam.SS_NOMINAL_BIAS(:))';
+catch
+    nSs = double(CST_spfParam.WINDOW_LENGTH);  ssBias = double(CST_spfParam.NOMINAL_BIAS(:))';
+end
+if strcmp(biasSrc, 'argument'), ssBias = nominalBias; end   % a B given as argument is read by both detectors
 cur = struct('N', double(CST_spfParam.WINDOW_LENGTH), 'tN', CST_spfParam.CPI_THRESHOLD, ...
-    'kFa', CST_spfParam.K_FALSE_ALERT, 'kMd', CST_spfParam.K_MISSED_DETECTION);
+    'kFa', CST_spfParam.K_FALSE_ALERT, 'kMd', CST_spfParam.K_MISSED_DETECTION, 'nSs', nSs);
 kMd = norminv(1 - prm.P_MD_minus);
 
 %% Eq. 20 on every usable epoch
@@ -156,14 +165,14 @@ else
     nUse = cur.N;  why = 'the current one: P_MD+ not reachable on this filter';
 end
 tN  = gaminv(1 - pFaPlus, nUse / 2, 2);
-kFa = norminv(1 - (pFaMinus / nUse) / 2);
+kFa = norminv(1 - (pFaMinus / nSs) / 2);                     % the separation's threshold, at its own window
 pmdAtN = NaN(1, nAx);
 for a = 1:nAx, pmdAtN(a) = compute_PMD_eq38(nUse, s2des(a), sigmaT, pFaPlus); end
 fprintf('3. constants at the window used, N = %d (%s)\n', nUse, why);
 fprintf('                              from this run     CST_spfParam now\n');
 fprintf('   WINDOW_LENGTH        N   %14d    %14d\n', nUse, cur.N);
 fprintf('   CPI_THRESHOLD        T_N %14.6f    %14.6f\n', tN, cur.tN);
-fprintf('   K_FALSE_ALERT        k_FA%14.6f    %14.6f\n', kFa, cur.kFa);
+fprintf('   K_FALSE_ALERT        k_FA%14.6f    %14.6f      at SS_WINDOW_LENGTH %d, the separation''s own\n', kFa, cur.kFa, nSs);
 fprintf('   K_MISSED_DETECTION   k_MD%14.6f    %14.6f\n', kMd, cur.kMd);
 fprintf('   P_MD+ at this N per axis: %s(requirement %.1e)\n', sprintf('%.2e ', pmdAtN), prm.P_MD_plus);
 
@@ -178,9 +187,10 @@ for a = 1:nAx
     fprintf('   %-4d  %5.2f   %10.2f            %10.2f\n', a, bAxis(a), cpiOffsetMin(a), cpiOffsetMd(a));
 end
 dtEpoch = 1 / kujur_params().fs;
-rampFloor = bAxis / (nUse * dtEpoch);
-fprintf('   the separation test fires when the solution moves by more than B + k_FA sigma_SS within one window: a ramp must exceed\n');
-fprintf('   B / (N dt) = %s m/s per axis before the coast uncertainty over the window is even counted; the CPI counts only the\n', strtrim(sprintf('%.2f ', rampFloor)));
+rampFloor = ssBias(axes) / (nSs * dtEpoch);
+fprintf('   the separation test fires when the solution moves by more than B + k_FA sigma_SS within one of its windows, %d epochs: a ramp\n', nSs);
+fprintf('   must exceed B / (N_SS dt) = %s m/s per axis before the coast uncertainty over the window is even counted (tools/ssReplay\n', strtrim(sprintf('%.2f ', rampFloor)));
+fprintf('   counts it, on the records, per length); the CPI counts only the\n');
 fprintf('   axis innovation beyond B, which a ramp the filter follows never reaches\n');
 
 %% arming: first epoch from which the protection level stays inside ARM_PL_MAX for ARM_EPOCHS epochs
@@ -197,10 +207,10 @@ end
 
 %% verdict
 if isfinite(N)
-    fprintf('VERDICT: window N = %d designed at sigma_t %.2f m. Set WINDOW_LENGTH, CPI_THRESHOLD and K_FALSE_ALERT from the\n', N, sigmaT);
-    fprintf('         "from this run" column in CST_spfParam (root and deploy)');
+    fprintf('VERDICT: window N = %d designed at sigma_t %.2f m. Set WINDOW_LENGTH and CPI_THRESHOLD from the\n', N, sigmaT);
+    fprintf('         "from this run" column in CST_spfParam (root and deploy); K_FALSE_ALERT follows SS_WINDOW_LENGTH, not N');
     if N ~= cur.N
-        fprintf('; PROBATION_LENGTH follows it (N + 8 in the harness\n         design) and the monitor buffers are sized from WINDOW_LENGTH: rerun runAllTests and deployEquivalence\n');
+        fprintf(';\n         PROBATION_LENGTH follows N (N + 8 in the harness design) and the CPI''s buffers are sized from WINDOW_LENGTH: rerun\n         runAllTests and deployEquivalence\n');
     else
         fprintf('\n');
     end
@@ -210,7 +220,7 @@ else
     fprintf('         jitter). The window stays at %d and T_N, k_FA, k_MD depend on the budgets only: nothing to change in\n', nUse);
     fprintf('         CST_spfParam. The CPI catches constant offsets from about %s m per axis within one window (B included);\n', strtrim(sprintf('%.1f ', cpiOffsetMin)));
     fprintf('         the separation test catches steps and ramps that move the solution by more than B + k_FA sigma_SS within one\n');
-    fprintf('         window of %d epochs, i.e. ramps faster than about %s m/s\n', nUse, strtrim(sprintf('%.1f ', rampFloor)));
+    fprintf('         window of its own, %d epochs, i.e. ramps faster than about %s m/s\n', nSs, strtrim(sprintf('%.1f ', rampFloor)));
 end
 
 des = struct('axes', axes, 's2', s2, 'used', used, 'armed', armed, 's2min', s2min, 's2minEpoch', s2minEpoch, ...

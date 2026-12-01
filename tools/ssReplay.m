@@ -59,8 +59,11 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   With a log, the replay at the gate's own WINDOW_LENGTH with the K_FALSE_ALERT and NOMINAL_BIAS on the path is set
 %   against the log's ssRatio on the armed epochs, the WINDOW_LENGTH - 1 epochs from each hand-back left out and
 %   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
-%   is printed as a warning: the epochs counted come from the log, so a log that is not on the same epochs as the
-%   records makes every table wrong.
+%   is printed as a warning, with what tells a wrong constant from a wrong epoch, read from the log's own ssSep, ssSig
+%   and ssRatio: the k_FA and the B the log was made with (|ssSep| / ssRatio = k_FA ssSig + B on every epoch); whether
+%   the windows it names are in the bank, which no constant changes, so that they are when the log and the records
+%   are on the same epochs; and whether their sigma_SS agrees, which the coast Q and the sigma floors on the path
+%   change. The tables are then the reading of the constants on the path, not of the gate that made the log.
 %   MATLAB desktop tool, not codegen. Runs under Octave with tools/octave_shim. The cost grows with the longest
 %   length: one 22 x 22 covariance per open window and epoch.
 %
@@ -71,8 +74,14 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   sig95 [A x nAxes], vFloorGiven, vFloorNeed and vFloor95 [nW x nAxes] (m/s), vFloorAge [nW x nAxes] (the window age
 %   in s at which vFloorGiven is reached), matchCount, matchOf, matchMaxDiff, matchLeftOut, matchFirstDiff (the
 %   comparison with the log, the armed epochs after a hand-back left out of it, the time of its first difference; NaN
-%   without one), and with tWin: window, exactUntil (s), firstAlarm and maxRatio [nW x nAxes] while the spoof is on
-%   (s, NaN for none), firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on.
+%   without one), matchDiffT (the times of the epochs that differ), diffStart and diffLength (the stretches they come
+%   in: start in s, length in epochs), diffLower and diffHigher (the differing epochs on which the replay reads below
+%   and above the log on some axis), logKfa and logBias [1 x nAxes] (the k_FA and B the log was made with, from its
+%   own columns), sepOf, sepCount and sigCount (readings of the log's ssSep on the compared epochs, those found in the
+%   bank, and those whose sigma_SS agrees too), difOf, difNamed, difFound and difSig (the axis readings that differ,
+%   those on which the log names a window, those found in the bank, and those whose sigma_SS agrees too), and with
+%   tWin: window, exactUntil (s), firstAlarm and maxRatio [nW x nAxes] while the spoof is on (s, NaN for none),
+%   firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on.
 
 REC_FIELDS = {'priorState', 'postState', 'postCov'};
 TEL_FIELDS = {'accumPhi', 'accumQ'};
@@ -154,6 +163,13 @@ havePrev = false;  covPrev = zeros(n);
 need = NaN(K, nW, nAx);  ratio = NaN(K, nW, nAx);  ratioCst = NaN(K, nAx);
 sigAge = NaN(K, A, nAx, 'single');
 canCompare = ~isempty(spfLog) && (nCst - 1 <= A) && (nCst >= 2);
+% what tells a wrong constant from a wrong epoch when the comparison fails: the separation of the window the log names
+% depends on no constant, so it is in the bank whenever the log and the records are on the same epochs; its sigma_SS
+% depends on the coast Q and on the sigma floors
+haveSepLog = canCompare && isfield(spfLog, 'ssSep') && isfield(spfLog, 'ssSig') && any(spfLog.ssSig(:) > 0);
+nLs = 0;
+if haveSepLog, nLs = min([K, double(spfLog.count), size(spfLog.ssSep, 1), size(spfLog.ssSig, 1), size(spfLog.ssRatio, 1)]); end
+sepAsked = false(K, nAx);  sepFound = false(K, nAx);  sigSame = false(K, nAx);
 for k = 1:K
     [s, okS] = epochOf(spfMeasLog, k, REC_FIELDS);
     [p, okP] = epochOf(propTelLog, k, TEL_FIELDS);
@@ -215,6 +231,18 @@ for k = 1:K
             j = 1:(nCst - 1);  j = j(ok(j));
             if ~isempty(j), ratioCst(k, ia) = max(dAbs(j) ./ (kCst * sg(j) + biasCst(ax))); end
         end
+        if haveSepLog && (k <= nLs) && (spfLog.ssSig(k, ia) > 0)   % the window the log names: is it in the bank?
+            sepAsked(k, ia) = true;
+            j = find(valid(1:(nCst - 1)));
+            if ~isempty(j)
+                dLog = abs(double(spfLog.ssSep(k, ia)));  sLog = double(spfLog.ssSig(k, ia));
+                [dMin, jm] = min(abs(dAbs(j) - dLog));
+                if dMin <= 1e-6 * max(1, dLog)
+                    sepFound(k, ia) = true;
+                    sigSame(k, ia) = abs(sg(j(jm)) - sLog) <= 1e-6 * max(1, sLog);
+                end
+            end
+        end
     end
     if shadowAlarm(k) || latch(k)                           % a shadow alarm of the warm-up and a latch close the windows,
         valid(:) = false;  havePrev = false;                % and none opens
@@ -265,6 +293,8 @@ end
 
 %% the comparison with the log at the gate's own length
 matchCount = NaN;  matchOf = NaN;  matchMaxDiff = NaN;  matchLeftOut = NaN;  matchFirstDiff = NaN;
+matchDiffT = zeros(0, 1);  diffStart = zeros(0, 1);  diffLength = zeros(0, 1);  diffLower = 0;  diffHigher = 0;
+difAx = false(K, nAx);                                      % the axis readings that differ
 if canCompare
     nR = min([K, double(spfLog.count), size(spfLog.ssRatio, 1)]);
     cmp = false(K, 1);  cmp(1:nR) = armed(1:nR);
@@ -283,7 +313,41 @@ if canCompare
     matchCount = sum(same);  matchOf = numel(same);
     if ~isempty(dif), matchMaxDiff = max(dif(:)); end
     if any(~same)
-        kc = find(cmp);  matchFirstDiff = t(kc(find(~same, 1)));
+        kc = find(cmp);  kd = kc(~same);
+        matchFirstDiff = t(kd(1));  matchDiffT = t(kd);
+        % where they part: the stretches of differing epochs, and on which side the replay reads
+        first = [true; diff(kd) > 1];  last = [diff(kd) > 1; true];
+        diffStart = t(kd(first));  diffLength = find(last) - find(first) + 1;
+        tol = 1e-6 * max(1, abs(b(~same, :)));
+        diffLower  = sum(any(a(~same, :) < b(~same, :) - tol, 2));
+        diffHigher = sum(any(a(~same, :) > b(~same, :) + tol, 2));
+        difAx(kc, :) = dif > 1e-6 * max(1, abs(b));
+    end
+end
+% the gate that made the log, read from the log itself: |ssSep| / ssRatio = k_FA ssSig + B on every epoch and axis, so
+% one slope and one intercept per axis give its k_FA and its B; and the windows it names, looked up in the bank
+logKfa = NaN;  logBias = NaN(1, nAx);  sepOf = NaN;  sepCount = NaN;  sigCount = NaN;
+difOf = NaN;  difNamed = NaN;  difFound = NaN;  difSig = NaN;
+if haveSepLog
+    asked = sepAsked & repmat(cmp, 1, nAx);
+    sepOf = sum(asked(:));  sepCount = sum(sepFound(asked));  sigCount = sum(sigSame(asked));
+    % the same on the readings that differ: there the log names a window, it is in the bank, and with the same sigma_SS.
+    % The log names one wherever its ssSig is above zero, also on an epoch the replay could not read
+    logNames = false(K, nAx);  logNames(1:nLs, :) = double(spfLog.ssSig(1:nLs, 1:nAx)) > 0;
+    named = difAx & logNames;
+    difOf = sum(difAx(:));  difNamed = sum(named(:));  difFound = sum(sepFound(named));  difSig = sum(sigSame(named));
+    sxx = 0;  sxy = 0;  xm = NaN(1, nAx);  ym = NaN(1, nAx);
+    for ia = 1:nAx
+        x = double(spfLog.ssSig(1:nLs, ia));  r = double(spfLog.ssRatio(1:nLs, ia));  d = abs(double(spfLog.ssSep(1:nLs, ia)));
+        use = cmp(1:nLs) & (x > 0) & (r > 0);
+        if sum(use) >= 2
+            x = x(use);  y = d(use) ./ r(use);
+            xm(ia) = mean(x);  ym(ia) = mean(y);
+            sxx = sxx + sum((x - xm(ia)).^2);  sxy = sxy + sum((x - xm(ia)) .* (y - ym(ia)));
+        end
+    end
+    if sxx > 0
+        logKfa = sxy / sxx;  logBias = ym - logKfa * xm;
     end
 end
 
@@ -342,8 +406,48 @@ if canCompare
             matchLeftOut, nCst - 1);
     end
     if matchCount < matchOf
-        fprintf('   WARNING: the replay and the log differ, first at %.1f s. The log was not made by this gate on these records with the constants on the path,\n', matchFirstDiff);
-        fprintf('            or the log and the records are not on the same epochs. The epochs counted below come from the log: do not use the tables\n');
+        fprintf('   WARNING: the replay and the log differ, first at %.1f s. The tables below are not the reading of the gate that made the log\n', matchFirstDiff);
+        nShow = min(12, numel(diffStart));
+        fprintf('      %d epochs differ, in %d stretches. The first start at', numel(matchDiffT), numel(diffStart));  fprintf(' %.1f', diffStart(1:nShow));
+        fprintf(' s and last');  fprintf(' %d', diffLength(1:nShow));
+        fprintf(' epochs. The replay reads lower on %d of them and higher on %d\n', diffLower, diffHigher);
+        if haveSepLog && isfinite(logKfa) && (sepOf > 0)
+            sameCst = (abs(logKfa - kCst) <= 1e-4) && all(abs(logBias - biasCst(axes)) <= 1e-3 | ~isfinite(logBias));
+            fprintf('      that gate, by the log''s own ssSep, ssSig and ssRatio: k_FA %.4f, B', logKfa);  fprintf(' %.2f', round(logBias * 100) / 100 + 0);
+            fprintf(' m. On the path: k_FA %.4f, B', kCst);  fprintf(' %.2f', biasCst(axes));
+            if sameCst, fprintf(' m: the same\n'); else, fprintf(' m: NOT the same\n'); end
+            if sepCount >= 0.9 * sepOf
+                fprintf('      the windows the log names are in the replay on %d of %d readings: the log and the records are on the same epochs\n', sepCount, sepOf);
+                sameCov = (sigCount >= 0.9 * sepCount);
+                if ~sameCov
+                    fprintf('      their sigma_SS agrees on %d only: the coast covariance on the path is not that gate''s (COAST_Q_DATASHEET, COAST_SIGMA_FLOOR_STATES and _VALUES)\n', sigCount);
+                end
+                if sameCst && sameCov
+                    fprintf('      constants agree, and the covariance on most epochs. On the %d axis readings that differ the log names a window on %d:\n', difOf, difNamed);
+                    if difNamed > difFound
+                        fprintf('         %d are not in the bank: the gate tested a window the replay does not hold, its pool and the bank part there\n', difNamed - difFound);
+                    end
+                    if difFound > difSig
+                        fprintf('         %d are in the bank with another sigma_SS: the coast covariance of those windows is not that gate''s,\n', difFound - difSig);
+                        fprintf('            a sigma floor or a Q that binds on some epochs only, or the telemetry of those epochs\n');
+                    end
+                    if difSig > 0
+                        fprintf('         %d are in the bank with the same sigma_SS: the replay reads higher from another window, one the gate did not hold or read otherwise\n', difSig);
+                    end
+                    if difOf > difNamed
+                        fprintf('         on %d the log holds no window and the replay does\n', difOf - difNamed);
+                    end
+                else
+                    fprintf('      put the CST_spfParam that gate ran with first on the path and run again\n');
+                end
+            else
+                fprintf('      the windows the log names are in the replay on %d of %d readings only: the log and the records are not on the same epochs,\n', sepCount, sepOf);
+                fprintf('      or the records are not that run''s. The epochs counted below come from the log\n');
+            end
+        else
+            fprintf('            Either the constants on the path are not that gate''s, or the log and the records are not on the same epochs. The log holds\n');
+            fprintf('            no ssSep and ssSig to tell which. The epochs counted below come from the log\n');
+        end
     end
 elseif ~isempty(spfLog)
     fprintf('   no comparison with the log: the longest length asked is shorter than the gate''s WINDOW_LENGTH (%d)\n', nCst);
@@ -412,7 +516,10 @@ res = struct('t', t, 'windows', windows, 'kFa', kFa, 'dt', dt, 'axes', axes, 'te
     'latch', latch, 'bias', biasW, 'need', need, 'ratio', ratio, 'sigAge', sigAge, 'needB', needB, 'needAt', needAt, ...
     'belowNeed', belowNeed, 'sigMed', sigMed, 'sig95', sig95, 'vFloorGiven', vFloorGiven, 'vFloorNeed', vFloorNeed, ...
     'vFloor95', vFloor95, 'vFloorAge', vFloorAge, 'matchCount', matchCount, 'matchOf', matchOf, 'matchMaxDiff', matchMaxDiff, ...
-    'matchLeftOut', matchLeftOut, 'matchFirstDiff', matchFirstDiff, 'window', tWin, 'exactUntil', exactUntil, ...
+    'matchLeftOut', matchLeftOut, 'matchFirstDiff', matchFirstDiff, 'matchDiffT', matchDiffT, 'diffStart', diffStart, ...
+    'diffLength', diffLength, 'diffLower', diffLower, 'diffHigher', diffHigher, 'logKfa', logKfa, 'logBias', logBias, 'sepCount', sepCount, ...
+    'sepOf', sepOf, 'sigCount', sigCount, 'difOf', difOf, 'difNamed', difNamed, 'difFound', difFound, 'difSig', difSig, ...
+    'window', tWin, 'exactUntil', exactUntil, ...
     'firstAlarm', firstAlarm, 'maxRatio', maxRatio, 'firstAlarmAfter', firstAlarmAfter, 'maxRatioAfter', maxRatioAfter);
 end
 

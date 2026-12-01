@@ -641,8 +641,17 @@ epoch included: the span over which the records are the host's own
 updates. With a log it also says whether the replay at the gate's own
 length gives the log's ssRatio back, the epochs after each hand-back left
 out, where the gate still tests the windows of its probation; a
-difference is printed as a warning, since the epochs counted come from
-the log. It is the measurement behind a window length and an allowance
+difference is printed as a warning that says what differs, from the log's
+own ssSep, ssSig and ssRatio: the k_FA and the B the log was made with,
+whether the windows it names are in the bank, which they are when the log
+and the records are on the same epochs whatever the constants, and
+whether their sigma_SS agrees, which the coast Q and the sigma floors on
+the path decide. When the constants agree and only some epochs differ it
+lists the stretches they come in, on which side the replay reads, and on
+the readings that differ whether the gate's window is in the bank and
+with which sigma_SS: a window the replay does not hold, a coast
+covariance that differs on some epochs only, or a window the gate had
+dropped. The tables are the reading of the constants on the path. It is the measurement behind a window length and an allowance
 of the SS detector's own, made on the records before the gate is touched.
 
 `runCompare` ends the outage at the first logged P that falls by more than

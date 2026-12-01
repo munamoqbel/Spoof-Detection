@@ -29,7 +29,9 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's three printouts of step 2, `ssReplay` on run 14 and on rows 7 and 10 (section 8) | choose the SS window and B from them, then steps 3 to 5 of the split, one change per run |
+| the user's choice of the SS detector's threshold and one host run of a drag between rows 7 and 10, 1.5 m/s east, replayed with the step 2 lines (section 8) | that run is the measured need the SS half of the split does not have yet: no row of today's matrix is newly caught by an SS window of its own. Then steps 3 to 5, one change per run |
+| the run 14 line of step 2 once more, on the tool as it is now (section 8) | its warning names where the log and the replay part on 141 epochs, and whether the window, its sigma or the pool differs |
+| `ssReplay` with the pressure bias state as a fourth axis, on run 14 and on row 5 (section 11) | the vertical floor of an SS axis on that state: about 15 m expected from step B1, against 33 m today |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host, and whether a slower reference for level drags is wanted |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check |
@@ -188,10 +190,10 @@ After the table:
   of it is built.
 - Vertical monitor on the pressure-altitude bias state, a separate monitor
   inside the gate: article-style SS with a 30 s window; the clean maximum
-  of that state's increment is 2.08 m per 5 s and 4.52 m per 30 s, the
-  25 m D step gave 3.96 m and 16.39 m; measure the 60 s figures and the
-  whole-record clean maximum first. Expected vertical floor about 14 m.
-  Section 11 has the plan this became.
+  of that state's increment was 2.08 m per 5 s and 4.52 m per 30 s on a
+  part of the record, the 25 m D step gave 3.96 m and 16.39 m. The whole
+  record is measured since, step B1 of section 11: 6.5 m at 30, 60 and
+  120 s. Expected vertical floor about 15 m.
 - A drag test on the range-rate rows, if wanted: the measured need is
   run 7's onset; the Doppler screen already computes the rows' velocity
   against the coast's; the receiver's own Doppler behaviour sets the
@@ -289,6 +291,16 @@ Host-side, for the user:
   neither fault; a reviewer's Monte Carlo over thousands of flights did.
   A statistical function is tested at scale, and its test flight holds
   the long quiet stretch as well as the event.
+- Step 2 went to the user with "the host's constants on the path" as a
+  clause, and was run in the repository folder on the repository's
+  constants. A command that depends on the path names the file that must
+  come first and the line that checks it.
+- The first warning of `ssReplay` said only that the log and the replay
+  differ. A comparison that fails says which of the three it is, the
+  constants, the covariance or the epochs, from the log's own columns.
+- Section 8 named the host's value of B. A value of the host's
+  `CST_spfParam` stays out of the repository, the notes included; the
+  measurements made with it may be written.
 
 ## 7. The session's environment
 
@@ -316,7 +328,7 @@ stay shared.
 | step | what | state |
 |---|---|---|
 | 1 | the B the SS needs at today's length on clean run 14, from the log | done: N 5.06 m at 2992.3 s, E 2.44 m at 2262.8 s, D 2.63 m at 489.2 s, with sigma_SS 0.60, 0.49 and 0.11 m there; under the host's B on every axis |
-| 2 | `tools/ssReplay` on run 14 for the B per window length, then on rows 6, 7 and 10 with tWin [1300 1400] for when each length would have alarmed | the tool is built and reviewed; not run by the user yet |
+| 2 | `tools/ssReplay` on run 14 for the B per window length, then on rows 6, 7 and 10 with tWin [1300 1400] for when each length would have alarmed | done, twice: on the repository's constants by the fault of my instruction, then on the host's. Both below |
 | 3 | split the constants and the window pool with every value unchanged | suite and replays must come out identical |
 | 4 | the SS's own B and window length | one host run of row 7 |
 | 5 | the anchor rule per detector | one host run of row 10 |
@@ -329,7 +341,95 @@ P7  = [loggedDataInj7.propTel];
 r7  = ssReplay(recSPFmeasInj7, P7, runInj7.tKf, spfLogInj7, r14.windows, 1.5 * r14.needB, [1300 1400]);
 ```
 
-What to expect from step 2, an estimate only: with sigma_SS growing as
+Step 2 as the user first ran it had the repository's `CST_spfParam` on the
+path: B zero, the host's own Q, no sigma floors. The comparison with the
+log failed on every epoch, as it must, and the tables are not the host
+gate's. The log and the records are on the same epochs: the latches read
+1410.9 s and 1311.4 s. The printout is a measurement all the same, of the
+SS on the host's own P and Q:
+
+| reading | value |
+|---|---|
+| clean run 14, B needed at 10, 20, 40, 80, 120, 160 and 240 epochs | N 2.5, 5.2, 9.6, 20.8, 33.9, 51.8, 90.6 m; E 2.8, 4.7, 4.9, 6.0, 13.5, 23.4, 49.5 m; D 3.2 to 4.0 m at every length |
+| median sigma_SS at those lengths | N 0.46, 0.68, 1.05, 1.86, 3.0, 4.6, 9.6 m; E much the same; D 0.77 to 3.4 m |
+| slowest drag by the clean need, no margin and no lag | N 0.8 m/s at 40 to 80 epochs, E 0.4 m/s at 80, D 0.2 m/s at 240 |
+| row 7, 1 m/s east, B at 1.5 times the clean need | SS alarm on E at 40, 80, 120 and 160 epochs, first 17.4, 18.9, 30.4 and 48.9 s after the onset; none at 10, 20 and 240 |
+| row 10, 3 m/s east | no SS alarm at any length in the 11.4 s before the CPI latched: the nav had moved about 5 m, largest ratio 0.82 at 10 epochs |
+
+On that covariance the two tests cover each other: a slow drag the nav
+follows takes the nav away from a long window's coast, a fast one the nav
+does not follow shows in the innovations at once.
+
+The rerun, with the host's `CST_spfParam` first on the path. Rows 7 and
+10 give the log's ssRatio back on every armed epoch, 4621 of 4621 and
+4623 of 4623. Run 14 gives it back on 5744 of 5885, largest difference
+0.07, first at 97.9 s, and its worst epochs at 10 epochs are step 1's to
+the centimetre, so its tables stand. Rows 7 and 10 cover the same first
+1300 s and agree there: the cause lies in run 14's own files, not in the
+tool or the constants. The warning now lists the stretches that differ
+and says, on those readings, whether the gate's window is in the bank and
+with which sigma. Waiting on the user's rerun of the run 14 line.
+
+| window, epochs | 10 | 20 | 40 | 80 | 120 | 160 | 240 |
+|---|---|---|---|---|---|---|---|
+| B the clean run needs, N, m | 5.06 | 6.17 | 6.28 | 6.03 | 5.88 | 5.78 | 5.69 |
+| E | 2.44 | 2.93 | 2.84 | 2.75 | 2.69 | 2.66 | 2.61 |
+| D | 2.63 | 4.80 | 7.72 | 7.72 | 7.71 | 7.71 | 7.70 |
+| median sigma_SS at the full length, N, m | 1.55 | 3.28 | 6.75 | 13.9 | 21.7 | 30.3 | 50.9 |
+| E | 0.59 | 1.25 | 2.69 | 6.26 | 11.2 | 17.8 | 36.6 |
+| D | 0.28 | 0.26 | 0.86 | 1.79 | 2.33 | 2.68 | 3.18 |
+| slowest drag caught with the B the clean run needs, no margin, no lag, N, m/s | 2.93 | 2.50 | 2.22 | 2.13 | 2.15 | 2.17 | 2.19 |
+| E | 1.23 | 1.01 | 0.90 | 0.91 | 0.92 | 0.92 | 0.93 |
+| D | 0.91 | 0.65 | 0.64 | 0.45 | 0.35 | 0.29 | 0.22 |
+| row 7, largest E ratio while on, B at 1.5 times the need | 0.45 | 0.61 | 0.85 | 0.95 | 0.94 | 0.93 | 0.92 |
+| row 10, largest E ratio in the 11.4 s before the CPI | 0.68 | 0.63 | 0.63 | 0.63 | 0.64 | 0.64 | 0.64 |
+
+What it shows:
+
+- No SS alarm on row 7 or row 10 at any length. The expectation held, and
+  so does the finding of the long-coast telemetry that a long window is
+  no drag monitor: beyond 40 s nothing is gained on N and E, since
+  sigma_SS grows as fast as a drag separates. The best window age is 35 s
+  on E and 51 s on N.
+- With the host's own allowance the floors sit higher than in the table
+  and a window of 80 epochs takes them down by about half on N and E and
+  by more on D, where they keep falling to 240. Row 7 at 1.0 m/s stays
+  just under, at 0.95. The band an SS window of its own
+  would newly cover on E lies between about 1.2 m/s and wherever the CPI
+  starts, which is under 3 m/s and not measured. The matrix has no row
+  there.
+- The D need from 40 epochs on, 7.72 m, is set at 86.1 s, ten seconds
+  after arming, by a window opened in the warm-up; the pressure bias
+  state's largest 5 s move is at 87.1 s. A longer SS window needs its
+  arming to wait its own length, or that need with a margin on D.
+
+The two printouts side by side, on E at a window age of 40 s on row 7's
+clean stretch:
+
+| | the host's own P and Q, first printout | the host's constants, rerun |
+|---|---|---|
+| k_FA sigma_SS | 10 m | 31 m |
+| B at 1.5 times the clean need | 9 m | 4 m |
+| threshold | 19 m | 36 m |
+| largest clean separation of run 14 at that age | about 16 m | about 16 m |
+| threshold over that maximum | 1.2 | 2.3 |
+| row 7 | alarm after 19 s, ratio 2.05 | no alarm, ratio 0.95 |
+
+The first catches row 7 because its threshold sits a fifth above the
+largest clean value of one run: its sigma is 1.7 m where the clean flight
+reached 16 m, so B, that run's maximum, carries the test, which is a
+constant fitted to a trajectory. On the host's constants the clean flight
+reached 2.5 to 2.8 of its sigma_SS in 49 minutes, what an honest sigma
+gives, and the threshold is the article's 5.6 of them. The first
+threshold is about 3 of the honest sigma: by Gaussian arithmetic, not
+measured, a false SS latch every few hours. The clean flight itself
+separates the filter from its coast at about 0.4 m/s on E and 0.8 m/s on
+N over 40 s; no SS sees a drag slower than that. The CPI does not see
+row 7 at any B: its reading's sigma on E is 3.37 m and the nav trailed
+the drag by 8 m at most. What is left for 1 m/s and below is the
+velocity-domain test on the range-rate rows at the onset, section 5.
+
+What to expect from step 2, an estimate made before any run: with sigma_SS growing as
 the long-coast model does, 42.6 m at 100 s, the slowest drag the SS
 catches is near 1.2 to 1.4 m/s at a window of 12 to 17 s for an allowance
 of some metres, and a nav that trails the drag needs 1.3 to 1.4 times
@@ -498,11 +598,33 @@ drags under 0.3 m/s, which it learns whole today; the slope kept through
 a `reset`, since an event shifts the port and not the atmosphere; judging
 at once after a long gap instead of 10 s later.
 
+Step B1, run by the user: the summed increments of the pressure bias
+state over the whole of clean run 14.
+
+| window | largest move | at | 99.9 % of windows under |
+|---|---|---|---|
+| 5 s | 2.54 m | 87.1 s | 2.27 m |
+| 30 s | 6.49 m | 1844.2 s | 6.05 m |
+| 60 s | 6.40 m | 1874.2 s | 5.97 m |
+| 120 s | 6.47 m | 712.5 s | 6.15 m |
+
+The move does not grow from 30 s to 120 s: the state wanders inside
+about 6.5 m. At the largest moves the height changed by 3 to 6 m, so
+they are not the atmosphere's. Row 5's 25 m step moved the state 16.39 m
+in 30 s, 2.5 times the clean maximum: an SS axis on that state with an
+allowance of 1.5 times 6.5 m would see steps from about 15 m, against
+33 m today, before its own sigma is added. A long window costs nothing
+on the clean side, so a height drag the state follows would show from
+about 0.1 m/s at 120 s. Against the height change the 120 s move is
+-0.047 m per m, 4.7 m per 100 m, the day's atmosphere: a climb or a
+descent needs that term in the allowance, which is what the calibration
+of `SPF_altCheck` carries. Not built. First `ssReplay` with that state
+as a fourth axis, on run 14 for its sigma and its need and on row 5 for
+the step.
+
 Waiting on the user: a clean flight log through `altCheckReplay`, which
-gives the allowance and the reach on the real sensors, and the two
-scripts sent earlier, the change of the pressure bias state over 10, 60,
-120 and 240 epochs on run 14 and the characterisation of the altitude
-difference on the flight log.
+gives the allowance and the reach on the real sensors, and the
+characterisation of the altitude difference on the flight log.
 
 The injection matrix cannot test the cross-check as it stands: the
 receiver's own solution in the recordings is truthful. `spoofInjectSol`

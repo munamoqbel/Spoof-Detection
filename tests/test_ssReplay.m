@@ -21,6 +21,9 @@ function test_ssReplay()
 %    real hand-backs and a re-initialisation. The replay must give the log's ssRatio on the latch epoch and carry the
 %    first alarm there, be equal to the log on every epoch compared, and hold after the reset only the windows
 %    opened since.
+% 6. A log that is not this gate's on these records, three ways: written with another B, written with another coast
+%    covariance, and on other epochs. The warning must tell them apart: the B read back from the log's own columns,
+%    the windows the log names found in the bank with another sigma_SS, and those windows not found at all.
 % Run from the repo root: octave --no-gui --quiet --eval "addpath tools/octave_shim; octaveHeadless; test_ssReplay"
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));  addpath(fullfile(here, '..'));
@@ -38,7 +41,8 @@ r1 = ssReplay(rec, pt, t, L, [10 20 40]);
 arm = logical(L.armed(1:N)) & (L.mode(1:N) == 1);
 kBudget = sqrt(2) * erfcinv(prm.P_FA_minus / nAxes ./ [10 20 40]);          % norminv(1 - P_FA- / nAxes / N / 2)
 okMatch = r1.matchOf == sum(arm) && r1.matchCount == r1.matchOf && r1.matchOf > 400 && r1.matchMaxDiff < 1e-9 && r1.matchLeftOut == 0 ...
-    && isnan(r1.matchFirstDiff) && max(max(abs(squeeze(r1.ratio(arm, 1, :)) - L.ssRatio(arm, :)))) < 1e-9 && isequal(r1.armed, arm) && ~any(r1.latch);
+    && isnan(r1.matchFirstDiff) && max(max(abs(squeeze(r1.ratio(arm, 1, :)) - L.ssRatio(arm, :)))) < 1e-9 && isequal(r1.armed, arm) && ~any(r1.latch) ...
+    && abs(r1.logKfa - kCst) < 1e-6 && max(abs(r1.logBias)) < 1e-6 && r1.sepOf > 1000 && r1.sepCount == r1.sepOf && r1.sigCount == r1.sepOf;
 okK = abs(r1.kFa(1) - kCst) < 1e-9 && max(abs(r1.kFa - kBudget)) < 1e-12 && all(diff(r1.kFa) > 0) && isequal(r1.windows, [10 20 40]) ...
     && abs(r1.dt - 0.5) < 1e-12;
 okNeed = all(r1.needB(:) == 0) && all(isfinite(r1.needAt(:))) && ~any(r1.belowNeed(:));
@@ -134,7 +138,9 @@ r5 = ssReplay(rec, pt, t, L5, [10 40]);
 okEmpty = windowsAt(r5, 6) == 5 && windowsAt(r5, 7) == 0 && windowsAt(r5, 8) == 1 ...
     && windowsAt(r5, 99) == 39 && windowsAt(r5, 100) == 0 && windowsAt(r5, 101) == 1 ...
     && windowsAt(r5, 149) == 39 && windowsAt(r5, 150) == 0 && windowsAt(r5, 151) == 0 && windowsAt(r5, 152) == 1 ...
-    && r5.matchCount < r5.matchOf && isfinite(r5.matchFirstDiff);
+    && r5.matchCount < r5.matchOf && isfinite(r5.matchFirstDiff) && numel(r5.matchDiffT) == r5.matchOf - r5.matchCount ...
+    && sum(r5.diffLength) == numel(r5.matchDiffT) && r5.diffStart(1) == r5.matchFirstDiff && numel(r5.diffStart) >= 2 ...
+    && r5.diffLower == numel(r5.matchDiffT) && r5.diffHigher == 0 && r5.difNamed == r5.difOf && r5.difOf >= 14 && r5.difFound == 0;
 ok4 = okHold && okEmpty;
 fprintf('  the latch epoch is tested, the hold is not, the comparison leaves the epochs after it out %d | the bank empties where the log says so %d -> %s\n', ...
     okHold, okEmpty, pf(ok4));
@@ -155,8 +161,39 @@ ok5 = okLatch && okBack && okReset;
 fprintf('  the latch epoch reads the log''s ssRatio %d | equal to the log outside the epochs after a hand-back %d | only the windows opened since the reset %d -> %s\n', ...
     okLatch, okBack, okReset, pf(ok5));
 
-if ok1 && ok2 && ok3 && ok4 && ok5, fprintf('=== test_ssReplay PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d ok4 %d ok5 %d\n=== test_ssReplay FAIL ===\n', ok1, ok2, ok3, ok4, ok5); end
+%% 6. a log that is not this gate's: another B, another coast covariance, other epochs
+Bt = [3 2 1];  nRow = size(L.ssSig, 1);
+L6 = L;  L6.ssRatio = abs(L.ssSep) ./ (kCst * L.ssSig + repmat(Bt, nRow, 1));
+L7 = L;  L7.ssSig = 1.3 * L.ssSig;  L7.ssRatio = abs(L.ssSep) ./ (kCst * L7.ssSig);  L7.ssRatio(L.ssSig <= 0) = 0;
+L9 = L;  kPart = 200:215;                 % one stretch written with a coast sigma 1.1 times larger
+L9.ssSig(kPart, :) = 1.1 * L.ssSig(kPart, :);  L9.ssRatio(kPart, :) = abs(L.ssSep(kPart, :)) ./ (kCst * L9.ssSig(kPart, :));
+L9.ssRatio(L9.ssSig <= 0) = 0;
+L8 = L;
+shifted = {'mode', 'armed', 'ssRatio', 'ssSep', 'ssSig', 'cpiRatio', 'pl', 'inputFault'};
+for i = 1:numel(shifted)
+    x = L8.(shifted{i});  L8.(shifted{i}) = [x(61:N, :); x(1:60, :); x(N + 1:end, :)];
+end
+fprintf('--- the gate log as a gate with B = 3 2 1 m would have written it ---\n');
+r6 = ssReplay(rec, pt, t, L6, [10 40]);
+fprintf('--- the gate log as a gate with a coast sigma 1.3 times larger would have written it ---\n');
+r7 = ssReplay(rec, pt, t, L7, [10 40]);
+fprintf('--- the gate log 60 epochs early against the records ---\n');
+r8 = ssReplay(rec, pt, t, L8, [10 40]);
+okBias = r6.matchCount < r6.matchOf && abs(r6.logKfa - kCst) < 1e-6 && max(abs(r6.logBias - Bt)) < 1e-6 && r6.sepCount == r6.sepOf && r6.sigCount == r6.sepOf ...
+    && r6.diffHigher == numel(r6.matchDiffT) && r6.diffLower == 0;
+okCov = r7.matchCount < r7.matchOf && abs(r7.logKfa - kCst) < 1e-6 && max(abs(r7.logBias)) < 1e-6 && r7.sepCount == r7.sepOf && r7.sigCount == 0;
+okShift = r8.matchCount < r8.matchOf && r8.sepCount < 0.1 * r8.sepOf;
+fprintf('--- the gate log with epochs %d to %d written on a coast sigma 1.1 times larger ---\n', kPart(1), kPart(end));
+r9 = ssReplay(rec, pt, t, L9, [10 40]);
+okPart = r9.matchOf - r9.matchCount == numel(kPart) && numel(r9.diffStart) == 1 && r9.diffStart == t(kPart(1)) && r9.diffLength == numel(kPart) ...
+    && r9.diffHigher == numel(kPart) && r9.diffLower == 0 && r9.difOf >= numel(kPart) && r9.difNamed == r9.difOf && r9.difFound == r9.difNamed ...
+    && r9.difSig == 0 && abs(r9.logKfa - kCst) < 1e-6 && max(abs(r9.logBias)) < 1e-6;
+ok6 = okBias && okCov && okShift && okPart;
+fprintf('  the log''s own B is read back %d | a coast covariance that is not the gate''s is told from it %d | a log on other epochs is told from both %d | a stretch on another sigma is named %d -> %s\n', ...
+    okBias, okCov, okShift, okPart, pf(ok6));
+
+if ok1 && ok2 && ok3 && ok4 && ok5 && ok6, fprintf('=== test_ssReplay PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d ok4 %d ok5 %d ok6 %d\n=== test_ssReplay FAIL ===\n', ok1, ok2, ok3, ok4, ok5, ok6); end
 end
 
 function [rec, pt, L] = runHost(z_all, H_all, V, propTel, P0, n, m, N, gateUse, kReset)

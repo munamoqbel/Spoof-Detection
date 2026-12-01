@@ -30,7 +30,7 @@ What the next session starts from, in this order:
 | waiting on | then |
 |---|---|
 | the user's choice of the SS detector's threshold and one host run of a drag between rows 7 and 10, 1.5 m/s east, replayed with the step 2 lines (section 8) | that run is the measured need the SS half of the split does not have yet: no row of today's matrix is newly caught by an SS window of its own. Then steps 3 to 5, one change per run |
-| the run 14 line of step 2 once more, on the tool as it is now (section 8) | its warning names where the log and the replay part on 141 epochs, and whether the window, its sigma or the pool differs |
+| the share of armed epochs on which the SS test on D is defined, per window length, one line on `r14.sigAge` (section 8) | at today's length it is about 2 %: whether a longer SS window is what gives the gate a vertical SS at all |
 | `ssReplay` with the pressure bias state as a fourth axis, on run 14 and on row 5 (section 11) | the vertical floor of an SS axis on that state: about 15 m expected from step B1, against 33 m today |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host, and whether a slower reference for level drags is wanted |
@@ -301,6 +301,10 @@ Host-side, for the user:
 - Section 8 named the host's value of B. A value of the host's
   `CST_spfParam` stays out of the repository, the notes included; the
   measurements made with it may be written.
+- The reading of step 2 went to the user as four dense tables and was
+  not understood. A result is first said in two or three plain
+  sentences, each term given its meaning once, and the user is asked
+  for one thing at a time.
 
 ## 7. The session's environment
 
@@ -363,12 +367,29 @@ does not follow shows in the innovations at once.
 The rerun, with the host's `CST_spfParam` first on the path. Rows 7 and
 10 give the log's ssRatio back on every armed epoch, 4621 of 4621 and
 4623 of 4623. Run 14 gives it back on 5744 of 5885, largest difference
-0.07, first at 97.9 s, and its worst epochs at 10 epochs are step 1's to
-the centimetre, so its tables stand. Rows 7 and 10 cover the same first
-1300 s and agree there: the cause lies in run 14's own files, not in the
-tool or the constants. The warning now lists the stretches that differ
-and says, on those readings, whether the gate's window is in the bank and
-with which sigma. Waiting on the user's rerun of the run 14 line.
+0.07, and its worst epochs at 10 epochs are step 1's to the centimetre.
+The cause is found, by the warning as it reads now: run 14 was logged
+with another allowance on D than the one on the path today, which the
+log's own columns give back, and rows 7 and 10 were logged after the
+change. Only the D ratio differs, the replay higher on all 141 epochs,
+in 62 stretches most of one epoch, and the largest difference is what
+that change gives at the worst D epoch. The tables are the reading of
+the constants on the path and stand; nothing is to be rerun.
+
+The same count says what the tables do not: at today's length the SS
+test on D was defined on about 141 of 5885 armed epochs. On the others
+the coast's variance on D over 4.5 s does not exceed the filter's,
+sigma_SS is zero and the gate reports no alarm on that axis. Rows 7 and
+10 agree: no D reading at 10 and 20 epochs in their blocks, readings
+from 40 on. So the D columns below hold where the test is defined. How
+often that is at each length is asked of the user, one line on
+`r14.sigAge`:
+
+```matlab
+for a = [9 19 39 79 119 239]
+    fprintf('%4d epochs: D tested on %5.1f %% of the armed epochs\n', a + 1, 100 * mean(any(isfinite(r14.sigAge(r14.armed, 1:a, 3)), 2)));
+end
+```
 
 | window, epochs | 10 | 20 | 40 | 80 | 120 | 160 | 240 |
 |---|---|---|---|---|---|---|---|

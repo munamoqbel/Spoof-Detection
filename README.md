@@ -661,7 +661,10 @@ long and the solution separation's `SS_WINDOW_LENGTH` long, tested with
 repository keeps both lengths at 10 and both allowances at zero, where
 the pool is the single bank of the published design, byte for byte;
 `docs/HOST_DECISIONS.md` section 19 has the measurement behind a longer
-separation window and what it does not change.
+separation window and what it does not change. `tests/test_ssOwnWindow.m`
+runs the gate with a separation window of 40 and of 3 epochs beside a
+CPI window of 10, on a copy of the constants written to a temporary
+folder, and sets its log against `ssReplay`.
 
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the

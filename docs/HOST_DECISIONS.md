@@ -994,3 +994,10 @@ What a longer separation window brings with it, none of it changed here:
   10 s after the arming from such a window.
 - From a hand-back the separation still tests the probation's windows
   for its own length.
+
+`tests/test_ssOwnWindow.m` runs the gate itself on constants other than
+the repository's, a copy of `CST_spfParam.m` written to a temporary
+folder and put first on the path: a drag between the floors of 10 and
+40 epochs is not latched at equal lengths and is latched by the
+separation on 40, at the epoch `ssReplay` names from the records without
+a gate, and the replay gives the gate's log back at 3, 10 and 40 epochs.

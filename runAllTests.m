@@ -25,6 +25,8 @@ function runAllTests()
 %  21. tests/test_altCheck      the host-side altitude cross-check on a synthetic flight with a dive: clean flights, jumps, drags, gaps (SPF_altCheck)
 %  22. tests/test_altCheckReplay  the cross-check replayed over a logged flight: the allowance it needs and what it would catch (tools/altCheckReplay)
 %  23. tests/test_spoofInjectSol  the scenario's offsets in the receiver's own solution, against the ranges of spoofInject (tools/spoofInjectSol)
+%  24. tests/test_ssOwnWindow    the gate with a separation window of its own, 40 and 3 epochs beside a CPI window of 10, on a copy of the
+%                                constants in a temporary folder: a drag latched by the longer window, the log against tools/ssReplay
 %
 % Each test is run in its own workspace (they may 'clear'); its console
 % output is captured and searched for its own PASS marker.
@@ -69,7 +71,8 @@ tests = { ...
     'test_ssReplay',         '=== test_ssReplay PASS ===';
     'test_altCheck',         '=== test_altCheck PASS ===';
     'test_altCheckReplay',   '=== test_altCheckReplay PASS ===';
-    'test_spoofInjectSol',   '=== test_spoofInjectSol PASS ==='};
+    'test_spoofInjectSol',   '=== test_spoofInjectSol PASS ===';
+    'test_ssOwnWindow',      '=== test_ssOwnWindow PASS ==='};
 
 fprintf('==============================================\n');
 fprintf('  Spoof-detection pre-integration tests\n');

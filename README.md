@@ -638,7 +638,11 @@ the first epoch the test would have alarmed and the largest ratio while
 the spoof is on, and apart the same two from tOff on, where a spoof the
 nav followed steps back, all up to the logged run's first latch, that
 epoch included: the span over which the records are the host's own
-updates. With a log it also says whether the replay at the gate's own
+updates. At that first alarm it reads the anchor a latch would fall back
+on: the separation the window that alarms holds, position and velocity,
+its age and its coast sigma, against the separation of the coast
+`WINDOW_LENGTH` increments back, the one the gate falls back on today,
+and the difference, which stays in the hold. With a log it also says whether the replay at the gate's own
 length gives the log's ssRatio back, the epochs after each hand-back left
 out, where the gate still tests the windows of its probation; a
 difference is printed as a warning that says what differs, from the log's

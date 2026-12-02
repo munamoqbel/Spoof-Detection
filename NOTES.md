@@ -29,8 +29,9 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| row 11, the user's run of row 7's drag at 1.5 m/s east on today's gate, replayed with the step 2 lines (section 8) | when the separation on 80 epochs would alarm and whether the CPI latches first: the prediction for the host run that follows |
-| the host with the split pool, the three runs of section 8 | the separation's latch at the epoch the replay named. The hold after it is not good yet: the anchor is still the CPI's clean close 5 s back. Step 5, the anchor from the alarming window, is the next change |
+| the row 11 line of `ssReplay` once more, on the tool with the anchor readout (section 8) | what the window that alarms holds and what the coast 5 s back holds, position and velocity: the measured need of step 5 on the host's records |
+| the user's answer: step 5 before run c, one run with both, or run c first | run c alone is expected to latch at 1320.9 s and hand back into the spoof some 15 s later. Step 5 is the fall-back on the alarming window's own coast, which its bank holds |
+| run b on the host, the split pool at today's values | the same log as before on any row already logged |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check |
@@ -61,6 +62,7 @@ table with `matrixTable(rows)`.
 | 8 | clock step 60 m | no latch by design; the host's own clock states let the step leak into position, a host matter |
 | 9 | step 20 m N on the busy stretch 450 to 550 s | hold broke at 55 s when the coast had drifted 15 m, hand-back into the spoof at 516.8 s, re-latch at the step back, recovery at 577.7 s |
 | 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m |
+| 11 | ramp 1.5 m/s E | on the gate at 10 epochs: followed for its 100 s, E +146.9 m at tOff, no alarm, largest SS ratio 0.42; latch at the step back, 10.9 s after tOff, CPI on E; the clean GNSS refused to the hold limit, hand-back flagged at 2026.7 s, N +489 E +1149 m, 1250 m. Replayed with `ssReplay`: the separation alarms 19.8 s into the drag at 40 epochs and 20.9 s at 80, never at 10 and 20. The row an SS window of its own latches and the gate of today does not |
 | optional | step 40 m D | the vertical floor from above |
 
 Run 10 against what was expected. The latch came 11.4 s after the onset
@@ -103,7 +105,9 @@ the monitors' on windows opened on the coast's own covariance.
 Long-coast statistics from run 4's clean stretch, 100 s INS-only coasts:
 wander median 19 m, 95th percentile 66 m, maximum 111 m, decreasing along
 the run; model sigma median 42.6 m; wander over sigma median 0.45. They
-closed two ideas: a long-window drag monitor and a learned drift.
+closed two ideas: a long-window drag monitor and a learned drift. Step 2
+of section 8 put a number on the first: beyond 40 s nothing is gained,
+and up to there a window of its own is worth a factor of two.
 
 ## 3. What the run 7 analysis settled
 
@@ -321,6 +325,15 @@ about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
 OpenBLAS, on which the suite reads 37 of 37 in about 25 minutes, up to
 45 when other jobs share the four cores.
 
+A rewrite of pushed commits, done once on the user's word to take lines
+out of the history: each commit rebuilt from its own snapshot,
+`git read-tree -u --reset <old>`, the lines changed, `git commit` with
+the old author, dates and message, so that the commits stay signed as
+the session signs them; `filter-branch` would drop the signatures. Then
+the final tree set against the old tip, every rebuilt commit searched
+for the lines, and `git push --force-with-lease=<branch>:<old tip>`. The
+user's clone then needs `git fetch` and `git reset --hard origin/<branch>`.
+
 Studies with several agents: this machine runs two agents of a workflow at
 a time and each takes half an hour or more when it runs Octave, so a
 study of several designs goes as one small workflow per design, not as
@@ -474,7 +487,7 @@ Step 4 on the host, in this order, each a run:
 
 | # | the host's `CST_spfParam.m` | run | expect |
 |---|---|---|---|
-| a | as it is, today's gate | row 11, then the step 2 lines on its records | the replay names the epoch the separation on 80 would alarm; the log shows whether the CPI latched first |
+| a | as it is, today's gate | row 11, then the step 2 lines on its records | done, row 11 of section 2: followed by today's gate, 20.9 s for the separation on 80 epochs, and the CPI does not see 1.5 m/s |
 | b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | the same log, ssRatio and mode on every epoch: the split changed nothing |
 | c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | an SS latch at the epoch of a; then a hold on an anchor 5 s back, which carries the drag's velocity: a hand-back into the spoof or a hold that drifts with it, the measured need of step 5 |
 
@@ -484,6 +497,29 @@ times the need at 10 epochs. Lowering E towards its own need is a change
 of its own, after c. `K_FALSE_ALERT` at 80 is
 `norminv(1 - (P_FA_minus / 3 / 80) / 2)` with the budget of
 `kujur_params`, 5.60493483.
+
+Run a says where the two detectors meet on an east drag: the CPI's floor
+lies between 1.5 and 3 m/s, the separation's on 80 epochs between 1.0
+and 1.5 m/s, and below that nothing sees a drag. Rows 6, 7 and 11 ended
+818, 918 and 1250 m off after the same hold to the limit.
+
+What the anchor does at that alarm is read by `ssReplay` since: per
+length, at the first alarm while the spoof is on, the separation of the
+window that alarms and that of the coast `WINDOW_LENGTH` increments
+back, on the axis and on its velocity state, with the difference, which
+is what stays in the hold. On the harness ramp of `test_ssReplay` the
+window that alarms is 7.5 s old and holds the drag, +0.75 m and
++0.10 m/s; the coast 5 s back holds -0.02 m and -0.002 m/s. That coast
+opened inside the drag, inherited the drag's velocity and separates from
+nothing. So a followed drag is seen only by a window that opened before
+the nav took the drag's velocity, which is what a longer window buys,
+and a fall-back on a coast opened after that leaves position and
+velocity in the hold. The host's figures wait on the user's rerun of the
+row 11 line.
+
+Proposed to the user, not answered: step 5 before run c, and run c once
+with both, since run c alone is expected to latch at 1320.9 s and hand
+back into the spoof some 15 s later.
 
 `tools/ssReplay.m` keeps one bank of windows and reads every length from
 it. `README.md` says what it prints. Its first version dropped the latch

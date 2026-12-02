@@ -288,7 +288,7 @@ needed.
 Run 5 of the vehicle matrix, a 0.3 m/s east ramp for 100 s: followed, as
 every ramp below about 3.6 m/s is on this host (1.5 m per 5 s window
 against a gate near 18 m, an innovation offset of the rate times the 3 s
-filter lag under the 5 m deadband), 30 m by the end. At the step back the
+filter lag under the deadband), 30 m by the end. At the step back the
 gate latched, 2 s later on the rows the spike filter had left, and the
 bound refused the clean GNSS for the rest of the run: the coast, which
 had inherited the ramp's velocity, moved away at 0.3 m/s, 57 m by the end.
@@ -941,6 +941,13 @@ at longer windows before the gate was touched:
 | D | 0.91 | 0.65 | 0.64 | 0.45 | 0.35 | 0.22 |
 | D tested on, share of the armed epochs | 2.4 % | 3.2 % | 97.6 % | 100 % | 100 % | 100 % |
 
+A row of the matrix between the two detectors, 1.5 m/s east for 100 s,
+run on the gate at 10 epochs: followed to 147 m, no alarm, a latch only
+at the step back and the clean GNSS then refused to the hold limit,
+1.25 km off. Replayed on its records the separation alarms 19.8 s into
+it at 40 epochs and 20.9 s at 80, never at 10 and 20. The CPI's floor on
+that axis lies between 1.5 and 3 m/s.
+
 The speeds are lower bounds, for a drag along one axis that the filter
 follows without lag and an allowance without margin; with the host's
 margin they sit higher and fall by about half from 10 to 80 epochs on N
@@ -985,8 +992,12 @@ What a longer separation window brings with it, none of it changed here:
 - The anchor at a separation latch is still the CPI bank's last clean
   close, 5 s back. A drag latched after 20 s has moved that anchor and
   left it the drag's velocity, and the hold then drifts with the spoof.
-  The anchor from before the alarming window is the next change, one
-  run.
+  `ssReplay` reads it at the first alarm: the separation of the window
+  that alarms against that of the coast 5 s back, position and
+  velocity. On the harness ramp the first holds the drag and the second
+  nearly nothing of it: a coast opened inside a drag has inherited the
+  drag's velocity. The anchor from the alarming window is the next
+  change, one run.
 - `info.maxProtectionLevel` is the largest over the separation's windows
   and reads the oldest one's.
 - The windows held at the arming were opened in the warm-up. On the

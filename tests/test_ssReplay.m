@@ -10,7 +10,12 @@ function test_ssReplay()
 %    as the ramp of the generator: while the ramp is on the 40-epoch test must alarm and the 10-epoch test must not,
 %    the step back at its end must show apart, from tOff on, and the floors must bracket the drag and sit at the ages
 %    their definition gives. The same records read as one clean stretch must need a positive allowance, the one
-%    SPF_ssMonitor gives at its worst epoch, and with that allowance given back the largest ratio must be 1.
+%    SPF_ssMonitor gives at its worst epoch, and with that allowance given back the largest ratio must be 1. At the
+%    first alarm of the long window the anchor of each rule is read: the separation and the coast sigma of the window
+%    that alarms and the separation of the coast WINDOW_LENGTH increments back must be SPF_ssMonitor's, on the axis
+%    and on its velocity state. The window that alarms opened before the nav had taken the drag's velocity and holds
+%    the drag, position and velocity; the coast WINDOW_LENGTH increments back opened inside the drag, inherited its
+%    velocity and holds less than a fifth of either: a fall-back on it leaves the drag in the hold.
 % 3. One 100 m increment in the records: every length must carry it for exactly its N - 1 tests, need it as allowance
 %    at that epoch and be marked as below the need; an allowance row per length, the lengths given out of order, must
 %    reach the ratio of its own length; a record that is not finite and an empty one must empty the bank.
@@ -93,9 +98,20 @@ okPositive = all(rP.needB(:, 1) > 1) && all(rP.belowNeed(:, 1)) && okWorst ...
     && abs(needWorst(1, 1, 1) - rP.needB(1, 1)) < 1e-9 && abs(needWorst(2, 2, 1) - rP.needB(2, 1)) < 1e-9 ...
     && abs(max(rQ.ratio(:)) - 1) < 1e-12 && ~any(rQ.belowNeed(:)) && max(max(abs(rQ.needB - rP.needB))) < 1e-12 ...
     && all(rQ.vFloorGiven(:) > 0) && max(abs(rQ.vFloorGiven(:) - rQ.vFloorNeed(:))) < 1e-12;
-ok2 = okFloors && okDrag && okPositive;
-fprintf('  floors from sigma by age %d | the long window alarms in the ramp, the short one at the step back %d | a positive allowance, silent with it %d -> %s\n', ...
-    okFloors, okDrag, okPositive, pf(ok2));
+% the anchor at the first alarm of the long window: the window that alarms and the coast WINDOW_LENGTH increments back,
+% each against SPF_ssMonitor from its own open, on the axis and on the axis' velocity state
+kA = find(t == r2.firstAlarm(2, 1));  aOwn = round(r2.alarmAge(2, 1) / 0.5);  velN = CST_spfParam.COAST_VEL_STATES(1);
+[sepOwn, covOwn] = coastOf(rec2, pt2, kA - aOwn, kA, n);
+[sepCpi, ~] = coastOf(rec2, pt2, kA - nCst, kA, n);
+okAnchor = aOwn >= 1 && aOwn <= 39 && r2.alarmCount(2, 1) >= 1 && all(isnan(r2.alarmAge([1 3 4 5 6]))) && all(isnan(r2.ownTakes(1, 1, :))) ...
+    && abs(r2.ownTakes(2, 1, 1) - sepOwn(1)) < 1e-9 && abs(r2.ownTakes(2, 1, 2) - sepOwn(velN)) < 1e-9 ...
+    && abs(r2.ownSigma(2, 1) - sqrt(covOwn(1, 1))) < 1e-9 ...
+    && abs(r2.cpiTakes(2, 1, 1) - sepCpi(1)) < 1e-9 && abs(r2.cpiTakes(2, 1, 2) - sepCpi(velN)) < 1e-9 ...
+    && aOwn > nCst && abs(r2.cpiTakes(2, 1, 1)) < 0.2 * abs(r2.ownTakes(2, 1, 1)) && abs(r2.cpiTakes(2, 1, 2)) < 0.2 * abs(r2.ownTakes(2, 1, 2)) ...
+    && r2.ownTakes(2, 1, 1) > 0 && r2.ownTakes(2, 1, 2) > 0.5 * v;
+ok2 = okFloors && okDrag && okPositive && okAnchor;
+fprintf('  floors from sigma by age %d | the long window alarms in the ramp, the short one at the step back %d | a positive allowance, silent with it %d | the anchor of each rule at the alarm %d -> %s\n', ...
+    okFloors, okDrag, okPositive, okAnchor, pf(ok2));
 
 %% 3. the windows a length holds, the allowance row of a length, records that cannot be read
 recT = rec;  recT{300}.postState(1) = recT{300}.postState(1) + 100;
@@ -259,6 +275,15 @@ for iw = 1:numel(lengths)
             ok = ok && e < 1e-6;  difMax = max(difMax, e);
         end
     end
+end
+end
+
+function [sepJ, covJ] = coastOf(rec, pt, kOpen, kNow, n)
+% the separation and the coast covariance at epoch kNow of the window opened on epoch kOpen, by SPF_ssMonitor
+sepJ = zeros(n, 1);  covJ = SPF_coastStartCov(rec{kOpen}.postCov);
+for i = (kOpen + 1):kNow
+    [sepJ, covJ] = SPF_ssMonitor(sepJ, covJ, rec{i}.postState - rec{i}.priorState, SPF_coastStartCov(rec{i}.postCov), ...
+        SPF_coastPropTel(pt{i}), [0 0 0]);
 end
 end
 

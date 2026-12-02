@@ -56,6 +56,12 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   alarmed with the B given and the largest ratio |d| / (k_FA sigma_SS + B); and apart, from tOff on, the same two.
 %   A run that followed the spoof meets its step back there: an alarm from tOff on is the return of the true ranges,
 %   not the spoof caught.
+%   The anchor at the first alarm while on. A latch falls back on a coast and so takes that coast's separation out of
+%   the nav, on every state. Printed per length and alarming axis: of the window with the largest ratio, its age, its
+%   separation on the axis and on the axis' velocity state (CST_spfParam.COAST_VEL_STATES), its coast sigma on the
+%   axis, which is the sigma at the latch a fall-back on it would carry, and how many windows are over their
+%   threshold; of the coast WINDOW_LENGTH increments back, the one the CPI's clean close hands to the anchor and the
+%   gate falls back on, the same two; and the difference, what stays in the hold when the gate falls back on the second.
 %   With a log, the replay at the gate's own SS_WINDOW_LENGTH with the K_FALSE_ALERT and SS_NOMINAL_BIAS on the path
 %   is set against the log's ssRatio on the armed epochs, the SS_WINDOW_LENGTH - 1 epochs from each hand-back left out and
 %   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
@@ -81,7 +87,11 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   bank, and those whose sigma_SS agrees too), difOf, difNamed, difFound and difSig (the axis readings that differ,
 %   those on which the log names a window, those found in the bank, and those whose sigma_SS agrees too), and with
 %   tWin: window, exactUntil (s), firstAlarm and maxRatio [nW x nAxes] while the spoof is on (s, NaN for none),
-%   firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on.
+%   firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on; and the anchor at that first alarm, NaN without one:
+%   alarmAge [nW x nAxes] (s, the age of the window with the largest ratio), alarmCount (the windows over their
+%   threshold), ownTakes [nW x nAxes x 2] (that window's separation on the axis, m, and on the axis' velocity state,
+%   m/s: what a fall-back on its coast takes out of the nav), ownSigma (its coast sigma on the axis, m), cpiTakes
+%   [nW x nAxes x 2] (the same two of the coast WINDOW_LENGTH increments back, the one the gate falls back on).
 
 REC_FIELDS = {'priorState', 'postState', 'postCov'};
 TEL_FIELDS = {'accumPhi', 'accumQ'};
@@ -175,6 +185,22 @@ haveSepLog = canCompare && isfield(spfLog, 'ssSep') && isfield(spfLog, 'ssSig') 
 nLs = 0;
 if haveSepLog, nLs = min([K, double(spfLog.count), size(spfLog.ssSep, 1), size(spfLog.ssSig, 1), size(spfLog.ssRatio, 1)]); end
 sepAsked = false(K, nAx);  sepFound = false(K, nAx);  sigSame = false(K, nAx);
+% the anchor a latch would fall back on, kept per epoch when a spoof window is given: of the window with the largest
+% ratio, its age, how many windows are over their threshold, its separation on the axis and on the axis' velocity
+% state, and its coast sigma; and the separation of the coast the CPI's clean close hands to the anchor, WINDOW_LENGTH
+% increments back at a latch epoch
+haveWin = ~isempty(tWin);
+nCpi = double(CST_spfParam.WINDOW_LENGTH);
+velOf = zeros(1, nAx);                                      % the velocity state of each monitored axis, 0 when not known
+posStates = double(CST_spfParam.COAST_POS_STATES(:))';  velStates = double(CST_spfParam.COAST_VEL_STATES(:))';
+for ia = 1:nAx
+    iv = find(posStates == axes(ia), 1);
+    if ~isempty(iv) && (iv <= numel(velStates)) && (velStates(iv) <= n), velOf(ia) = velStates(iv); end
+end
+if haveWin
+    alAge = NaN(K, nW, nAx);  alCount = zeros(K, nW, nAx);  alPos = NaN(K, nW, nAx);  alVel = NaN(K, nW, nAx);
+    alSig = NaN(K, nW, nAx);  cpPos = NaN(K, nAx);  cpVel = NaN(K, nAx);
+end
 for k = 1:K
     [s, okS] = epochOf(spfMeasLog, k, REC_FIELDS);
     [p, okP] = epochOf(propTelLog, k, TEL_FIELDS);
@@ -229,8 +255,18 @@ for k = 1:K
             j = 1:(windows(w) - 1);  j = j(ok(j));
             if ~isempty(j)
                 need(k, w, ia)  = max(dAbs(j) - kFa(w) * sg(j));
-                ratio(k, w, ia) = max(dAbs(j) ./ (kFa(w) * sg(j) + biasW(w, ax)));
+                [ratio(k, w, ia), ib] = max(dAbs(j) ./ (kFa(w) * sg(j) + biasW(w, ax)));
+                if haveWin
+                    jb = j(ib);
+                    alAge(k, w, ia) = jb;  alCount(k, w, ia) = sum(dAbs(j) > kFa(w) * sg(j) + biasW(w, ax));
+                    alPos(k, w, ia) = sep(ax, jb);  alSig(k, w, ia) = sqrt(max(cov(ax, ax, jb), 0));
+                    if velOf(ia) > 0, alVel(k, w, ia) = sep(velOf(ia), jb); end
+                end
             end
+        end
+        if haveWin && (nCpi <= A) && valid(nCpi)
+            cpPos(k, ia) = sep(ax, nCpi);
+            if velOf(ia) > 0, cpVel(k, ia) = sep(velOf(ia), nCpi); end
         end
         if canCompare
             j = 1:(nCst - 1);  j = j(ok(j));
@@ -358,6 +394,7 @@ end
 
 %% the spoofed run: from tOn to the first latch epoch, that epoch included; the epochs the spoof is on, and those after
 firstAlarm = NaN(nW, nAx);  maxRatio = NaN(nW, nAx);  firstAlarmAfter = NaN(nW, nAx);  maxRatioAfter = NaN(nW, nAx);
+alarmAge = NaN(nW, nAx);  alarmCount = NaN(nW, nAx);  ownTakes = NaN(nW, nAx, 2);  ownSigma = NaN(nW, nAx);  cpiTakes = NaN(nW, nAx, 2);
 exactUntil = NaN;  endsOnLatch = false;  nOn = 0;  nAfter = 0;  tOn = NaN;  tOff = Inf;
 if ~isempty(tWin)
     tOn = tWin(1);
@@ -379,7 +416,13 @@ if ~isempty(tWin)
                 for ia = 1:nAx
                     x = ratio(:, w, ia);  x(~spanOn) = NaN;
                     kA = find(x > 1, 1);
-                    if ~isempty(kA), firstAlarm(w, ia) = t(kA); end
+                    if ~isempty(kA)
+                        firstAlarm(w, ia) = t(kA);
+                        % the anchor at that epoch: the window that alarms, and the CPI's clean close
+                        alarmAge(w, ia) = alAge(kA, w, ia) * dt;  alarmCount(w, ia) = alCount(kA, w, ia);
+                        ownTakes(w, ia, :) = [alPos(kA, w, ia), alVel(kA, w, ia)];  ownSigma(w, ia) = alSig(kA, w, ia);
+                        cpiTakes(w, ia, :) = [cpPos(kA, ia), cpVel(kA, ia)];
+                    end
                     if any(isfinite(x)), maxRatio(w, ia) = max(x); end
                     x = ratio(:, w, ia);  x(~spanAfter) = NaN;
                     kA = find(x > 1, 1);
@@ -515,6 +558,22 @@ if ~isempty(tWin)
         end
         fprintf('   an alarm from tOff on is the return of the true ranges after a spoof the nav followed, not the spoof caught\n');
     end
+    if any(isfinite(firstAlarm(:)))
+        fprintf('--- the anchor at the first alarm while on: what a fall-back takes out of the nav on the alarming axis, position and velocity ---\n');
+        fprintf('  window         |  alarm            |  on the window that alarms: its age, its separation, its coast sigma, windows over  |  on the CPI''s clean close, %.1f s back  |  left in the hold by the second\n', nCpi * dt);
+        for w = 1:nW
+            for ia = 1:nAx
+                if isfinite(firstAlarm(w, ia))
+                    fprintf('  %4d  %5.1f   |  %s at %8.1f s  |  %5.1f s   %+8.2f m  %+7.3f m/s   sigma %6.2f m   %3d                          |  %+8.2f m  %+7.3f m/s          |  %+8.2f m  %+7.3f m/s\n', ...
+                        windows(w), (windows(w) - 1) * dt, axName(axes(ia)), firstAlarm(w, ia), alarmAge(w, ia), ownTakes(w, ia, 1), ownTakes(w, ia, 2), ...
+                        ownSigma(w, ia), alarmCount(w, ia), cpiTakes(w, ia, 1), cpiTakes(w, ia, 2), ...
+                        ownTakes(w, ia, 1) - cpiTakes(w, ia, 1), ownTakes(w, ia, 2) - cpiTakes(w, ia, 2));
+                end
+            end
+        end
+        fprintf('   the separation is the nav minus the INS-only coast from the window''s open: a fall-back on that coast takes it out of the nav, on every\n');
+        fprintf('   state. The gate falls back on the CPI''s clean close; what the older window holds beyond it stays in the hold, the velocity for its length\n');
+    end
 end
 
 res = struct('t', t, 'windows', windows, 'kFa', kFa, 'dt', dt, 'axes', axes, 'tested', tested, 'armed', armed, 'clean', clean, ...
@@ -525,7 +584,8 @@ res = struct('t', t, 'windows', windows, 'kFa', kFa, 'dt', dt, 'axes', axes, 'te
     'diffLength', diffLength, 'diffLower', diffLower, 'diffHigher', diffHigher, 'logKfa', logKfa, 'logBias', logBias, 'sepCount', sepCount, ...
     'sepOf', sepOf, 'sigCount', sigCount, 'difOf', difOf, 'difNamed', difNamed, 'difFound', difFound, 'difSig', difSig, ...
     'window', tWin, 'exactUntil', exactUntil, ...
-    'firstAlarm', firstAlarm, 'maxRatio', maxRatio, 'firstAlarmAfter', firstAlarmAfter, 'maxRatioAfter', maxRatioAfter);
+    'firstAlarm', firstAlarm, 'maxRatio', maxRatio, 'firstAlarmAfter', firstAlarmAfter, 'maxRatioAfter', maxRatioAfter, ...
+    'alarmAge', alarmAge, 'alarmCount', alarmCount, 'ownTakes', ownTakes, 'ownSigma', ownSigma, 'cpiTakes', cpiTakes);
 end
 
 function [s, ok] = epochOf(log, k, names)

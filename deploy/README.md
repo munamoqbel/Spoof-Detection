@@ -18,7 +18,7 @@ set on the path. The root copies keep the long design notes.
 | `SPF_revalidation.m` | chi-square re-validation in COAST / PROBATION |
 | `SPF_insCoast.m` | INS-only propagation helper |
 | `STRUCT_SPF.m` | struct constructors, window open / close |
-| `CST_spfParam.m` | constants (`ARM_EPOCHS` is the repository value 10; the host runs 120. `NOMINAL_BIAS` is 0 here; the host sets the nominal GNSS excursion it tolerates per axis, in metres. `SS_WINDOW_LENGTH` and `SS_NOMINAL_BIAS` are the solution separation's own window and allowance, equal to `WINDOW_LENGTH` and `NOMINAL_BIAS` here; a host file from before them needs both added, and `K_FALSE_ALERT` set for the length chosen) |
+| `CST_spfParam.m` | constants (`ARM_EPOCHS` is the repository value 10; the host runs 120. `NOMINAL_BIAS` is 0 here; the host sets the nominal GNSS excursion it tolerates per axis, in metres. `SS_WINDOW_LENGTH` and `SS_NOMINAL_BIAS` are the solution separation's own window and allowance, equal to `WINDOW_LENGTH` and `NOMINAL_BIAS` here, and `SS_ANCHOR_OWN` is false). The copy here holds the published values: a host keeps its own file with its own values and does not replace it with this one. It adds to it the constants that are new, these three since the two detectors were given their own, `SS_NOMINAL_BIAS` at its own `NOMINAL_BIAS` to start with, and sets `K_FALSE_ALERT` for the separation's length once that is longer |
 | `CST_spfMode.m` | mode enumeration |
 
 Not included, the simulation provides its own: `CST_gnssHybrid`

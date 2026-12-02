@@ -299,6 +299,13 @@ Host-side, for the user:
   clause, and was run in the repository folder on the repository's
   constants. A command that depends on the path names the file that must
   come first and the line that checks it.
+- The new files went to the user with a list of files to take and three
+  lines to add, and the user, seeing the repository's `CST_spfParam.m`
+  full of zeros and empty lists, asked whether to keep the host's own
+  values. A hand-over says which file the host keeps: its own constants
+  file, with the new lines added to it, never the repository's copy. The
+  user also read "the CPI is silent" as the CPI switched off: say "did
+  not alarm on that epoch".
 - A runtime change goes to an independent reader before its first
   commit, with the diff and what is already proven, and not after: the
   anchor of step 5 passed its own tests and the suite, and the reader

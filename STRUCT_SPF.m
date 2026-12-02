@@ -486,9 +486,9 @@ classdef STRUCT_SPF
                 'armCount',       armCount, ...       % consecutive qualifying epochs so far
                 'longCoast',      longCoast, ...      % the long coasts of the return path (setLongCoast)
                 'sigmaLatch',     sigmaLatch, ...     % [n x 1] the coast's sigma at the latch: the floor of the
-                                                      % bound the re-admission tests use (boundCoastCov)
+                                                  ... % bound the re-admission tests use (boundCoastCov)
                 'probationPastLimit', logical(probationPastLimit), ...  % the open probation's dwell counted passes on the
-                                                      % coast's own covariance, the hold limit passed: its hand-back is not certified
+                                                  ... % coast's own covariance, the hold limit passed: its hand-back is not certified
                 'nominalRun',     nominalRun);        % armed NOMINAL epochs in a row since the arming or the hand-back: the
                                                       % separation windows opened within it may serve as the anchor of a latch
         end
@@ -575,17 +575,17 @@ classdef STRUCT_SPF
                 'returnWander',          returnWander, ...           % m: the nav's horizontal wander from the oldest long coast
                 'returnLanding',         returnLanding, ... % m: where the GNSS lands, horizontal, from the oldest long coast
                 'returnYardstick',       returnYardstick, ... % m: the yardstick of both tests this epoch, K_MISSED_DETECTION * sigma of
-                                                            % that coast (horizontal) + B; RETURN_WANDER / RETURN_RADIUS never below it
+                                                        ... % that coast (horizontal) + B; RETURN_WANDER / RETURN_RADIUS never below it
                 'handbackUncertified',   logical(handbackUncertified), ... % with eventHandback: the probation opened past the hold
-                                                            % limit COAST_BUDGET_EPOCHS, the re-admission on the coast's own covariance
-                                                            % (the paper's recovery): integrity not assured across this hand-back
+                                                        ... % limit COAST_BUDGET_EPOCHS, the re-admission on the coast's own covariance
+                                                        ... % (the paper's recovery): integrity not assured across this hand-back
                 'longSeparation',        longSeparation, ... % [1x2] m: the oldest long INS coast, nav minus coast on N and E (the INS's
-                                                            % own wander over its age while the GNSS is trusted)
+                                                        ... % own wander over its age while the GNSS is trusted)
                 'longSigma',             longSigma, ...      % [1x2] m: that coast's sigma on N and E
                 'longAge',               uint32(longAge), ... % epochs since that coast started, 0 with none
                 'ssSeparation',          ssSeparation, ...  % [1x3] m: the separation d of the window with the largest SS margin per axis
                 'ssSigma',               ssSigma, ...       % [1x3] m: its sigma_SS; the margin is |d| / (K_FALSE_ALERT sigma_SS + B),
-                                                            % so a clean run's largest |d| is the B the host sets (NOMINAL_BIAS)
+                                                        ... % so a clean run's largest |d| is the B the host sets (NOMINAL_BIAS)
                 'eventOwnAnchor',        logical(eventOwnAnchor));   % with eventLatched: the fall-back was on the alarming separation
                                                             % window's own coast, not on the anchor; eventAnchorEpoch is then the
                                                             % epoch that window opened, where for the anchor it is its last refresh
@@ -742,7 +742,7 @@ classdef STRUCT_SPF
                 'dPrev',     0.0, ...                         % m, the difference at the previous valid pair
                 'hPrev',     0.0, ...                         % m, the pressure altitude there
                 'sink',      0.0, ...                         % m/s, the pressure altitude's smoothed rate of change, positive up:
-                                                              % negative in a descent
+                                                          ... % negative in a descent
                 'innBuf',    zeros(windowLength, 1), ...      % m, the last innovations
                 'difBuf',    zeros(3 * windowLength, 1));     % m, the last sample-to-sample changes of the difference: three
                                                               % windows, so that the scatter does not fall with one quiet window
@@ -754,26 +754,26 @@ classdef STRUCT_SPF
             prm = struct( ...
                 'EPOCH_DT',      0.5, ...         % s between calls
                 'K_SIGMA',       5.2331, ...      % the article's k_FA for a window of 10 epochs at the SS false-alert budget of
-                                                  % kujur_params over three axes, on the window median; the cross-check's
-                                                  % own figure, which does not follow the gate's when that is retuned
+                                              ... % kujur_params over three axes, on the window median; the cross-check's
+                                              ... % own figure, which does not follow the gate's when that is retuned
                 'NOMINAL_BIAS',  0.0, ...         % m, the allowance B: the host's. It carries the receiver's own slow height error,
-                                                  % which the scatter does not see: the largest excess held for CONFIRM epochs
-                                                  % over several clean flights, not over one
+                                              ... % which the scatter does not see: the largest excess held for CONFIRM epochs
+                                              ... % over several clean flights, not over one
                 'SIGMA_MIN',     1.0, ...         % m, the scatter never read below this: a receiver's height noise. Without it
-                                                  % quantised or repeated samples read a scatter of zero and close the gate
+                                              ... % quantised or repeated samples read a scatter of zero and close the gate
                 'SIGMA_START',   5.0, ...         % m, the scatter and the offset's sigma before the buffer can say
                 'MIN_CHANGES',   5, ...           % changes in the buffer before the scatter is read from it; with fewer than a
-                                                  % window it is not read below SIGMA_START
+                                              ... % window it is not read below SIGMA_START
                 'SIGMA_HEIGHT0', 100.0, ...       % m per km: 10 %, the standard atmosphere 30 K off, the edge of the climate
-                                                  % taken as one sigma
+                                              ... % taken as one sigma
                 'SIGMA_TIMING0', 0.29, ...        % s: the two samples up to one epoch apart either way, spread evenly: 0.5 / sqrt(3)
                 'Q_OFFSET',      0.04, ...        % m^2 per s: 2 m in 100 s, a hPa per 100 km at sea level crossed at 250 m/s. The
-                                                  % receiver's own slow error is not in it and goes to B. A level flag on a
-                                                  % jump of J m stands (J / K_SIGMA)^2 / Q_OFFSET seconds
+                                              ... % receiver's own slow error is not in it and goes to B. A level flag on a
+                                              ... % jump of J m stands (J / K_SIGMA)^2 / Q_OFFSET seconds
                 'Q_HEIGHT',      225.0, ...       % (m per km)^2 per km of height change: 15 m per km per root km, some 5 K between
-                                                  % layers. Provisional and the host's: from the wander of the learned height
-                                                  % term along a clean descent. It sets the gate in a descent: at 25 a 40 m
-                                                  % jump at 120 m/s was flagged in 72 % of synthetic flights against 13 % here
+                                              ... % layers. Provisional and the host's: from the wander of the learned height
+                                              ... % term along a clean descent. It sets the gate in a descent: at 25 a 40 m
+                                              ... % jump at 120 m/s was flagged in 72 % of synthetic flights against 13 % here
                 'Q_TIMING',      1.0e-6, ...      % s^2 per s: the mismatch is the installation's and stays
                 'ALPHA_SINK',    0.25, ...        % the share of each epoch's rate in the smoothed sink: 2 s at EPOCH_DT
                 'GATE',          3.0, ...         % sigma: an innovation beyond it is not learned
@@ -800,7 +800,7 @@ classdef STRUCT_SPF
                 'sigma',           sigma, ...                     % m, of the innovation
                 'ratio',           ratio, ...                     % the window median beyond the allowance over its gate, over above 1
                 'excess',          excess, ...                    % m, the window median beyond its gate before the allowance: held for
-                                                                  % CONFIRM armed epochs on clean flights it is what B has to cover
+                                                              ... % CONFIRM armed epochs on clean flights it is what B has to cover
                 'noiseSigma',      noiseSigma, ...                % m, the scatter read from the sample-to-sample changes
                 'calib',           calib);                        % [3 x 1] offset (m), height term (m per km), timing term (s)
         end

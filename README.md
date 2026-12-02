@@ -61,6 +61,10 @@ order and prints one PASS/FAIL line each.
 - `tests/test_shadow_mode.m` — guide Step 5: shadow mode on clean data (zero alarms),
   then a scripted attack with authority (latch, vetoes, one commit)
 - `run_recovery.m` — end-to-end demo with offline design and plots
+- `tests/test_matlabSyntax.m`: the suite runs under Octave as well, which accepts what MATLAB refuses, so this
+  test reads every .m file as text for a comment-only or blank line inside a statement continued with three dots
+  and for the operators and keywords Octave alone has. Inside a continued statement a comment line is written as
+  a continuation line of its own, three dots and then the comment
 
 ## Host decisions
 

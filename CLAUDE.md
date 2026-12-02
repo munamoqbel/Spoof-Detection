@@ -28,6 +28,10 @@ end of each session. Keep it current when a session ends.
   prefixes, no nargin, varargin, return or persistent, element loops for
   Coder, every `if` with an else or an `end % ELSE:` comment in the root
   copies, readable printouts.
+- The host runs MATLAB and the suite runs Octave: nothing that Octave
+  alone accepts. No comment-only or blank line inside a statement
+  continued with `...`; a comment line there is written `... % text`.
+  `tests/test_matlabSyntax.m` checks every file for it.
 
 ## Confidentiality
 - The user's host code, IMU model, measurement functions, feedback and

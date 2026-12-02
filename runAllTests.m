@@ -27,6 +27,8 @@ function runAllTests()
 %  23. tests/test_spoofInjectSol  the scenario's offsets in the receiver's own solution, against the ranges of spoofInject (tools/spoofInjectSol)
 %  24. tests/test_ssOwnWindow    the gate with a separation window of its own, 40 and 3 epochs beside a CPI window of 10, on a copy of the
 %                                constants in a temporary folder: a drag latched by the longer window, the log against tools/ssReplay
+%  25. tests/test_matlabSyntax   every .m file read as text for what Octave accepts and MATLAB refuses: a comment-only or blank line
+%                                inside a statement continued with three dots, and the operators and keywords of Octave alone
 %
 % Each test is run in its own workspace (they may 'clear'); its console
 % output is captured and searched for its own PASS marker.
@@ -72,7 +74,8 @@ tests = { ...
     'test_altCheck',         '=== test_altCheck PASS ===';
     'test_altCheckReplay',   '=== test_altCheckReplay PASS ===';
     'test_spoofInjectSol',   '=== test_spoofInjectSol PASS ===';
-    'test_ssOwnWindow',      '=== test_ssOwnWindow PASS ==='};
+    'test_ssOwnWindow',      '=== test_ssOwnWindow PASS ===';
+    'test_matlabSyntax',     '=== test_matlabSyntax PASS ==='};
 
 fprintf('==============================================\n');
 fprintf('  Spoof-detection pre-integration tests\n');

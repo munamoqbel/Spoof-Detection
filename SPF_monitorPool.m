@@ -17,7 +17,10 @@
 %   3. SS test via SPF_ssMonitor (accumulates this window's separation and
 %      propagates its coast covariance once, tests every monitored axis,
 %      Eq. 49-52) with K_FALSE_ALERT and SS_NOMINAL_BIAS, on every epoch of
-%      the window's life; at full length the slot is freed.
+%      the window's life; at full length the slot is freed. The oldest
+%      window that alarms, among those no older than ssAnchorMaxAge, is
+%      reported with its separation and its coast covariance: the anchor
+%      a latch by the separation may fall back on.
 %
 % With the two lengths equal the two banks hold the same windows and the
 % pool is the single bank of the published design.
@@ -26,6 +29,9 @@
 %   - poolIn   (STRUCT_SPF.setMonitorPool)
 %   - kfMeas   (STRUCT_SPF.setKfMeas) this epoch's host update quantities
 %   - propTel  (STRUCT_SPF.setPropTel) .accumPhi / .accumQ
+%   - ssAnchorMaxAge  the oldest separation window, in epochs with its open
+%              counted, that may be reported as the anchor of a latch; 0 for
+%              none (the warm-up, COAST, PROBATION, or SS_ANCHOR_OWN false)
 %
 % OUTPUTS:
 %   - poolOut (updated)
@@ -40,7 +46,7 @@
 %
 %******************************************************************************************
 %#codegen
-function [poolOut, report] = SPF_monitorPool(poolIn, kfMeas, propTel)
+function [poolOut, report] = SPF_monitorPool(poolIn, kfMeas, propTel, ssAnchorMaxAge)
 
 % Define variables
 windowLength   = CST_spfParam.WINDOW_LENGTH;
@@ -142,6 +148,14 @@ for wIdx = 1:ssWindowLength
             report.ssAlarm      = true;
             report.anyAlarm     = true;
             report.alarmPerAxis = report.alarmPerAxis | ssResult.alarmPerAxis;
+            % the oldest window that alarms, among those the caller allows:
+            % its coast is the one the nav is shown to have left
+            if (age <= ssAnchorMaxAge) && ((~report.ssAnchorFound) || (age > report.ssAnchorAge))
+                report.ssAnchorFound      = true;
+                report.ssAnchorAge        = age;
+                report.ssAnchorSeparation = newSeparation;
+                report.ssAnchorCovar      = newCoastCov;
+            end % ELSE: too old to serve, or an older alarming window is kept
         end % ELSE is trivial
 
         if (ssResult.maxProtectionLevel > report.maxProtectionLevel)

@@ -23,6 +23,12 @@
 %   SS_NOMINAL_BIAS is its allowance. The values here equal WINDOW_LENGTH
 %   and NOMINAL_BIAS, the design as published; the host sets its own
 %   from tools/ssReplay on its records.
+% - SS_ANCHOR_OWN true: a latch by the separation alone, on a window
+%   that opened in armed NOMINAL before the anchor's, falls back on that
+%   window's own coast instead of the anchor. It makes a latch on a
+%   followed drag hold, and a false separation alarm on an older window
+%   a hold to COAST_BUDGET_EPOCHS: the reference copy has both sides.
+%   false here, and without effect while the two lengths are equal.
 % - REVAL_THRESHOLD_TABLE must cover CST_gnssHybrid.MAX_MEASURES rows;
 %   SPF_revalidation clamps the index to the table length.
 % - NOMINAL_BIAS 0 is the design as published; the host sets per NED
@@ -50,6 +56,7 @@ classdef CST_spfParam
         MONITORED_AXES = [1 2 3];                         % NED position state indices
         NOMINAL_BIAS = [0.0 0.0 0.0];                     % B per NED axis (m): the CPI's deadband and the return path's
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % B per NED axis (m) of the solution separation: SS gate + B, PL + B
+        SS_ANCHOR_OWN = false;                            % a latch by the separation alone falls back on the alarming window's own coast
         COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit (the gate re-admits past it, flagged) and the time belt behind the PL flag
         REVAL_THRESHOLD = 39.252354790768472;             % chi-square gate, m = 16 (reference only)
         REVAL_THRESHOLD_TABLE = [ ...                     % chi2inv(1 - 1e-3, m), m = 1..60 (Guide Sec. 5)

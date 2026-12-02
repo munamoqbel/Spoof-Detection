@@ -101,6 +101,17 @@ raw innovation against.
   the window could have touched its last increments). Anchoring at the close
   instead is a one-line change (zero the separation at the refresh, keep the
   window's `P+`).
+- **A latch by the separation alone on an older window** (`SS_ANCHOR_OWN`,
+  off in the repository): the anchor's coast opened `WINDOW_LENGTH` epochs
+  before the latch. When the solution separation alarms, the CPI silent, on a
+  window that opened before that, which only a separation window longer than
+  the CPI's can hold, and in armed NOMINAL since the arming or the hand-back,
+  the gate falls back on the oldest such window's own coast instead: its
+  separation is the correction and its covariance the coast covariance. A
+  coast opened inside a drag the nav follows has inherited the drag's
+  velocity; the window that alarms opened before it. The price is a false
+  separation alarm that is held to the limit (docs/HOST_DECISIONS.md
+  section 19).
 - **Warm-up** (unarmed): re-seeded every epoch with separation zero,
   covariance `P+`, stamp now (lines 87 to 91).
 - **Commit** after probation: separation zero, covariance the trial's `P+`,

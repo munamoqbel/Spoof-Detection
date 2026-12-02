@@ -57,11 +57,13 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   A run that followed the spoof meets its step back there: an alarm from tOff on is the return of the true ranges,
 %   not the spoof caught.
 %   The anchor at the first alarm while on. A latch falls back on a coast and so takes that coast's separation out of
-%   the nav, on every state. Printed per length and alarming axis: of the window with the largest ratio, its age, its
-%   separation on the axis and on the axis' velocity state (CST_spfParam.COAST_VEL_STATES), its coast sigma on the
-%   axis, which is the sigma at the latch a fall-back on it would carry, and how many windows are over their
-%   threshold; of the coast WINDOW_LENGTH increments back, the one the CPI's clean close hands to the anchor and the
-%   gate falls back on, the same two; and the difference, what stays in the hold when the gate falls back on the second.
+%   the nav, on every state. Printed per length and alarming axis: of the oldest window over its threshold, among
+%   those opened in armed NOMINAL from the arming or the hand-back epoch on, its age, its separation on the axis and
+%   on the axis' velocity state (CST_spfParam.COAST_VEL_STATES), its coast sigma on the axis, which is the sigma at
+%   the latch a fall-back on it would carry, and how many windows are over their threshold; of the coast
+%   WINDOW_LENGTH increments back, the one the CPI's clean close hands to the anchor, the same two; and the
+%   difference, what stays in the hold when the gate falls back on the second. The gate falls back on the second, and
+%   with CST_spfParam.SS_ANCHOR_OWN on the first when it is older than the anchor's and the CPI is silent on that epoch.
 %   With a log, the replay at the gate's own SS_WINDOW_LENGTH with the K_FALSE_ALERT and SS_NOMINAL_BIAS on the path
 %   is set against the log's ssRatio on the armed epochs, the SS_WINDOW_LENGTH - 1 epochs from each hand-back left out and
 %   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
@@ -88,10 +90,11 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   those on which the log names a window, those found in the bank, and those whose sigma_SS agrees too), and with
 %   tWin: window, exactUntil (s), firstAlarm and maxRatio [nW x nAxes] while the spoof is on (s, NaN for none),
 %   firstAlarmAfter and maxRatioAfter [nW x nAxes] from tOff on; and the anchor at that first alarm, NaN without one:
-%   alarmAge [nW x nAxes] (s, the age of the window with the largest ratio), alarmCount (the windows over their
-%   threshold), ownTakes [nW x nAxes x 2] (that window's separation on the axis, m, and on the axis' velocity state,
-%   m/s: what a fall-back on its coast takes out of the nav), ownSigma (its coast sigma on the axis, m), cpiTakes
-%   [nW x nAxes x 2] (the same two of the coast WINDOW_LENGTH increments back, the one the gate falls back on).
+%   alarmAge [nW x nAxes] (s, the age of the oldest window over its threshold that the gate may take, NaN when all
+%   opened before the arming or the hand-back), alarmCount (the windows over their threshold), ownTakes
+%   [nW x nAxes x 2] (that window's separation on the axis, m, and on the axis' velocity state, m/s: what a fall-back
+%   on its coast takes out of the nav), ownSigma (its coast sigma on the axis, m), cpiTakes [nW x nAxes x 2] (the same
+%   two of the coast WINDOW_LENGTH increments back, the CPI's clean close).
 
 REC_FIELDS = {'priorState', 'postState', 'postCov'};
 TEL_FIELDS = {'accumPhi', 'accumQ'};
@@ -148,12 +151,14 @@ kCst = double(CST_spfParam.K_FALSE_ALERT);
 % tested: the gate entered the epoch in NOMINAL. endsNominal: it left it in NOMINAL. latch: entered in NOMINAL, left in
 % COAST. A hand-back epoch was entered out of NOMINAL and left in it: its test was the probation's, a window opens on it.
 tested = true(K, 1);  endsNominal = true(K, 1);  armed = true(K, 1);  latch = false(K, 1);
+armedLogged = true(K, 1);                                   % the log's own armed flag, true without a log
 shadowAlarm = false(K, 1);  poolEmpty = false(K, 1);  faulted = false(K, 1);
 if ~isempty(spfLog)
     nL = min([K, double(spfLog.count), numel(spfLog.mode)]);
     md = double(spfLog.mode(1:nL));  md = md(:);
     logArmed = logical(spfLog.armed(1:nL));  logArmed = logArmed(:);
     tested(:) = false;  endsNominal(:) = false;  armed(:) = false;
+    armedLogged(:) = false;  armedLogged(1:nL) = logArmed;
     endsNominal(1:nL) = (md == 1);
     if nL >= 1, tested(1) = (md(1) == 1); end
     if nL >= 2, tested(2:nL) = (md(1:nL-1) == 1); end
@@ -185,11 +190,21 @@ haveSepLog = canCompare && isfield(spfLog, 'ssSep') && isfield(spfLog, 'ssSig') 
 nLs = 0;
 if haveSepLog, nLs = min([K, double(spfLog.count), size(spfLog.ssSep, 1), size(spfLog.ssSig, 1), size(spfLog.ssRatio, 1)]); end
 sepAsked = false(K, nAx);  sepFound = false(K, nAx);  sigSame = false(K, nAx);
-% the anchor a latch would fall back on, kept per epoch when a spoof window is given: of the window with the largest
-% ratio, its age, how many windows are over their threshold, its separation on the axis and on the axis' velocity
-% state, and its coast sigma; and the separation of the coast the CPI's clean close hands to the anchor, WINDOW_LENGTH
-% increments back at a latch epoch
+% the anchor a latch would fall back on, kept per epoch when a spoof window is given. Of the oldest window over its
+% threshold among those the gate may take with SS_ANCHOR_OWN, opened in armed NOMINAL from the arming or the hand-back
+% epoch on: its age, its separation on the axis and on the axis' velocity state, and its coast sigma, with the number
+% of windows over their threshold. And the separation of the coast the CPI's clean close hands to the anchor,
+% WINDOW_LENGTH increments back at a latch epoch.
+% trustRun: the armed NOMINAL epochs in a row up to each epoch, as the gate counts them (zero on the arming epoch,
+% whose pass was the shadow one, and from a latch to the hand-back): a window of that many increments or fewer is one
+% the gate may take
 haveWin = ~isempty(tWin);
+trustRun = zeros(K, 1);  runNow = 0;
+for k = 1:K
+    isArming = (k == 1) || (armed(k) && ~armedLogged(k - 1));
+    if armed(k) && ~isArming, runNow = runNow + 1; else, runNow = 0; end
+    trustRun(k) = runNow;
+end
 nCpi = double(CST_spfParam.WINDOW_LENGTH);
 velOf = zeros(1, nAx);                                      % the velocity state of each monitored axis, 0 when not known
 posStates = double(CST_spfParam.COAST_POS_STATES(:))';  velStates = double(CST_spfParam.COAST_VEL_STATES(:))';
@@ -255,12 +270,16 @@ for k = 1:K
             j = 1:(windows(w) - 1);  j = j(ok(j));
             if ~isempty(j)
                 need(k, w, ia)  = max(dAbs(j) - kFa(w) * sg(j));
-                [ratio(k, w, ia), ib] = max(dAbs(j) ./ (kFa(w) * sg(j) + biasW(w, ax)));
+                ratio(k, w, ia) = max(dAbs(j) ./ (kFa(w) * sg(j) + biasW(w, ax)));
                 if haveWin
-                    jb = j(ib);
-                    alAge(k, w, ia) = jb;  alCount(k, w, ia) = sum(dAbs(j) > kFa(w) * sg(j) + biasW(w, ax));
-                    alPos(k, w, ia) = sep(ax, jb);  alSig(k, w, ia) = sqrt(max(cov(ax, ax, jb), 0));
-                    if velOf(ia) > 0, alVel(k, w, ia) = sep(velOf(ia), jb); end
+                    over = dAbs(j) > kFa(w) * sg(j) + biasW(w, ax);
+                    alCount(k, w, ia) = sum(over);
+                    jo = j(over & (j <= trustRun(k)));      % over their threshold, and opened where the gate may take them
+                    if ~isempty(jo)
+                        jb = max(jo);                       % the oldest of them
+                        alAge(k, w, ia) = jb;  alPos(k, w, ia) = sep(ax, jb);  alSig(k, w, ia) = sqrt(max(cov(ax, ax, jb), 0));
+                        if velOf(ia) > 0, alVel(k, w, ia) = sep(velOf(ia), jb); end
+                    end
                 end
             end
         end
@@ -418,7 +437,7 @@ if ~isempty(tWin)
                     kA = find(x > 1, 1);
                     if ~isempty(kA)
                         firstAlarm(w, ia) = t(kA);
-                        % the anchor at that epoch: the window that alarms, and the CPI's clean close
+                        % the anchor at that epoch: the oldest window that alarms, and the CPI's clean close
                         alarmAge(w, ia) = alAge(kA, w, ia) * dt;  alarmCount(w, ia) = alCount(kA, w, ia);
                         ownTakes(w, ia, :) = [alPos(kA, w, ia), alVel(kA, w, ia)];  ownSigma(w, ia) = alSig(kA, w, ia);
                         cpiTakes(w, ia, :) = [cpPos(kA, ia), cpVel(kA, ia)];
@@ -560,19 +579,27 @@ if ~isempty(tWin)
     end
     if any(isfinite(firstAlarm(:)))
         fprintf('--- the anchor at the first alarm while on: what a fall-back takes out of the nav on the alarming axis, position and velocity ---\n');
-        fprintf('  window         |  alarm            |  on the window that alarms: its age, its separation, its coast sigma, windows over  |  on the CPI''s clean close, %.1f s back  |  left in the hold by the second\n', nCpi * dt);
+        fprintf('  window         |  alarm            |  on the oldest window that alarms: its age, its separation, its coast sigma, windows over  |  on the CPI''s clean close, %.1f s back  |  left in the hold by the second\n', nCpi * dt);
         for w = 1:nW
             for ia = 1:nAx
                 if isfinite(firstAlarm(w, ia))
-                    fprintf('  %4d  %5.1f   |  %s at %8.1f s  |  %5.1f s   %+8.2f m  %+7.3f m/s   sigma %6.2f m   %3d                          |  %+8.2f m  %+7.3f m/s          |  %+8.2f m  %+7.3f m/s\n', ...
+                    fprintf('  %4d  %5.1f   |  %s at %8.1f s  |  %5.1f s   %+8.2f m  %+7.3f m/s   sigma %6.2f m   %3d                                 |  %+8.2f m  %+7.3f m/s          |  %+8.2f m  %+7.3f m/s', ...
                         windows(w), (windows(w) - 1) * dt, axName(axes(ia)), firstAlarm(w, ia), alarmAge(w, ia), ownTakes(w, ia, 1), ownTakes(w, ia, 2), ...
                         ownSigma(w, ia), alarmCount(w, ia), cpiTakes(w, ia, 1), cpiTakes(w, ia, 2), ...
                         ownTakes(w, ia, 1) - cpiTakes(w, ia, 1), ownTakes(w, ia, 2) - cpiTakes(w, ia, 2));
+                    if ~isfinite(alarmAge(w, ia))
+                        fprintf('   * no window the gate may take: all opened before the arming or the hand-back');
+                    elseif alarmAge(w, ia) <= nCpi * dt
+                        fprintf('   * no older than the anchor''s: the gate keeps the anchor');
+                    end
+                    fprintf('\n');
                 end
             end
         end
         fprintf('   the separation is the nav minus the INS-only coast from the window''s open: a fall-back on that coast takes it out of the nav, on every\n');
-        fprintf('   state. The gate falls back on the CPI''s clean close; what the older window holds beyond it stays in the hold, the velocity for its length\n');
+        fprintf('   state. The gate falls back on the CPI''s clean close, and what the older window holds beyond it stays in the hold, the velocity for its\n');
+        fprintf('   length. With SS_ANCHOR_OWN it falls back on the first instead, when that window is older than the anchor''s and the CPI is silent on\n');
+        fprintf('   that epoch; the windows read here are those opened in armed NOMINAL from the arming or the hand-back epoch on\n');
     end
 end
 

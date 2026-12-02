@@ -639,10 +639,11 @@ the spoof is on, and apart the same two from tOff on, where a spoof the
 nav followed steps back, all up to the logged run's first latch, that
 epoch included: the span over which the records are the host's own
 updates. At that first alarm it reads the anchor a latch would fall back
-on: the separation the window that alarms holds, position and velocity,
-its age and its coast sigma, against the separation of the coast
-`WINDOW_LENGTH` increments back, the one the gate falls back on today,
-and the difference, which stays in the hold. With a log it also says whether the replay at the gate's own
+on: the separation the oldest window over its threshold holds, position
+and velocity, its age and its coast sigma, against the separation of the
+coast `WINDOW_LENGTH` increments back, the CPI's clean close the gate
+falls back on, and the difference, which stays in the hold; the first is
+the one `SS_ANCHOR_OWN` takes. With a log it also says whether the replay at the gate's own
 length gives the log's ssRatio back, the epochs after each hand-back left
 out, where the gate still tests the windows of its probation; a
 difference is printed as a warning that says what differs, from the log's
@@ -663,7 +664,12 @@ of windows for each, opened on the same epochs, the CPI's `WINDOW_LENGTH`
 long and the solution separation's `SS_WINDOW_LENGTH` long, tested with
 `K_FALSE_ALERT` at that length and the allowance `SS_NOMINAL_BIAS`. The
 repository keeps both lengths at 10 and both allowances at zero, where
-the pool is the single bank of the published design, byte for byte;
+the pool is the single bank of the published design, byte for byte.
+With `SS_ANCHOR_OWN`, false in the repository, a latch by the separation
+alone on a window that opened in armed NOMINAL before the anchor's falls
+back on that window's own coast, every state with it: it makes a latch
+on a followed drag hold, and a false separation alarm on an older window
+a hold to the limit.
 `docs/HOST_DECISIONS.md` section 19 has the measurement behind a longer
 separation window and what it does not change. `tests/test_ssOwnWindow.m`
 runs the gate with a separation window of 40 and of 3 epochs beside a

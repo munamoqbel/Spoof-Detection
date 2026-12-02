@@ -211,6 +211,31 @@
 % window's. The repository values equal WINDOW_LENGTH and NOMINAL_BIAS
 % (the published design, the test references); the host sets its own.
 %
+% - SS_ANCHOR_OWN (the anchor of a latch by the separation alone):
+% At a latch the gate falls back on the anchor, the coast of the CPI's last
+% clean close, WINDOW_LENGTH increments back. For a drag the nav follows
+% and only a longer separation window sees, that coast opened inside the
+% drag: it has inherited the drag's velocity, separates from nothing, and
+% a hold that starts on it keeps the drag (tools/ssReplay reads both
+% coasts at the first alarm of a spoofed run). With SS_ANCHOR_OWN the gate
+% falls back instead on the own coast of the oldest separation window that
+% alarms, every state with it, when three things hold. The CPI is silent
+% on that epoch: with the CPI alarming the event is in the last
+% innovations and the anchor is the coast for it, and at the end of a
+% followed drag the older coasts ride the drag. The window opened before
+% the anchor's. And it opened in armed NOMINAL, from the arming or the
+% hand-back epoch on: a window of the warm-up or of a probation is watched
+% but is no anchor. What it costs: the GNSS is then at
+% K_FALSE_ALERT * sigma_SS + B or more from the coast the nav is put on,
+% and the bounded re-admission refuses it until it comes back. Right for a
+% drag; for a false alarm of the separation on an older window it turns a
+% blip of some 14 s into a hold to COAST_BUDGET_EPOCHS, so the switch wants
+% an allowance SS_NOMINAL_BIAS with margin. The coast's sigma at the latch,
+% the floor of the bound, and the PL behind coastBudgetExceeded are then
+% that older coast's. info.eventOwnAnchor marks such a latch. false in the
+% repository, the published design; with SS_WINDOW_LENGTH no longer than
+% WINDOW_LENGTH it has no effect.
+%
 % - CPI_CLOCK_STATES / CPI_CLOCK_SIGMA (the monitors' S carries the gate's
 % covariance): S = H P H' + R comes from the host with its own P. The gate
 % reads that P floored (COAST_SIGMA_FLOOR_*) and adds the same increase to
@@ -250,6 +275,8 @@ classdef CST_spfParam
                                                           % the host sets its own, see header)
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % m per NED position state: the same allowance as the solution
                                                           % separation reads it, its gate and its protection level
+        SS_ANCHOR_OWN = false;                            % a latch by the separation alone, on a window opened in armed NOMINAL
+                                                          % before the anchor's, falls back on that window's own coast (see header)
         COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit, and the time belt behind the PL flag: 600 s of
                                                           % COAST + PROBATION raises coastBudgetExceeded
                                                           % even if sigma_C never reaches the limit

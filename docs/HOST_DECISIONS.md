@@ -87,7 +87,7 @@ Rules behind the table:
 | Mode | Active filter | Test | Compares | Against | Statistic and threshold | Result |
 |---|---|---|---|---|---|---|
 | NOMINAL, warm-up (`info.armed = false`) | operational KF, updated normally | none: the monitors arm after `ARM_EPOCHS` (10) consecutive epochs with `numMeas >= REVAL_MIN_MEAS` and `K_MISSED_DETECTION * sigma_pos(P+) < ARM_PL_MAX` (100 m); a PL above the limit restarts the count, a row dropout with the PL inside pauses it; sticky once armed (until a gate re-initialisation) | | | | no windows, no alarms, no latch; the anchor follows the current solution so it is fresh when the monitors start |
-| NOMINAL | operational KF, updated normally | SS, every open window of its bank (`SS_WINDOW_LENGTH`, section 19), every monitored axis, every epoch | window separation (increments since the window opened) | that window's INS-only coast | `abs(d_axis) > K_FALSE_ALERT * sqrt(P_C - P_KF) + SS_NOMINAL_BIAS(axis)` (the allowance is 0 in the repository; the host sets the nominal GNSS excursion it tolerates) | any alarm: LATCH to the anchor |
+| NOMINAL | operational KF, updated normally | SS, every open window of its bank (`SS_WINDOW_LENGTH`, section 19), every monitored axis, every epoch | window separation (increments since the window opened) | that window's INS-only coast | `abs(d_axis) > K_FALSE_ALERT * sqrt(P_C - P_KF) + SS_NOMINAL_BIAS(axis)` (the allowance is 0 in the repository; the host sets the nominal GNSS excursion it tolerates) | any alarm: LATCH to the anchor, or with `SS_ANCHOR_OWN` to the alarming window's own coast when the separation alone alarms on an older window (section 19) |
 | NOMINAL | same | CPI, when a window of its bank reaches N = `WINDOW_LENGTH` = 10 | normalised innovation projections on the axis beyond the allowance, `xi = max(abs(f'S^-1 y) / sqrt(f'S^-1 f) - NOMINAL_BIAS(axis) * sqrt(f'S^-1 f), 0)` | N(0,1) under no attack | `sum(xi^2) > CPI_THRESHOLD` (Gamma, 45.64) | any alarm: LATCH; a window alarm-free for its whole life refreshes the anchor |
 | COAST | operational KF **not** updated (scratch update feeds `y, H, R` only) | re-validation, every epoch | raw innovation `y` (all rows) | the INS-only coast (the operational KF's own prior) with its grown covariance | `y' (H P_C H' + R)^-1 y < chi2inv(1 - 1e-3, numMeas)` and `numMeas >= REVAL_MIN_MEAS` (4); baro-only epochs cannot pass | 10 consecutive passes: PROBATION; a fail resets the dwell; an epoch with fewer than `REVAL_MIN_MEAS` rows (no GNSS, baro only, a repeated message the host dropped) holds it. Monitors do not run |
 | PROBATION | trial KF, updated | SS and CPI on the trial, same as NOMINAL | trial increments (`probSep`) | the coast (`P_C - P_trial`) | as NOMINAL | any alarm: VETO to COAST (dwell reset); 18 quiet epochs: COMMIT |
@@ -105,6 +105,7 @@ the estimate having no information, not a sign that the attack ended.
 | Event | Flags | `nav.state` | `nav.covar` | `kfCommand` |
 |---|---|---|---|---|
 | Latch | `applyCorrection`, `eventLatched`, `eventAnchorEpoch` | operational `xPost - anchor.separation` | `anchor.covariance` | none |
+| Latch by the separation alone on an older window, `SS_ANCHOR_OWN` (section 19) | `applyCorrection`, `eventLatched`, `eventOwnAnchor`, `eventAnchorEpoch` (the epoch that window opened) | operational `xPost` minus that window's separation | that window's coast covariance | none |
 | Return at a latch | `applyCorrection`, `eventLatched`, `eventReturn`, `eventAnchorEpoch` (the long coast's start) | operational `xPost - longCoast.separation` | the long coast's covariance | none |
 | Return in COAST | `applyCorrection`, `eventReturn`, `eventAnchorEpoch` (the long coast's start) | coasting `xPrior - longCoast.separation` | the long coast's covariance | none; the mode stays COAST, the dwell restarts |
 | Probation opens | `eventProbationStarted` | none | none | `startTrial = true` |
@@ -987,28 +988,78 @@ The host sets `SS_WINDOW_LENGTH`, `K_FALSE_ALERT` at it, and
 at that length, with the host's margin. The repository keeps the
 published values, both lengths 10 and both allowances zero.
 
-What a longer separation window brings with it, none of it changed here:
+The anchor of a latch by the separation alone, `SS_ANCHOR_OWN`. At a
+latch the gate falls back on the anchor, the coast of the CPI's last
+clean close, 5 s back. For a drag latched after 20 s that coast opened
+inside the drag, and `ssReplay` reads at the first alarm what each coast
+holds: on the harness ramp the window that alarms, 7.5 s old, holds the
+drag, 0.75 m and 0.10 m/s, and the coast 5 s back holds 0.02 m and
+0.002 m/s. A coast opened inside a drag the nav follows has inherited
+the drag's velocity and separates from nothing; a hold that starts on it
+keeps the drag, as the 3 m/s row ended, stranded on what the drag had
+left in its anchor. With the switch the gate falls back instead on the
+own coast of the oldest separation window that alarms, every state with
+it, as on a return, when three things hold:
 
-- The anchor at a separation latch is still the CPI bank's last clean
-  close, 5 s back. A drag latched after 20 s has moved that anchor and
-  left it the drag's velocity, and the hold then drifts with the spoof.
-  `ssReplay` reads it at the first alarm: the separation of the window
-  that alarms against that of the coast 5 s back, position and
-  velocity. On the harness ramp the first holds the drag and the second
-  nearly nothing of it: a coast opened inside a drag has inherited the
-  drag's velocity. The anchor from the alarming window is the next
-  change, one run.
+| condition | why |
+|---|---|
+| the CPI is silent on that epoch | with the CPI alarming the event is in the last innovations and the anchor is the coast for it; at the step back of a followed drag the older coasts ride the drag |
+| the window opened before the anchor's, more than `WINDOW_LENGTH` increments back | otherwise the anchor is the older coast |
+| the window opened in armed NOMINAL, from the arming or the hand-back epoch on | a window of the warm-up is a filter still converging, a window of a probation a trial or the coast of the hold just left: both are watched, neither is an anchor. The host's largest clean separations sit on warm-up windows just after an arming |
+
+On the harness the nav went from 0.73 m and 0.099 m/s off to 0.02 m and
+0.003 m/s at the latch, where the anchor left it at 0.75 m and
+0.101 m/s. The switch is false in the repository, and with the
+separation's window no longer than the CPI's it has no effect: twelve
+scenarios came out byte for byte the same. `info.eventOwnAnchor` marks a
+latch that used it, `eventAnchorEpoch` is then the epoch the window
+opened, and the log lists such latches in `evOwnAnchor`.
+
+What the switch costs, the host's to weigh before it is set:
+
+- A false alarm. The GNSS is at `K_FALSE_ALERT` sigma_SS plus B or more
+  from the coast the nav is put on, and the bounded re-admission of
+  section 9 refuses it until it comes back. Right for a drag. For a
+  false alarm of the separation on a window older than some seconds it
+  turns a blip of about 14 s into a hold to `COAST_BUDGET_EPOCHS`. The
+  allowance `SS_NOMINAL_BIAS` needs margin over the clean need, and the
+  hold limit prices the rest.
+- Every state goes back by the window's age, the clock states and the
+  pressure bias with the INS states. The holds of the step rows
+  re-validated after 115 s of coast, so some tens of seconds more of
+  extrapolation on those states is within what the host has shown.
+- The coast's sigma at the latch, the floor of the bound of section 9,
+  is the older coast's, on the clock bias as on the position. Above
+  `COAST_SIGMA_MAX` it widens what the dwell re-admits; the first
+  probation window keeps the short bound.
+- The protection-level part of `coastBudgetExceeded` starts from the
+  older coast's sigma and rises sooner, and the wiring note lets the
+  host reset on it.
+- The separation's window stays shorter than the oldest long coast's
+  shortest span, `RETURN_RESTART` times `RETURN_BANK` less one, 160
+  epochs: the return check in COAST reads the nav against that coast,
+  and a coast fallen back on that is older than it would read as a
+  wander.
+
+What a longer separation window brings with it, whatever the switch:
+
 - `info.maxProtectionLevel` is the largest over the separation's windows
   and reads the oldest one's.
 - The windows held at the arming were opened in the warm-up. On the
   host's clean run the largest vertical need at 40 epochs and more came
   10 s after the arming from such a window.
 - From a hand-back the separation still tests the probation's windows
-  for its own length.
+  for its own length, and an alarm on one of them latches on the anchor.
 
 `tests/test_ssOwnWindow.m` runs the gate itself on constants other than
 the repository's, a copy of `CST_spfParam.m` written to a temporary
 folder and put first on the path: a drag between the floors of 10 and
 40 epochs is not latched at equal lengths and is latched by the
 separation on 40, at the epoch `ssReplay` names from the records without
-a gate, and the replay gives the gate's log back at 3, 10 and 40 epochs.
+a gate, and the replay gives the gate's log back at 3, 10 and 40 epochs. Every
+latch of its runs is set against the rule, the windows recomputed one by
+one from their own opens: which coast the gate fell back on and its
+correction state by state, with the switch off and on, on a step both
+detectors see, and on a step right after the arming, where windows of
+the warm-up are over their threshold too and the gate takes the one
+opened on the arming epoch.

@@ -159,7 +159,13 @@ else
     if isfield(spfLog, 'returnLanding') && isfinite(spfLog.returnLanding(kL))
         fprintf('   at the latch the nav had wandered %.1f m from the long INS coast and the GNSS landed %.1f m from it%s', ...
             spfLog.returnWander(kL), spfLog.returnLanding(kL), yardText(spfLog, kL));
-        if any(returns == kL), fprintf(': a return, the nav corrected back to that coast\n'); else, fprintf(': an onset, latched on the anchor\n'); end
+        if any(returns == kL)
+            fprintf(': a return, the nav corrected back to that coast\n');
+        elseif isfield(spfLog, 'evOwnAnchor') && any(double(spfLog.evOwnAnchor) == kL)
+            fprintf(': an onset, latched on the alarming separation window''s own coast\n');
+        else
+            fprintf(': an onset, latched on the anchor\n');
+        end
     end
     fprintf('   timeline (mode and the time it starts): %s\n', timeline);
 end

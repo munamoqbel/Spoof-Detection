@@ -30,7 +30,8 @@ What the next session starts from, in this order:
 | waiting on | then |
 |---|---|
 | the row 11 line of `ssReplay` once more, on the tool with the anchor readout (section 8) | what the window that alarms holds and what the coast 5 s back holds, position and velocity: the measured need of step 5 on the host's records |
-| the user's answer: step 5 before run c, one run with both, or run c first | run c alone is expected to latch at 1320.9 s and hand back into the spoof some 15 s later. Step 5 is the fall-back on the alarming window's own coast, which its bank holds |
+| run c on the host: the separation on 80 epochs, `SS_ANCHOR_OWN` false as it ships | the latch at 1320.9 s, then a hold on the 5 s anchor: expected to keep part of the drag and to strand or hand back into the spoof, the measured need of the switch |
+| the user's word on `SS_ANCHOR_OWN`, with its cost: a false separation alarm on an older window becomes a hold to the limit | run d, row 11 with the switch true. Expected, an estimate: the nav back on the coast from before the drag, the spoofed GNSS refused while it moves away, a hand-back some 25 s after the spoof ends, the largest error 25 to 30 m against 147 m and 1.25 km on today's gate |
 | run b on the host, the split pool at today's values | the same log as before on any row already logged |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -298,6 +299,13 @@ Host-side, for the user:
   clause, and was run in the repository folder on the repository's
   constants. A command that depends on the path names the file that must
   come first and the line that checks it.
+- A runtime change goes to an independent reader before its first
+  commit, with the diff and what is already proven, and not after: the
+  anchor of step 5 passed its own tests and the suite, and the reader
+  still found that it made a false alarm a hold to the limit, that it
+  fired on the step back of a followed drag, and that it took windows of
+  the warm-up. A mechanism built ahead of the user's word ships switched
+  off.
 - A reference of the gate's outputs for a byte comparison is recorded
   before the first edit and while nothing else touches the runtime
   files; `cmp` on the two saved files is the comparison.
@@ -353,7 +361,7 @@ stay shared.
 | 2 | `tools/ssReplay` on run 14 for the B per window length, then on rows 6, 7 and 10 with tWin [1300 1400] for when each length would have alarmed | done, twice: on the repository's constants by the fault of my instruction, then on the host's. Both below |
 | 3 | split the constants and the window pool with every value unchanged | done: two banks in one pool, `SS_WINDOW_LENGTH` and `SS_NOMINAL_BIAS`. Twelve scenarios through the gate byte for byte the same as before, suite green, deploy check true |
 | 4 | the SS's own B and window length | the user chose 80 epochs. The code runs any length; `tests/test_ssOwnWindow.m` runs 40 and 3 beside a CPI of 10. On the host: the three runs below |
-| 5 | the anchor rule per detector | not built. For the separation: the alarming window's own coast, which its bank holds. One host run |
+| 5 | the anchor rule per detector | built for the separation behind a switch, `SS_ANCHOR_OWN`, false as it ships: a latch by the separation alone, on a window opened in armed NOMINAL before the anchor's, falls back on the oldest such window's own coast, every state with it. Switch off, or equal lengths: byte for byte as before on twelve scenarios. The CPI's anchor is as it was. On the host: run d, after run c |
 
 ```matlab
 % step 2, with the host's constants on the path
@@ -489,6 +497,7 @@ Step 4 on the host, in this order, each a run:
 |---|---|---|---|
 | a | as it is, today's gate | row 11, then the step 2 lines on its records | done, row 11 of section 2: followed by today's gate, 20.9 s for the separation on 80 epochs, and the CPI does not see 1.5 m/s |
 | b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | the same log, ssRatio and mode on every epoch: the split changed nothing |
+| d | as c, and `SS_ANCHOR_OWN = true` | row 11 | the same latch, the nav back on the coast from before the drag, the hold through the spoof and a hand-back after it: an estimate, see section 1 |
 | c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | an SS latch at the epoch of a; then a hold on an anchor 5 s back, which carries the drag's velocity: a hand-back into the spoof or a hold that drifts with it, the measured need of step 5 |
 
 The allowance for c: N and E as the host has them, and D from the clean
@@ -517,9 +526,27 @@ and a fall-back on a coast opened after that leaves position and
 velocity in the hold. The host's figures wait on the user's rerun of the
 row 11 line.
 
-Proposed to the user, not answered: step 5 before run c, and run c once
-with both, since run c alone is expected to latch at 1320.9 s and hand
-back into the spoof some 15 s later.
+Step 5 was built before run c and before the user's word, on the harness
+measurement and on row 11, and an independent review of it before its
+first commit found twelve points, four of which changed the design. It
+ships switched off, so that run c is the window alone and the switch a
+run of its own.
+
+| the review found | what was done |
+|---|---|
+| a false separation alarm on an older window is no longer a blip: the GNSS sits at K_FA sigma_SS plus B or more from the coast the nav is put on, and the bounded re-admission refuses it to the hold limit | nothing in code can tell it from a drag. It is the cost of the switch, written into the header of `CST_spfParam.m` and section 19 of `docs/HOST_DECISIONS.md`, and the user's to weigh: the allowance needs margin |
+| the branch also won on a CPI epoch: at the step back of a followed drag the older coasts ride the drag | the separation alone: with the CPI alarming the gate keeps the anchor |
+| windows of the warm-up and of a probation were eligible: a filter still converging, a trial, and for the first probation window a covariance capped at the short bound | only windows opened in armed NOMINAL from the arming or the hand-back epoch on, counted in `sys.nominalRun`; the pool reports the oldest alarming window no older than that |
+| the return check in COAST could read the fall-back as a wander against a long coast younger than the coast fallen back on | the same rule: the oldest long coast is then never more than one epoch younger. It also asks for a separation window no longer than the oldest long coast's shortest span, 160 epochs |
+| nothing told the two fall-backs apart afterwards, and `ssReplay` read the window with the largest ratio where the gate takes the oldest over its threshold | `info.eventOwnAnchor`, the log's `evOwnAnchor`, `matrixRow`'s line, and the replay's readout on the gate's own choice |
+
+Left open by it, both in section 19: the protection-level part of
+`coastBudgetExceeded` starts from the older coast and releases the
+host's reset sooner; the bound's floor on the clock bias is the older
+coast's, which the host's clock Q decides. The host's own run 14 backs
+the warm-up rule: its largest clean separations, north at 2992 to
+3005 s and down at 86 s, come seconds after an arming, on windows opened
+in the warm-up.
 
 `tools/ssReplay.m` keeps one bank of windows and reads every length from
 it. `README.md` says what it prints. Its first version dropped the latch

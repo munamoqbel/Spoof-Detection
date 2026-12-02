@@ -274,7 +274,8 @@ classdef STRUCT_SPF
 
         function [report] = setMonitorReport(alarmPerAxis, anyAlarm, ...
                 maxProtectionLevel, ssAlarm, cpiAlarm, cleanCloseFound, ...
-                cleanCloseSeparation, cleanCloseCovar, solveFault, ssRatio, cpiRatio, ssSeparation, ssSigma)
+                cleanCloseSeparation, cleanCloseCovar, solveFault, ssRatio, cpiRatio, ssSeparation, ssSigma, ...
+                ssAnchorFound, ssAnchorAge, ssAnchorSeparation, ssAnchorCovar)
 
             % Define structure
             report = struct( ...
@@ -290,7 +291,11 @@ classdef STRUCT_SPF
                 'ssRatio',              ssRatio, ...     % [1x3] max over windows of |d|/(k_FA sigma_SS); alarm at > 1
                 'cpiRatio',             cpiRatio, ...    % [1x3] q/T_N of the window(s) closed this epoch; alarm at > 1
                 'ssSeparation',         ssSeparation, ... % [1x3] d of the window with the largest SS margin per axis (m)
-                'ssSigma',              ssSigma);        % [1x3] its sigma_SS (m): the margin is |d| / (k_FA sigma_SS + B)
+                'ssSigma',              ssSigma, ...     % [1x3] its sigma_SS (m): the margin is |d| / (k_FA sigma_SS + B)
+                'ssAnchorFound',        logical(ssAnchorFound), ...  % a separation window no older than the caller allows alarmed
+                'ssAnchorAge',          ssAnchorAge, ...             % the age of the oldest that did, epochs, its open counted
+                'ssAnchorSeparation',   ssAnchorSeparation, ...      % [n x 1] its separation: the nav minus its coast
+                'ssAnchorCovar',        ssAnchorCovar);              % [n x n] its coast covariance
         end
 
         function [report] = zeroMonitorReport
@@ -303,7 +308,8 @@ classdef STRUCT_SPF
             zeroCovar = zeros(CST_gnssHybrid.NO_STATES, CST_gnssHybrid.NO_STATES);
 
             report = STRUCT_SPF.setMonitorReport(axisAlarm, alarm, ...
-                scalar, alarm, alarm, alarm, zeroState, zeroCovar, alarm, zeros(1, 3), zeros(1, 3), zeros(1, 3), zeros(1, 3));
+                scalar, alarm, alarm, alarm, zeroState, zeroCovar, alarm, zeros(1, 3), zeros(1, 3), zeros(1, 3), zeros(1, 3), ...
+                alarm, scalar, zeroState, zeroCovar);
         end
 
         function [poolOut] = closeAllWindows(poolIn)
@@ -464,7 +470,7 @@ classdef STRUCT_SPF
         end
 
         function [sys] = setSys(mode, coastCov, probSep, pool, anchor, ...
-                dwellCount, probationCount, coastCount, armed, armCount, longCoast, sigmaLatch, probationPastLimit)
+                dwellCount, probationCount, coastCount, armed, armCount, longCoast, sigmaLatch, probationPastLimit, nominalRun)
 
             % Define structure
             sys = struct( ...
@@ -481,8 +487,10 @@ classdef STRUCT_SPF
                 'longCoast',      longCoast, ...      % the long coasts of the return path (setLongCoast)
                 'sigmaLatch',     sigmaLatch, ...     % [n x 1] the coast's sigma at the latch: the floor of the
                                                       % bound the re-admission tests use (boundCoastCov)
-                'probationPastLimit', logical(probationPastLimit));     % the open probation's dwell counted passes on the
+                'probationPastLimit', logical(probationPastLimit), ...  % the open probation's dwell counted passes on the
                                                       % coast's own covariance, the hold limit passed: its hand-back is not certified
+                'nominalRun',     nominalRun);        % armed NOMINAL epochs in a row since the arming or the hand-back: the
+                                                      % separation windows opened within it may serve as the anchor of a latch
         end
 
         function [sys] = zeroSys
@@ -502,9 +510,10 @@ classdef STRUCT_SPF
             longCoast = STRUCT_SPF.zeroLongCoast;
             sigmaLatch = zeros(n, 1);
             probationPastLimit = false;
+            nominalRun = 0.0;
 
             sys = STRUCT_SPF.setSys(mode, coastCov, probSep, pool, ...
-                anchor, dwellCount, probationCount, coastCount, armed, armCount, longCoast, sigmaLatch, probationPastLimit);
+                anchor, dwellCount, probationCount, coastCount, armed, armCount, longCoast, sigmaLatch, probationPastLimit, nominalRun);
         end
 
         %% ---------------- telemetry / commands ----------------
@@ -534,7 +543,7 @@ classdef STRUCT_SPF
                 eventProbationVetoed, eventHandback, anchorMissing, coastEpochs, ...
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
-                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma)
+                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor)
 
             % Define structure
             info = struct( ...
@@ -575,8 +584,11 @@ classdef STRUCT_SPF
                 'longSigma',             longSigma, ...      % [1x2] m: that coast's sigma on N and E
                 'longAge',               uint32(longAge), ... % epochs since that coast started, 0 with none
                 'ssSeparation',          ssSeparation, ...  % [1x3] m: the separation d of the window with the largest SS margin per axis
-                'ssSigma',               ssSigma);          % [1x3] m: its sigma_SS; the margin is |d| / (K_FALSE_ALERT sigma_SS + B),
+                'ssSigma',               ssSigma, ...       % [1x3] m: its sigma_SS; the margin is |d| / (K_FALSE_ALERT sigma_SS + B),
                                                             % so a clean run's largest |d| is the B the host sets (NOMINAL_BIAS)
+                'eventOwnAnchor',        logical(eventOwnAnchor));   % with eventLatched: the fall-back was on the alarming separation
+                                                            % window's own coast, not on the anchor; eventAnchorEpoch is then the
+                                                            % epoch that window opened, where for the anchor it is its last refresh
         end
 
         function [info] = zeroInfo
@@ -616,6 +628,7 @@ classdef STRUCT_SPF
             longAge               = uint32(0);
             ssSeparation          = zeros(1, 3);
             ssSigma               = zeros(1, 3);
+            eventOwnAnchor        = false;
 
             % Define structure
             info = STRUCT_SPF.setInfo(mode, ssAlarm, cpiAlarm, ...
@@ -624,7 +637,7 @@ classdef STRUCT_SPF
                 eventProbationVetoed, eventHandback, anchorMissing, coastEpochs, ...
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
-                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma);
+                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor);
         end
 
         function [command] = setCommand(startTrial)

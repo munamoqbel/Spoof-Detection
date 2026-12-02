@@ -64,6 +64,9 @@ if info.eventProbationStarted, spfLog.evProbStart(end+1) = k; end
 if info.eventProbationVetoed,  spfLog.evVeto(end+1)      = k; end
 if info.eventHandback,         spfLog.evHandback(end+1)  = k; end
 if info.anchorMissing,         spfLog.evNoAnchor(end+1)  = k; end
+if isfield(info, 'eventOwnAnchor') && isfield(spfLog, 'evOwnAnchor')   % a gate or a log from before the field has neither
+    if info.eventOwnAnchor, spfLog.evOwnAnchor(end+1) = k; end
+end
 if isfield(info, 'eventReturn')
     if info.eventReturn,   spfLog.evReturn(end+1) = k; end
     if info.returnChecked

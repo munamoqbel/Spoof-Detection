@@ -242,7 +242,7 @@ epoch at a time at 1e-3 on all rows, while the CPI latches from about
 against the coast over the last N epochs (the pool's windows, S with the
 bounded covariance, a zero increment so the SS stays silent, B and T_N as
 in NOMINAL) to stay below T_N: GNSS the monitors would latch on is not
-re-admitted. With 5 m range rows and B = 5 m this refuses offsets from
+re-admitted. With 5 m range rows and the allowance B of that run this refuses offsets from
 about 14 m, below what the gate detects, and admits clean GNSS after a
 real coast whose drift stays below about 13 m, some 100 s on this INS;
 beyond that the gate stays in COAST until the hold limit, then re-admits as above.
@@ -403,7 +403,7 @@ flag off and empty floors, stand unchanged.
 
 ## 14. The monitors' S carries the gate's covariance
 
-Two latches survived on the clean 2000 s run with B at [8 8 10] and the
+Two latches survived on the clean 2000 s run with the allowance B and the
 floors in, at 446 s on D and at 1262 s on E, and the host's R was scaled
 on neither (`tools/measNoiseCheck`; `tools/cpiReplay` with the mode
 `host` reads the same sums): what the gate reads is the host's S with
@@ -1003,7 +1003,7 @@ it, as on a return, when three things hold:
 
 | condition | why |
 |---|---|
-| the CPI is silent on that epoch | with the CPI alarming the event is in the last innovations and the anchor is the coast for it; at the step back of a followed drag the older coasts ride the drag |
+| the CPI does not alarm on that epoch | with the CPI alarming the event is in the last innovations and the anchor is the coast for it; at the step back of a followed drag the older coasts ride the drag |
 | the window opened before the anchor's, more than `WINDOW_LENGTH` increments back | otherwise the anchor is the older coast |
 | the window opened in armed NOMINAL, from the arming or the hand-back epoch on | a window of the warm-up is a filter still converging, a window of a probation a trial or the coast of the hold just left: both are watched, neither is an anchor. The host's largest clean separations sit on warm-up windows just after an arming |
 

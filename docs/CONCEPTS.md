@@ -103,7 +103,7 @@ raw innovation against.
   window's `P+`).
 - **A latch by the separation alone on an older window** (`SS_ANCHOR_OWN`,
   off in the repository): the anchor's coast opened `WINDOW_LENGTH` epochs
-  before the latch. When the solution separation alarms, the CPI silent, on a
+  before the latch. When the solution separation alarms and the CPI does not, on a
   window that opened before that, which only a separation window longer than
   the CPI's can hold, and in armed NOMINAL since the arming or the hand-back,
   the gate falls back on the oldest such window's own coast instead: its

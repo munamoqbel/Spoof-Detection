@@ -63,7 +63,7 @@ function [res] = ssReplay(spfMeasLog, propTelLog, tKf, spfLog, windows, nominalB
 %   the latch a fall-back on it would carry, and how many windows are over their threshold; of the coast
 %   WINDOW_LENGTH increments back, the one the CPI's clean close hands to the anchor, the same two; and the
 %   difference, what stays in the hold when the gate falls back on the second. The gate falls back on the second, and
-%   with CST_spfParam.SS_ANCHOR_OWN on the first when it is older than the anchor's and the CPI is silent on that epoch.
+%   with CST_spfParam.SS_ANCHOR_OWN on the first when it is older than the anchor's and the CPI does not alarm on that epoch.
 %   With a log, the replay at the gate's own SS_WINDOW_LENGTH with the K_FALSE_ALERT and SS_NOMINAL_BIAS on the path
 %   is set against the log's ssRatio on the armed epochs, the SS_WINDOW_LENGTH - 1 epochs from each hand-back left out and
 %   counted: equal when the log was made by this gate on these records with the constants on the path. A difference
@@ -598,7 +598,7 @@ if ~isempty(tWin)
         end
         fprintf('   the separation is the nav minus the INS-only coast from the window''s open: a fall-back on that coast takes it out of the nav, on every\n');
         fprintf('   state. The gate falls back on the CPI''s clean close, and what the older window holds beyond it stays in the hold, the velocity for its\n');
-        fprintf('   length. With SS_ANCHOR_OWN it falls back on the first instead, when that window is older than the anchor''s and the CPI is silent on\n');
+        fprintf('   length. With SS_ANCHOR_OWN it falls back on the first instead, when that window is older than the anchor''s and the CPI does not alarm on\n');
         fprintf('   that epoch; the windows read here are those opened in armed NOMINAL from the arming or the hand-back epoch on\n');
     end
 end

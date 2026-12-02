@@ -219,8 +219,8 @@
 % a hold that starts on it keeps the drag (tools/ssReplay reads both
 % coasts at the first alarm of a spoofed run). With SS_ANCHOR_OWN the gate
 % falls back instead on the own coast of the oldest separation window that
-% alarms, every state with it, when three things hold. The CPI is silent
-% on that epoch: with the CPI alarming the event is in the last
+% alarms, every state with it, when three things hold. The CPI does not
+% alarm on that epoch: with the CPI alarming the event is in the last
 % innovations and the anchor is the coast for it, and at the end of a
 % followed drag the older coasts ride the drag. The window opened before
 % the anchor's. And it opened in armed NOMINAL, from the arming or the

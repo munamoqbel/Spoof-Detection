@@ -29,13 +29,13 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the row 11 line of `ssReplay` once more, on the tool with the anchor readout (section 8) | what the window that alarms holds and what the coast 5 s back holds, position and velocity: the measured need of step 5 on the host's records |
-| run c on the host: the separation on 80 epochs, `SS_ANCHOR_OWN` false as it ships | the latch at 1320.9 s, then a hold on the 5 s anchor: expected to keep part of the drag and to strand or hand back into the spoof, the measured need of the switch |
-| the user's word on `SS_ANCHOR_OWN`, with its cost: a false separation alarm on an older window becomes a hold to the limit | run d, row 11 with the switch true. Expected, an estimate: the nav back on the coast from before the drag, the spoofed GNSS refused while it moves away, a hand-back some 25 s after the spoof ends, the largest error 25 to 30 m against 147 m and 1.25 km on today's gate |
 | run b on the host, the split pool at today's values | the same log as before on any row already logged |
+| run c on the host, after b: the separation on 80 epochs, `SS_ANCHOR_OWN` false as it ships | the latch at 1320.9 s, then a hold on the 5 s anchor, which by the host's readout of section 8 takes back a fifth of the drag and keeps 0.84 m/s of its speed: expected to hand back into the spoof within some 15 s or to hold on a coast that moves with it, the measured need of the switch |
+| run d on the host, after c, which the user agreed to make: as c with `SS_ANCHOR_OWN = true`. Its cost stands: a false separation alarm on an older window becomes a hold to the limit | Expected, an estimate: the same latch, the nav back on the coast from before the drag, the spoofed GNSS refused while it moves away, a hand-back some 25 s after the spoof ends, the largest error 25 to 30 m against 147 m and 1.25 km on today's gate. If the coast has left the truth by more than the re-admission admits when the spoof ends, the hold runs to its limit instead: section 10 |
+| the user's word on the arming count: three documents say what `ARM_EPOCHS` the host runs | it stays, or the three lines say only that the host runs longer than the repository |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
-| the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check |
+| the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check. |
 
 ## 2. The injection matrix
 
@@ -329,6 +329,19 @@ Host-side, for the user:
   not understood. A result is first said in two or three plain
   sentences, each term given its meaning once, and the user is asked
   for one thing at a time.
+- The suite runs under Octave, which accepts what MATLAB refuses.
+  `STRUCT_SPF.m` went to the user with 21 comment-only lines inside
+  continued `struct(...)` calls; MATLAB ends the statement on such a
+  line, and the user moved the comments by hand to make the file load.
+  Inside a continued statement a comment line is a continuation line of
+  its own, three dots and then the comment. `tests/test_matlabSyntax.m`
+  reads every file for this and for the operators and keywords Octave
+  alone has. A text check sees syntax only: what the two compute
+  differently is still read from the code and settled by the user's run.
+- The user was told that one older line of the documents named an
+  allowance of the host. A search of every document found two more, in
+  sections 9 and 14 of `docs/HOST_DECISIONS.md`, reworded since. "One
+  line" is said after the search, not from the line at hand.
 
 ## 7. The session's environment
 
@@ -337,8 +350,8 @@ installs it. Before the suite:
 `apt-get update -qq` and
 `apt-get install -y -qq --no-install-recommends octave octave-statistics libopenblas0`,
 about two minutes. This gives Octave 8.4 with statistics 1.6.3 on
-OpenBLAS, on which the suite reads 37 of 37 in about 25 minutes, up to
-45 when other jobs share the four cores.
+OpenBLAS, on which the suite reads 39 of 39 in about 25 minutes, up to
+50 when other jobs share the four cores.
 
 A rewrite of pushed commits, done once on the user's word to take lines
 out of the history: each commit rebuilt from its own snapshot,
@@ -504,8 +517,8 @@ Step 4 on the host, in this order, each a run:
 |---|---|---|---|
 | a | as it is, today's gate | row 11, then the step 2 lines on its records | done, row 11 of section 2: followed by today's gate, 20.9 s for the separation on 80 epochs, and the CPI does not see 1.5 m/s |
 | b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | the same log, ssRatio and mode on every epoch: the split changed nothing |
-| d | as c, and `SS_ANCHOR_OWN = true` | row 11 | the same latch, the nav back on the coast from before the drag, the hold through the spoof and a hand-back after it: an estimate, see section 1 |
 | c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | an SS latch at the epoch of a; then a hold on an anchor 5 s back, which carries the drag's velocity: a hand-back into the spoof or a hold that drifts with it, the measured need of step 5 |
+| d | as c, and `SS_ANCHOR_OWN = true` | row 11 | the same latch, the nav back on the coast from before the drag, the hold through the spoof and a hand-back after it: an estimate, see section 1 |
 
 The allowance for c: N and E as the host has them, and D from the clean
 need at 80 epochs with the host's margin: that need is 7.72 m, three
@@ -530,8 +543,34 @@ opened inside the drag, inherited the drag's velocity and separates from
 nothing. So a followed drag is seen only by a window that opened before
 the nav took the drag's velocity, which is what a longer window buys,
 and a fall-back on a coast opened after that leaves position and
-velocity in the hold. The host's figures wait on the user's rerun of the
-row 11 line.
+velocity in the hold.
+
+The host's figures, from the user's rerun of the row 11 line on that
+tool, with the allowance of run c, at the first alarm on E while the
+spoof is on. The velocity is the east velocity state's; the positions
+are in the user's printout and are given here as shares.
+
+| separation window, epochs | 40 | 80 | 120 | 160 | 240 |
+|---|---|---|---|---|---|
+| first alarm, s | 1319.8 | 1320.9 | 1320.9 | 1320.9 | 1321.4 |
+| age of the oldest window over its threshold, s | 19.0 | 21.5 | 21.0 | 20.5 | 21.5 |
+| windows over their threshold on that epoch | 1 | 8 | 6 | 3 | 6 |
+| that window's coast sigma on E, m | 3.69 | 3.96 | 3.91 | 3.86 | 3.97 |
+| the velocity it holds, m/s | 0.951 | 1.049 | 1.046 | 1.026 | 1.075 |
+| the velocity the coast 5.0 s back holds, m/s | 0.210 | 0.210 | 0.210 | 0.210 | 0.204 |
+| the velocity left in the hold by a fall-back on that coast, m/s | 0.740 | 0.839 | 0.836 | 0.816 | 0.871 |
+| share of the window's position the coast 5.0 s back takes back | 21 % | 19 % | 19 % | 20 % | 18 % |
+
+At 80 epochs the window that alarms opened at 1299.4 s, 0.6 s before the
+onset: its coast holds none of the drag, and the nav had by then taken
+0.70 of the drag's 1.5 m/s. The anchor, the coast 5 s back, takes back a
+fifth of the position and a fifth of the velocity. The other four fifths
+stay in the hold: the held nav starts displaced and goes on east at
+0.84 m/s, the spoofed GNSS leaves it at 0.66 m/s from some ten metres
+away, at the edge of what the bounded re-admission admits. That is the
+measured need of step 5 on the host's records, before any run with it:
+run c shows what the gate does with such a hold, run d the fall-back on
+the window itself.
 
 Step 5 was built before run c and before the user's word, on the harness
 measurement and on row 11, and an independent review of it before its

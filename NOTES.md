@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's change in the host: the feedback written by the one setKF call of each epoch let through to the mechanisation in COAST, in PROBATION and on the latch epoch, position, velocity and attitude, as in NOMINAL. The check of section 8 showed that it is withheld there | run d again, with the same block of lines and `matrixRow`: the nav turning back at the latch and reaching the coast within the drain, the spoof refused until it ends. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the lines of the host where the mechanisation takes the position, velocity and attitude feedback, with the conditions around them, asked of the user. The host's 2 Hz lines after the gate and its setKF, shown in the chat, follow the wiring skeleton: the drain's feedback is written there on every COAST and PROBATION epoch, so it is withheld further on. Then the change: that feedback let through in COAST and on the latch epoch as in NOMINAL, and in PROBATION the rule of the row below | run d again, with the same block of lines and `matrixRow`: the nav turning back at the latch and reaching the coast within the drain, the spoof refused until it ends. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
@@ -348,6 +348,13 @@ Host-side, for the user:
   half second before it, so that number is the nav before any
   correction, and it is the same in run d. What a printed number is
   averaged over is read from the tool before it is quoted.
+- The user's picture of the hold was the first design: nothing fed back
+  in COAST, as on an epoch without rows, with the drain read as the
+  state fading inside the filter. The drain was never said as its two
+  halves, a share out of the filter's state and the same share into the
+  mechanisation, and that without the second the correction is deleted,
+  not drained. A rule that replaces another is explained against the one
+  it replaces.
 - `docs/HOST_2HZ_WIRING.m` carried two lines of the design from before
   the drain, "position/velocity feedback zero" in COAST and
   "COAST/PROBATION produce no feedback", beside the drain that replaced

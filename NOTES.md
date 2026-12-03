@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's choice of how the latch correction reaches the navigation output, section 8: the whole of it on the latch epoch, recommended, or the drain with the host's fast side left in its aided mode through the hold. Where it is lost is found: the host's fast side takes feedback in its aided mode only and goes to its inertial mode while the gate is in COAST or PROBATION, the latch epoch included, while its 2 Hz side goes on taking the drain's share out of the filter's states | the choice written into `docs/HOST_2HZ_WIRING.m` and `docs/HOST_DECISIONS.md` section 2 and emulated in `tests/hostSplitSim.m` with a case in `tests/test_feedback_split.m`, a code commit; then the user's change in the host, run d again with the block of lines of section 8 and `matrixRow`, then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the user's change in the host for the second way of section 8, the correction held in the filter's states through the hold: the call of the latch epoch and the calls of COAST and PROBATION take the host's case without rows, the states whole and no feedback, the commit's call stays the normal split; nothing on the fast side | run d again with the block of lines of section 8, which now also prints the estimate, the nav with the filter's state taken out: the estimate on the coast through the spoof and the mode in COAST until after it, the output uncorrected until the hand-back. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. Before the next code commit the harness host gets this variant, nothing fed on the latch epoch and none in the hold, with a case in `tests/test_feedback_split.m`, and the two documents say it. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
@@ -657,6 +657,28 @@ user's idea of applying it with the latch. It needs no feedback in the
 inertial mode, it leaves nothing under the trial, and it does not
 depend on the feedback gain.
 
+The user's answer, and the decision for now: the second way. The share
+of the feedback per epoch is there, by the host's designers, so that a
+large feedback does not make the system oscillate, and the user will not
+put a whole correction into the mechanisation in one step without
+knowing what that opens. Agreed: the second way changes nothing in that
+loop and nothing on the fast side, it puts the gate's logic right on
+the host, and it leaves nothing under the trial. Its cost is accepted
+for now and is to be said with every row: the output is not protected
+through the hold, it is put right after the hand-back in the usual
+shares. Rows are then read on two errors, the output's and the
+estimate's. The output through the hold is a later decision of its own;
+one way that is no loop is to publish the nav with the filter's states
+taken out while the gate holds.
+
+What the host receives, as the user asked it: at a latch the filter's
+own state with the GNSS's doing since the clean point taken out, which
+is how far the nav stands from the INS-only path from that point, and
+that path's covariance; nothing through the hold; at the commit the
+state and covariance of the host's own trial filter, which started on
+the coast and took the GNSS for the probation. The gate stores no
+navigation solution of its own, only the sums of what the updates did.
+
 The block of lines, for the rerun:
 
 ```matlab
@@ -664,10 +686,11 @@ r = runInj11d;  rec = recSPFmeasInj11d;  t = r.t(:);  tk = r.tKf(:);
 lat = interp1(r.tTrue(:), r.truePos(:, 1), t);  lon = interp1(r.tTrue(:), r.truePos(:, 2), t);
 eE = (r.navPos(:, 2) - lon) .* 6378137 .* cos(lat);
 base = t >= 1240 & t < 1300 & isfinite(eE);  eE = eE - mean(eE(base));
-for k = find(tk >= 1319 & tk <= 1340)'
+for k = find(tk >= 1319 & tk <= 1430)'
+    if tk(k) > 1326 && mod(k, 4) ~= 0, continue, end
     [~, i] = min(abs(t - tk(k)));
     if iscell(rec), s = rec{k}; else, s = rec(k); end
-    fprintf('%8.2f s  mode %d  nav E %+7.1f m  filter state E %+8.2f m  %+7.3f m/s\n', tk(k), spfLogInj11d.mode(k), eE(i), s.priorState(2), s.priorState(5));
+    fprintf('%8.2f s  mode %d  nav E %+7.1f m  filter state E %+8.2f m  estimate E %+7.1f m\n', tk(k), spfLogInj11d.mode(k), eE(i), s.priorState(2), eE(i) - s.priorState(2));
 end
 ```
 

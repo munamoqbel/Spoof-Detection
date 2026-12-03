@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's change in the host for the second way of section 8, the correction held in the filter's states through the hold: the call of the latch epoch and the calls of COAST and PROBATION take the host's case without rows, the states whole and no feedback, the commit's call stays the normal split; nothing on the fast side | run d again with the block of lines of section 8, which now also prints the estimate, the nav with the filter's state taken out: the estimate on the coast through the spoof and the mode in COAST until after it, the output uncorrected until the hand-back. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. Before the next code commit the harness host gets this variant, nothing fed on the latch epoch and none in the hold, with a case in `tests/test_feedback_split.m`, and the two documents say it. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the user's answer: whether the host's fast side can stay in its aided mode while the gate is in COAST or PROBATION, which is what the drain, the third way of section 8, needs. The user's requirement, said after the second way had been agreed: the nav through the hold at the IMU's own drift at least. The second way does not give that after a followed drag | with a yes: the fast side no longer put into its inertial mode by the gate, the 2 Hz calls as they are in COAST, and in PROBATION the host's case without rows, the states whole and nothing fed, so that nothing moves under the trial: the harness host's own behaviour, checked by `tests/test_feedback_split.m`. Then run d again with the block of lines of section 8 and `matrixRow`: the nav sliding onto the coast after the latch and the spoof refused until it ends; then run c again, the two anchors compared for the first time; later the rows of the matrix that latch, 3, 4, 9, 10 and 11. With a no: the whole correction on the latch epoch, or a short aided stretch after a latch for the drain alone. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
@@ -348,6 +348,15 @@ Host-side, for the user:
   half second before it, so that number is the nav before any
   correction, and it is the same in run d. What a printed number is
   averaged over is read from the tool before it is quoted.
+- The second way, the correction held in the filter, was agreed as
+  right for now before the user had been asked what the nav has to be
+  through the hold. The requirement, the IMU's own drift, rules it out
+  after a followed drag. The requirement is asked before the ways are
+  weighed, and a cost is said in the user's terms: what the nav error
+  is, in metres, as the hold goes on.
+- A notes edit was refused once more: it gave the drain's timing, from
+  which the host's feedback gain follows. No timing of the drain and no
+  share per epoch goes into the repository.
 - The user's picture of the hold was the first design: nothing fed back
   in COAST, as on an epoch without rows, with the drain read as the
   state fading inside the filter. The drain was never said as its two
@@ -670,6 +679,23 @@ shares. Rows are then read on two errors, the output's and the
 estimate's. The output through the hold is a later decision of its own;
 one way that is no loop is to publish the nav with the filter's states
 taken out while the gate holds.
+
+Taken back one message later. The user had not understood the cost,
+and then gave the requirement: the nav through the hold at least at the
+IMU's own drift. The second way does not give that after a followed
+drag. COAST cuts the GNSS off, so the spoof adds nothing more, but what
+it put into the nav before the alarm stays there until a correction
+takes it out: a position and a velocity, so the nav of the hold is that
+position plus that velocity times the hold plus the IMU's drift, some
+100 m after 80 s on row 11. A velocity left in the nav is also what
+made 1.25 km of run a's hold of 616 s. After a step caught at once the
+nav has taken a few metres and the second way is near the IMU's drift;
+after a drag it is not. What gives the IMU's drift in shares and
+without a step is the third way, the drain, and it needs the fast side
+to take feedback through the hold: asked of the user as staying in the
+aided mode while the gate holds, which is how the host ran with the
+GNSS present before the gate. The drain cannot oscillate: nothing is
+measured in the hold, a fixed amount is handed over in shrinking shares.
 
 What the host receives, as the user asked it: at a latch the filter's
 own state with the GNSS's doing since the clean point taken out, which

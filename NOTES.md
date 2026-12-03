@@ -749,8 +749,8 @@ on, since the host's own mode now lags it by the countdown.
 The user keeps the fast side aided through a probation that falls
 inside the countdown as well, so that the mode does not toggle; nothing
 is fed there, the case without rows writing no position, velocity or
-attitude feedback, which the user was asked to confirm for the host's
-own function. The aided condition is then NOMINAL or the countdown
+attitude feedback, which the user confirmed on the host's own function:
+those nine rows are zero in it and the cumulative rows are carried over. The aided condition is then NOMINAL or the countdown
 pending, the flag taken before the decrement. The user's draft of the
 2 Hz lines had the two calls' cases exchanged, the hold's call through
 the normal case always and the latch's through the flag: said, with what
@@ -777,6 +777,13 @@ that path's covariance; nothing through the hold; at the commit the
 state and covariance of the host's own trial filter, which started on
 the coast and took the GNSS for the probation. The gate stores no
 navigation solution of its own, only the sums of what the updates did.
+
+For the first run with the countdown the user logs it per 2 Hz call, the
+time, the count before its decrement and the two flags, in a log of the
+MATLAB target only: the count set at the latch, running down on COAST
+epochs, standing still in a probation and at zero after is then read
+beside the nav, and a nav that does not move is told apart from a flag
+that was not set.
 
 The block of lines, for the rerun:
 

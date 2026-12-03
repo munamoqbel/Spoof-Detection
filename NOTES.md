@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the lines of the host where the mechanisation takes the position, velocity and attitude feedback, with the conditions around them, asked of the user. The host's 2 Hz lines after the gate and its setKF, shown in the chat, follow the wiring skeleton: the drain's feedback is written there on every COAST and PROBATION epoch, so it is withheld further on. Then the change: that feedback let through in COAST and on the latch epoch as in NOMINAL, and in PROBATION the rule of the row below | run d again, with the same block of lines and `matrixRow`: the nav turning back at the latch and reaching the coast within the drain, the spoof refused until it ends. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the user's choice of how the latch correction reaches the navigation output, section 8: the whole of it on the latch epoch, recommended, or the drain with the host's fast side left in its aided mode through the hold. Where it is lost is found: the host's fast side takes feedback in its aided mode only and goes to its inertial mode while the gate is in COAST or PROBATION, the latch epoch included, while its 2 Hz side goes on taking the drain's share out of the filter's states | the choice written into `docs/HOST_2HZ_WIRING.m` and `docs/HOST_DECISIONS.md` section 2 and emulated in `tests/hostSplitSim.m` with a case in `tests/test_feedback_split.m`, a code commit; then the user's change in the host, run d again with the block of lines of section 8 and `matrixRow`, then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
@@ -628,6 +628,34 @@ the coast the gate named: a few metres of difference after a step
 caught at once, everything after a followed drag. Rows 9 and 10 of
 section 2 are to be read again after the change, and runs c and d say
 nothing yet about the anchor rule.
+
+Where it is lost, found by the user: the host's fast side takes
+feedback in its aided mode only, and is put into its inertial mode while
+the gate is in COAST or PROBATION, from the epoch of the latch on. That
+was the first design, no feedback in the hold, as on an epoch without
+rows, and it stayed when the drain replaced it at 2 Hz. The user would
+rather not feed the mechanisation in its inertial mode, a change of the
+host's design.
+
+What the gate needs and what the vehicle needs are two things. The gate
+reads the innovations against the filter's estimate, the mechanisation
+with the filter's states taken out: that estimate has to stay on the
+coast. The vehicle flies on the mechanisation alone. Three ways keep
+the estimate right, and they differ in the output:
+
+| way | on the latch epoch | through the hold | the navigation output | what the host changes |
+|---|---|---|---|---|
+| the whole correction on the latch epoch, recommended | the feedback is the whole of `nav.state`, every row, nothing left in the states; the fast side takes it before it goes inertial | nothing to feed, nothing to drain: the hold is an outage | on the coast at once, with one step of the size of the correction | one call with the full state as feedback, and the inertial mode one application later on an epoch with `nav.applyCorrection`; a return in COAST is the same case |
+| the correction held in the states | the states take `nav.state` whole, no feedback | the states kept, neither reduced nor fed | on the nav of the latch, drifting on with the drag's velocity, until after the hand-back | the hold's branch stops reducing the states; nothing on the fast side |
+| the drain, the documents' design | the usual share | the fast side stays in its aided mode and takes the drain's share each epoch | on the coast within the drain, smoothly | the fast side not put into its inertial mode by the gate; and the rule for PROBATION of section 1 |
+| what runs today | the usual share, not taken | the states reduced, nothing taken | on the nav of the latch | the estimate itself is lost: no hold |
+
+The second is the user's own idea of holding the error to the commit:
+right for the gate's decisions, and the output stays wrong for the
+whole hold, some 100 m at the end of row 11's spoof. The first is the
+user's idea of applying it with the latch. It needs no feedback in the
+inertial mode, it leaves nothing under the trial, and it does not
+depend on the feedback gain.
 
 The block of lines, for the rerun:
 

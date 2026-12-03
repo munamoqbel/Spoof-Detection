@@ -136,7 +136,16 @@
 %   fixed, so what is left after n drained epochs is (1-GAIN)^(n+1) of the
 %   velocity correction whatever its size, and the position follows it.
 %   It is paused in PROBATION, where nothing may move under the trial, and
-%   resumes after a veto. What is left at its end stays in KF.states: the
+%   resumes after a veto. A host that does not want its fast side to change
+%   mode for such a probation keeps it aided while the countdown is
+%   pending, drainPending = (drainLeft > 0) taken BEFORE the decrement:
+%   aided when (mode == NOMINAL) || drainPending. Nothing is fed in that
+%   probation all the same, since the case without rows writes no position,
+%   velocity or attitude feedback, which is the one thing this relies on.
+%   The flag of the epoch decides for the feedback written on that epoch,
+%   so one read after the decrement would drop the last share. The
+%   countdown and its flags are the host's: they are not part of the
+%   gate's telemetry. What is left at its end stays in KF.states: the
 %   estimate keeps it, the output does not get it before the commit, so
 %   DRAIN_EPOCHS is chosen for the share of a followed spoof's velocity
 %   that may stay in the output through a hold. The gate is not touched by

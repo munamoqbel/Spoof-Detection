@@ -746,6 +746,19 @@ end stays in the filter's states. The user was told to take the sign
 that no GNSS is used from the gate's mode, which says so from the alarm
 on, since the host's own mode now lags it by the countdown.
 
+The user keeps the fast side aided through a probation that falls
+inside the countdown as well, so that the mode does not toggle; nothing
+is fed there, the case without rows writing no position, velocity or
+attitude feedback, which the user was asked to confirm for the host's
+own function. The aided condition is then NOMINAL or the countdown
+pending, the flag taken before the decrement. The user's draft of the
+2 Hz lines had the two calls' cases exchanged, the hold's call through
+the normal case always and the latch's through the flag: said, with what
+each does wrong, a drain under the trial and a commit that feeds
+nothing. The countdown, its flag and its length are the host's own: not
+in the gate's telemetry and not in the gate's constants file. The gate
+itself is unchanged by all of this.
+
 `tests/test_feedback_split.m` case 6 runs it on the harness host, whose
 scenario has three vetoed probations inside the countdown: the estimate
 and the events are the bare host's, 45 aided epochs in the hold for a

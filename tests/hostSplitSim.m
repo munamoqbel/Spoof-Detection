@@ -1,4 +1,4 @@
-function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast, drainProbation, holdCase)
+function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast, drainProbation, holdCase, drainEpochs)
 %HOSTSPLITSIM  Test harness: a host with the REAL feedback split of setKF
 %              (stateFB = GAIN*x+, states = x+ - GAIN*x+), following the
 %              gate contract in docs/HOST_2HZ_WIRING.m.
@@ -27,12 +27,26 @@ function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast,
 %                   'kept'   nothing in the hold, and nav.state held whole in
 %                            KF.states from the latch to the commit, neither
 %                            split nor fed (the drain flags are not read)
+%                   'window' the drain for a fixed number of COAST epochs
+%                            after a correction, the fast side kept in its
+%                            aided mode for them and fed by the drain alone,
+%                            then inertial with what is left held in
+%                            KF.states: a countdown of drainEpochs set on an
+%                            epoch with nav.applyCorrection that stays out of
+%                            NOMINAL, run down on COAST epochs, paused in
+%                            PROBATION (nothing moves under the trial) and
+%                            cleared in NOMINAL (the drain flags are not read)
 %                   'lost'   nothing in the hold, while the 2 Hz side goes on
 %                            writing the split: the share leaves KF.states on
 %                            the latch epoch and on every drained epoch and
 %                            reaches nothing (WRONG: the correction fades out
 %                            of the estimate; measured on a host, included to
 %                            demonstrate)
+%   drainEpochs     the countdown of 'window', in COAST epochs; not read by
+%                   the other cases
+%
+% OUTPUT out also holds aided [1 x N], true on the epochs whose feedback the
+%   mechanization takes ('window': NOMINAL and the epochs of the countdown).
 %
 % OUTPUT out: estimate [n x N] (fed + r), output [n x N] (fed), residual
 %   [n x N] (r), mode [1 x N], ev.* as recovery_nav_sim, latchState [n x 1]
@@ -46,6 +60,8 @@ sys.coastCov = P0;
 sys.anchor   = STRUCT_SPF.setAnchor(true, zeros(n, 1), P0, uint32(0));
 
 fed = zeros(n, 1);                 % mechanization corrections (output)
+drainLeft = 0;                     % 'window': COAST epochs of drain still to run
+out.aided = true(1, N);
 r   = zeros(n, 1);  P  = P0;       % operational KF.states / covariance
 t   = zeros(n, 1);  tP = P0;       % trial
 mode = CST_spfMode.NOMINAL;
@@ -81,6 +97,18 @@ for k = 1:N
 
     % ---- host: ONE setKF per epoch on the operational KF ----
     holding = (mode ~= CST_spfMode.NOMINAL);         % the mode AFTER the gate call: the hold starts on the latch epoch
+    newCorrection = tel.nav.applyCorrection && holding;       % a latch, or a return in COAST
+    if strcmp(holdCase, 'window')
+        if newCorrection
+            drainLeft = drainEpochs;                 % a correction to hand over: the countdown starts again
+        elseif ~holding
+            drainLeft = 0;                           % NOMINAL: no hold, no countdown
+        end
+        draining = (mode == CST_spfMode.COAST) && (drainLeft > 0);
+        out.aided(k) = ~holding || draining;         % the fast side inertial for the rest of the hold
+    else
+        draining = false;
+    end
     if tel.nav.applyCorrection                       % LATCH, RETURN or COMMIT
         xs  = tel.nav.state;
         if holding && strcmp(holdCase, 'whole')
@@ -96,6 +124,12 @@ for k = 1:N
         if tel.info.eventLatched && ~any(out.latchState), out.latchState = xs; end
     elseif ~inProbation && (mode == CST_spfMode.NOMINAL)   % normal update
         fed = fed + gain * xPlus;  r = xPlus - gain * xPlus;  P = PPlus;
+    elseif strcmp(holdCase, 'window')                % operational KF coasts: the drain while the countdown runs
+        r = rBar;  P = PBar;
+        if draining
+            fed = fed + gain * r;  r = r - gain * r;
+            drainLeft = drainLeft - 1;
+        end % ELSE the countdown is over, or a probation: what is left stays in the states, nothing fed
     else                                             % operational KF coasts
         r = rBar;  P = PBar;
         if ((mode == CST_spfMode.COAST && drainCoast) || ...

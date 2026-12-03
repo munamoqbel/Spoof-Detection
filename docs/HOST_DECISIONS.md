@@ -40,8 +40,8 @@ cumulative rule in every case.
 | NOMINAL, invalid update | none | zero | zero | as today | to the gate: `numMeas = 0`, `xPost = xPrior`, `PPost = PPrior` |
 | LATCH (NOMINAL -> COAST) | `nav.applyCorrection`, `info.eventLatched` | `GAIN * nav.state` | `nav.state - GAIN * nav.state` | `nav.covar` (anchor coast covariance) | discarded |
 | COAST (stays) | none | `GAIN * states_extrap` (drain) | `states_extrap - GAIN * states_extrap` | input `KF.covariance` unchanged (extrapolated) | discarded; only `y, H, R, numMeas` feed the gate |
-| COAST -> PROBATION | `kfCommand.startTrial`, `info.eventProbationStarted` | drain, as COAST | drain, as COAST | input unchanged | discarded; next epoch `trialKF = KF` (states and covariance, already extrapolated) |
-| PROBATION (stays) | none | drain, as COAST | drain, as COAST | input unchanged | belongs to the trial (see section 3) |
+| COAST -> PROBATION | `kfCommand.startTrial`, `info.eventProbationStarted` | zero except biases: no drain | `states_extrap`, kept whole | input unchanged | discarded; next epoch `trialKF = KF` (states and covariance, already extrapolated) |
+| PROBATION (stays) | none | zero except biases: no drain | `states_extrap`, kept whole | input unchanged | belongs to the trial (see section 3) |
 | VETO (PROBATION -> COAST) | `info.eventProbationVetoed` | drain, as COAST | drain, as COAST | input unchanged | trial discarded |
 | COMMIT (PROBATION -> NOMINAL) | `nav.applyCorrection`, `info.eventHandback` | `GAIN * nav.state` | `nav.state - GAIN * nav.state` | `nav.covar` (trial `PPost`) | `nav.state` is the trial's `xPost` |
 | No usable anchor at alarm | `info.anchorMissing`, no correction | as COAST | as COAST | input unchanged | discarded |
@@ -50,10 +50,12 @@ cumulative rule in every case.
 
 Implementation: `setKF` itself is unchanged. The host selects its input
 before the one call per epoch: `nav.state` / `nav.covar` on latch and commit,
-the extrapolated `KF.states` / `KF.covariance` on COAST and PROBATION (the
-normal case on the prior is the drain), `kfPost` otherwise. On the two
-overriding branches the fields that select the case (`failed`, satellite
-count) are forced to the normal case, so a failed or no-satellite scratch
+the extrapolated `KF.states` / `KF.covariance` on COAST (the normal case on
+the prior is the drain) and on PROBATION (the no-satellite case on the
+prior: the states kept, nothing fed), `kfPost` otherwise. On the overriding
+branches the fields that select the case (`failed`, satellite count) are
+forced, to the normal case on latch, commit and COAST and to the
+no-satellite case on PROBATION, so a failed or no-satellite scratch
 update can neither zero the clean state nor trigger the 100 Hz reset.
 
 Rules behind the table:
@@ -62,6 +64,12 @@ Rules behind the table:
   call. The drain applies the normal split to the extrapolated state, so the
   leftover of the latch correction reaches the output smoothly, by `(1-GAIN)`
   per epoch, instead of sitting in `KF.states` for the whole coast.
+- In PROBATION nothing is fed. The trial shares the mechanisation, and a
+  share drained under it reaches the trial as an innovation it did not
+  predict. What the drain has not delivered when a probation opens waits
+  in `KF.states`, under 1 % of a latch correction after the dwell's ten
+  epochs at GAIN 0.4 and a third of it at GAIN 0.1, and the drain resumes
+  on a veto (`tests/hostSplitSim.m` drains in COAST only).
 - The covariance in COAST and PROBATION is never the scratch `PPost` (it was
   reduced by a measurement being refused) and never the gate's output (only
   meaningful on latch and commit epochs; equal to the extrapolated covariance
@@ -89,12 +97,18 @@ size of the correction; the estimate and the end of the hold are those of
 the drain. Holding `nav.state` in `KF.states` from the latch to the commit,
 neither split nor fed, keeps the gate's decisions right as well and leaves
 the output on the solution of the latch epoch until after the hand-back.
+Where a step in the output is not wanted, the drain runs for a fixed number
+of COAST epochs after a correction with the fast side kept in its aided
+mode for them, fed by the drain alone, and inertial after: a countdown in
+the 2 Hz function, paused in PROBATION, with what is left at its end held
+in `KF.states` (`docs/HOST_2HZ_WIRING.m`, `tests/test_feedback_split.m`
+case 6).
 
 ## 3. Trial KF (PROBATION only)
 
 | Step | Action |
 |---|---|
-| Probation opens (`startTrial`, acted on at the start of the next epoch) | `trialKF = KF`, states and covariance as the 100 Hz side extrapolated them; no propagation on that epoch. The operational KF keeps draining meanwhile (negligible by then) |
+| Probation opens (`startTrial`, acted on at the start of the next epoch) | `trialKF = KF`, states and covariance as the 100 Hz side extrapolated them; no propagation on that epoch. The operational KF does not drain through the probation: what is left in its states is in the trial's copy as well, and the mechanisation must not move under the trial |
 | Start of each PROBATION epoch | `trialKF.states = accumPhi * trialKF.states`; `trialKF.covariance = accumPhi * P * accumPhi' + accumQ`, symmetrised (the trial has no 100 Hz extrapolation of its own) |
 | Update | `kfUpdate(measurement, trialKF)`; `h(x)` must use the states of the struct passed in |
 | After the gate call | `trialKF = kfUpdate result` (states and covariance). No `setKF`, no feedback, no drain: the trial has no mechanization of its own and its states must keep the full increments |

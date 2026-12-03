@@ -55,7 +55,7 @@ order and prints one PASS/FAIL line each.
   dual_monitor-era `test_all.m`, which cannot drive `SPF_cpiMonitor` since the
   window length / thresholds moved into `CST_spfParam`)
 - `tests/test_variable_numMeas.m` — varying satellite count, padded vs exact
-- `tests/test_feedback_split.m` — host setKF feedback split (GAIN), drain in COAST, and a host that feeds nothing while the gate holds
+- `tests/test_feedback_split.m` — host setKF feedback split (GAIN), drain in COAST, a host that feeds nothing while the gate holds, and the drain for a fixed number of epochs
 - `tests/test_error_handlers.m` — unusable covariances via matrixInv, numMeas clamp, NaN input, anchor stamp
 - `tests/test_matrixInv.m` — contract of the host's SVD inverse: zero padding, accuracy on code+carrier S, non-finite flag, rank deficiency; run it with the simulation's own `matrixInv` on the path
 - `tests/test_shadow_mode.m` — guide Step 5: shadow mode on clean data (zero alarms),

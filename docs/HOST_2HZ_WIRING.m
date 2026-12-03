@@ -61,10 +61,16 @@
 %   with GAIN = 0.4, a 30 m latch correction shows 18 m after the latch
 %   epoch, 3.9 m after 3 epochs, 0.1 m after 10 epochs (5 s), no step.
 %   A smaller GAIN in this branch only slows the transition further.
-%   PROBATION: same drain branch (one branch is simpler; the dwell
-%   guarantees >= 10 COAST epochs before a probation opens, so the residual
-%   is already < 1 % of its latch value and what the drain moves during
-%   probation is negligible). The TRIAL never goes through setKF: it
+%   PROBATION: no drain. The trial shares the mechanization: a share fed
+%   from KF.states during a probation moves the mechanization under the
+%   trial, which reads the move as an innovation it did not predict. On
+%   PROBATION epochs the operational KF keeps its extrapolated states
+%   whole and feeds nothing (the no-satellite case of setKF on the prior),
+%   and the drain resumes on a veto. What the drain has not delivered when
+%   a probation opens waits in KF.states: under 1 % of the latch value
+%   after the dwell's ten COAST epochs with GAIN = 0.4, a third of it with
+%   GAIN = 0.1 (tests/hostSplitSim.m drains in COAST only and shows the
+%   drain in PROBATION as wrong). The TRIAL never goes through setKF: it
 %   has no mechanization of its own, its states must keep the full
 %   increments, and at COMMIT its x+ goes through the normal setKF once.
 %   The size of the latch correction is bounded by the protection level
@@ -110,6 +116,32 @@
 %   tests/test_feedback_split.m runs the three on the harness host: the
 %   whole correction on the latch epoch, the correction held, and the
 %   split written with nothing taken.
+%
+%   THE DRAIN FOR A FIXED NUMBER OF EPOCHS, for such a host when a step in
+%   its navigation output is not wanted: the fast side stays in its aided
+%   mode for the epochs the drain needs and is fed by the drain alone, then
+%   goes inertial for the rest of the hold. One countdown in the 2 Hz
+%   function, drainLeft, and one host constant, DRAIN_EPOCHS:
+%     newCorrection = nav.applyCorrection && (mode ~= NOMINAL)   a latch, or a return in COAST
+%     if newCorrection, drainLeft = DRAIN_EPOCHS; elseif mode == NOMINAL, drainLeft = 0; end
+%     draining = (mode == COAST) && (drainLeft > 0)
+%     the one setKF call: latch, return and commit as before (nav.state,
+%       normal case); on the other COAST and PROBATION epochs the
+%       extrapolated prior, through the normal case while draining (the
+%       drain) and through the case without rows otherwise (KF.states
+%       kept whole, no feedback)
+%     if draining && ~newCorrection, drainLeft = drainLeft - 1; end
+%     the fast side is inertial when (mode ~= NOMINAL) && ~draining
+%   The countdown needs no reading of the states: the share per epoch is
+%   fixed, so what is left after n drained epochs is (1-GAIN)^(n+1) of the
+%   velocity correction whatever its size, and the position follows it.
+%   It is paused in PROBATION, where nothing may move under the trial, and
+%   resumes after a veto. What is left at its end stays in KF.states: the
+%   estimate keeps it, the output does not get it before the commit, so
+%   DRAIN_EPOCHS is chosen for the share of a followed spoof's velocity
+%   that may stay in the output through a hold. The gate is not touched by
+%   any of this: it reads the estimate, which is on the coast from the
+%   latch epoch on. tests/test_feedback_split.m case 6.
 % ----------------------------------------------------------------------
 %  inputs the gate needs from kfUpdate (this epoch, first numMeas rows)
 % ----------------------------------------------------------------------
@@ -301,8 +333,17 @@
 %     kfEstimatedUpdate.states = spfTel.nav.state;
 %     kfEstimatedUpdate.covar  = spfTel.nav.covar;
 %     kfEstimatedUpdate.failed = false;      % force the normal case (kfPost may be failed / no-sat)
-% elseif spfMode ~= CST_spfMode.NOMINAL
-%     % COAST or PROBATION: the operational KF is the INS-only coast. Feed
+% elseif spfMode == CST_spfMode.PROBATION
+%     % PROBATION: the trial shares the mechanization, so nothing is fed and
+%     % KF.states keeps what the drain has not delivered. The EXTRAPOLATED
+%     % prior through the no-satellite case of setKF (states kept, position /
+%     % velocity / attitude feedback zero): set the field that selects that
+%     % case, whatever kfPost holds.
+%     kfEstimatedUpdate.states = KF.states;
+%     kfEstimatedUpdate.covar  = KF.covariance;
+%     kfEstimatedUpdate.failed = false;      % a failed scratch update must not reset the KF
+% elseif spfMode == CST_spfMode.COAST
+%     % COAST: the operational KF is the INS-only coast. Feed
 %     % the EXTRAPOLATED prior (KF is untouched at this point), not the
 %     % scratch update. setKF reads only its input struct, so with this
 %     % input its normal case IS the drain:
@@ -372,8 +413,8 @@
 %   NOMINAL->NOMINAL   setKF(kfPost)
 %   NOMINAL->COAST     setKF(nav.state, nav.covar)    (latch)
 %   COAST->COAST       setKF(KF prior) = drain        (KF coasts)
-%   COAST->PROBATION   drain; next epoch trialKF <- KF (start trial)
-%   PROBATION->PROB.   drain; trialKF <- kfPost       (trial: no setKF ever)
+%   COAST->PROBATION   no drain; next epoch trialKF <- KF (start trial)
+%   PROBATION->PROB.   no drain; trialKF <- kfPost    (trial: no setKF ever)
 %   PROBATION->COAST   drain                          (veto, trial dropped)
 %   PROBATION->NOMINAL setKF(nav.state, nav.covar)    (commit)
 %
@@ -437,7 +478,7 @@
 % ----------------------------------------------------------------------
 %   - nothing new: spfAccumProp already provides propTel; KF.stateFB is
 %     only written by setKF and is applied in every gate mode: the latch
-%     and commit corrections and the drain of COAST and PROBATION arrive
+%     and commit corrections and the drain of COAST arrive
 %     through that one path. A 100 Hz side that withholds the position and
 %     velocity feedback while the gate coasts leaves the latch correction
 %     in KF.states, where the drain then removes it without the navigation

@@ -19,6 +19,13 @@
 %      split written at 2 Hz with nothing taken loses the correction from
 %      the estimate itself (what a host did: the gate then re-admitted a
 %      spoof it had refused).
+%   6. THE DRAIN FOR A FIXED NUMBER OF COAST EPOCHS after a correction, the
+%      fast side aided for them and inertial for the rest of the hold: a
+%      countdown paused in PROBATION and resumed after a veto (the scenario
+%      has three vetoed probations inside the countdown). The estimate and
+%      the events are the bare host's, no PROBATION epoch feeds the
+%      mechanization, and the output has taken the correction by the end
+%      of the countdown.
 % Run from the repo root (MATLAB, or Octave with tools/octave_shim).
 
 prm_boot = kujur_params();
@@ -33,7 +40,7 @@ GAIN = 0.4;
 fprintf('Split host vs bare host (estimate = mechanization + residual) ...\n');
 ok1 = true;
 for g = [GAIN 0.1 1.0]
-    h = hostSplitSim(z_all, H_all, V, propTel, P0, prm, g, true, false, 'aided');
+    h = hostSplitSim(z_all, H_all, V, propTel, P0, prm, g, true, false, 'aided', 0);
     dmax = max(max(abs(h.estimate - ref.x_nav)));
     evOK = isequal(h.ev.t_detect, ref.ev.t_detect) && isequal(h.ev.t_prob_start, ref.ev.t_prob_start) ...
         && isequal(h.ev.t_prob_fail, ref.ev.t_prob_fail) && isequal(h.ev.t_handback, ref.ev.t_handback);
@@ -44,8 +51,8 @@ end
 fprintf('\n');
 
 %% 2./3. drain vs no drain during COAST
-drain   = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, true,  false, 'aided');
-nodrain = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, false, false, 'aided');
+drain   = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, true,  false, 'aided', 0);
+nodrain = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, false, false, 'aided', 0);
 td = drain.ev.t_detect(1);  th = drain.ev.t_handback(1);
 rPos = @(h, k) norm(h.residual(1:3, k));
 gap  = @(h, k) norm(h.output(1:3, k) - h.estimate(1:3, k));   % output - estimate = -residual
@@ -73,7 +80,7 @@ ok5 = true;
 names = {'whole', 'kept'};
 for g = 0.1
     for c = 1:2
-        h = hostSplitSim(z_all, H_all, V, propTel, P0, prm, g, true, false, names{c});
+        h = hostSplitSim(z_all, H_all, V, propTel, P0, prm, g, true, false, names{c}, 0);
         dmax = max(max(abs(h.estimate - ref.x_nav)));
         evOK = isequal(h.ev.t_detect, ref.ev.t_detect) && isequal(h.ev.t_prob_start, ref.ev.t_prob_start) ...
             && isequal(h.ev.t_prob_fail, ref.ev.t_prob_fail) && isequal(h.ev.t_handback, ref.ev.t_handback);
@@ -91,7 +98,7 @@ for g = 0.1
     end
 end
 % the split written at 2 Hz and taken by nothing: the correction leaves the estimate
-lost = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, true, false, 'lost');
+lost = hostSplitSim(z_all, H_all, V, propTel, P0, prm, GAIN, true, false, 'lost', 0);
 devPos = @(k) norm(lost.estimate(1:3, k) - ref.x_nav(1:3, k));
 fprintf('  the split written, nothing taken: |estimate - x_nav| pos, epochs after the latch:');
 for kk = [0 1 3 5 10], fprintf('  +%d %.5f', kk, devPos(td + kk)); end
@@ -100,7 +107,32 @@ okLost = (devPos(td + 10) > 0.5 * norm(lost.latchState(1:3))) && (rPos(lost, td 
 ok5 = ok5 && okLost;
 fprintf('  the estimate has lost more than half of the latch correction ten epochs on, and the states hold none of it -> %s\n\n', pf(okLost));
 
-if ok1 && ok2 && ok3 && ok4 && ok5
+%% 6. the drain for a fixed number of COAST epochs, then inertial
+DRAIN_EPOCHS = 44;
+w = hostSplitSim(z_all, H_all, V, propTel, P0, prm, 0.1, true, false, 'window', DRAIN_EPOCHS);
+dmax = max(max(abs(w.estimate - ref.x_nav)));
+evOK = isequal(w.ev.t_detect, ref.ev.t_detect) && isequal(w.ev.t_prob_start, ref.ev.t_prob_start) ...
+    && isequal(w.ev.t_prob_fail, ref.ev.t_prob_fail) && isequal(w.ev.t_handback, ref.ev.t_handback);
+inHold = (w.mode ~= double(CST_spfMode.NOMINAL));
+inProb = (w.mode == double(CST_spfMode.PROBATION));
+nAided = sum(w.aided & inHold);                                  % the latch epoch and the epochs of the countdown
+fedInProb = 0.0;                                                 % what the mechanization received on PROBATION epochs
+for k = find(inProb)
+    fedInProb = max(fedInProb, max(abs(w.output(:, k) - Phi * w.output(:, k - 1))));
+end
+kEnd = find(w.aided & inHold, 1, 'last');                        % the last epoch of the countdown
+left = rPos(w, kEnd) / rPos(w, td);
+nVetoIn = sum(w.ev.t_prob_fail > td & w.ev.t_prob_fail < kEnd);
+ok6 = (dmax < 1e-9) && evOK && (nAided == 1 + DRAIN_EPOCHS) && ~any(w.aided & inProb) && (fedInProb < 1e-12) ...
+    && (left < 0.2) && (nVetoIn >= 1) && ~any(w.aided(kEnd + 1:w.ev.t_handback(1) - 1));
+fprintf('The drain for %d COAST epochs after the latch, then inertial, GAIN = 0.1:\n', DRAIN_EPOCHS);
+fprintf('  max |estimate - x_nav| = %.2e, same events = %d; aided epochs in the hold %d, none in PROBATION (fed there %.1e);\n', ...
+    dmax, evOK, nAided, fedInProb);
+fprintf('  %d vetoed probation(s) inside the countdown, which ends at the latch %+d epochs with %.1f %% of the position residual left;\n', ...
+    nVetoIn, kEnd - td, 100 * left);
+fprintf('  inertial from there to the hand-back -> %s\n\n', pf(ok6));
+
+if ok1 && ok2 && ok3 && ok4 && ok5 && ok6
     fprintf('=== test_feedback_split PASS ===\n');
 else
     fprintf('=== test_feedback_split FAIL ===\n');

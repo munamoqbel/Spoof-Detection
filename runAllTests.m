@@ -5,7 +5,7 @@ function runAllTests()
 %   1. tests/test_monitors          engine math (unit + Monte-Carlo)
 %   2. tests/test_variable_numMeas  varying satellite count, both kfMeas builders
 %   3. tests/test_shadow_mode       guide Step 5: shadow mode, then attack
-%   4. tests/test_feedback_split    host setKF split (GAIN) + drain in COAST
+%   4. tests/test_feedback_split    host setKF split (GAIN) + drain in COAST; a host that feeds nothing in the hold
 %   5. tests/test_error_handlers    unusable covariances, numMeas clamp, NaN input, anchor stamp
 %   6. tests/test_matrixInv         contract of the host's SVD inverse (padding, accuracy, flags)
 %   7. run_scheduler_test           100 Hz + 2 Hz architecture (T1-T6)

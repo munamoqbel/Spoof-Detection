@@ -75,6 +75,41 @@
 %   The check on a host's own logs: after a latch the logged position moves
 %   by nav.correction within the epochs of the drain and stays there, and
 %   the re-validation's q does not fall while the spoof is still on.
+%
+%   A HOST WHOSE MECHANIZATION TAKES NO FEEDBACK WHILE THE GATE HOLDS (its
+%   fast side applies KF.stateFB in its aided mode only and is in its
+%   inertial mode through COAST and PROBATION, as in a GNSS outage). The
+%   drain cannot be used there. A split written on a COAST epoch takes its
+%   share out of KF.states and nothing takes it into the mechanization, so
+%   the correction leaves the ESTIMATE itself at the rate of the drain and
+%   the gate re-admits a spoof it had refused (measured on the vehicle
+%   data: the re-validation refused a dragging GNSS on the first epochs of
+%   a hold, its q fell on every epoch as the states were split, and it
+%   passed 4 s after the latch with the spoof still moving away). Such a
+%   host delivers the correction whole, once:
+%     - on an epoch with nav.applyCorrection whose mode after the gate
+%       call is not NOMINAL (a latch, or a return in COAST) the feedback
+%       is the whole of nav.state on every row, with the signs and the
+%       cumulative rows of the normal case, and KF.states is zero after
+%       it: the normal case with a gain of one;
+%     - the fast side takes that one feedback before it leaves its aided
+%       mode (the inertial mode starts one application later on such an
+%       epoch);
+%     - nothing else changes: with KF.states at zero the calls of COAST
+%       and PROBATION have nothing to move, the trial starts from zero
+%       states, and the commit goes through the normal case as before.
+%   The navigation output then steps once, by the size of the correction,
+%   and coasts on the gate's coast from there. The end of the hold is the
+%   same as with a drain, which hands over the same total: the estimate is
+%   the same on every epoch, and only the output of the first epochs
+%   differs. Holding the correction in KF.states instead (neither split
+%   nor fed from the latch to the commit) keeps the estimate and the
+%   gate's decisions right as well, but leaves the output on the solution
+%   of the latch epoch, with the velocity a followed spoof had given it,
+%   until after the hand-back.
+%   tests/test_feedback_split.m runs the three on the harness host: the
+%   whole correction on the latch epoch, the correction held, and the
+%   split written with nothing taken.
 % ----------------------------------------------------------------------
 %  inputs the gate needs from kfUpdate (this epoch, first numMeas rows)
 % ----------------------------------------------------------------------

@@ -1,4 +1,4 @@
-function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast, drainProbation)
+function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast, drainProbation, holdCase)
 %HOSTSPLITSIM  Test harness: a host with the REAL feedback split of setKF
 %              (stateFB = GAIN*x+, states = x+ - GAIN*x+), following the
 %              gate contract in docs/HOST_2HZ_WIRING.m.
@@ -14,6 +14,25 @@ function out = hostSplitSim(z_all, H_all, V, propTel, P0, prm, gain, drainCoast,
 %                   state (stateFB = GAIN*r, r = r - GAIN*r)
 %   drainProbation  true: same on PROBATION epochs (WRONG: the trial shares
 %                   the mechanization; included to demonstrate)
+%   holdCase        what the mechanization takes while the gate holds, from
+%                   the epoch of a latch to the commit:
+%                   'aided'  every feedback, as in NOMINAL: the latch epoch's
+%                            share and the drain (the wiring note's host)
+%                   'whole'  nothing in the hold (the host's fast side is in
+%                            its inertial mode there), and on an epoch with
+%                            nav.applyCorrection that stays out of NOMINAL, a
+%                            latch or a return in COAST, the whole of
+%                            nav.state at once, taken before the fast side
+%                            leaves its aided mode: KF.states zero after it
+%                   'kept'   nothing in the hold, and nav.state held whole in
+%                            KF.states from the latch to the commit, neither
+%                            split nor fed (the drain flags are not read)
+%                   'lost'   nothing in the hold, while the 2 Hz side goes on
+%                            writing the split: the share leaves KF.states on
+%                            the latch epoch and on every drained epoch and
+%                            reaches nothing (WRONG: the correction fades out
+%                            of the estimate; measured on a host, included to
+%                            demonstrate)
 %
 % OUTPUT out: estimate [n x N] (fed + r), output [n x N] (fed), residual
 %   [n x N] (r), mode [1 x N], ev.* as recovery_nav_sim, latchState [n x 1]
@@ -61,17 +80,30 @@ for k = 1:N
     mode = tel.info.mode;
 
     % ---- host: ONE setKF per epoch on the operational KF ----
-    if tel.nav.applyCorrection                       % LATCH or COMMIT: normal case
+    holding = (mode ~= CST_spfMode.NOMINAL);         % the mode AFTER the gate call: the hold starts on the latch epoch
+    if tel.nav.applyCorrection                       % LATCH, RETURN or COMMIT
         xs  = tel.nav.state;
-        fed = fed + gain * xs;  r = xs - gain * xs;  P = tel.nav.covar;
+        if holding && strcmp(holdCase, 'whole')
+            fed = fed + xs;  r = zeros(n, 1);        % the whole correction at once, nothing left to drain
+        elseif holding && strcmp(holdCase, 'kept')
+            r = xs;                                  % held in the states, nothing fed
+        elseif holding && strcmp(holdCase, 'lost')
+            r = xs - gain * xs;                      % the split written, its share taken by nothing
+        else                                         % 'aided', or a commit: the normal case
+            fed = fed + gain * xs;  r = xs - gain * xs;
+        end
+        P = tel.nav.covar;
         if tel.info.eventLatched && ~any(out.latchState), out.latchState = xs; end
     elseif ~inProbation && (mode == CST_spfMode.NOMINAL)   % normal update
         fed = fed + gain * xPlus;  r = xPlus - gain * xPlus;  P = PPlus;
     else                                             % operational KF coasts
         r = rBar;  P = PBar;
-        if (mode == CST_spfMode.COAST && drainCoast) || ...
-           (mode == CST_spfMode.PROBATION && drainProbation)
-            fed = fed + gain * r;  r = r - gain * r;  % drain (covariance untouched)
+        if ((mode == CST_spfMode.COAST && drainCoast) || ...
+            (mode == CST_spfMode.PROBATION && drainProbation)) && ~strcmp(holdCase, 'kept')
+            if strcmp(holdCase, 'aided')
+                fed = fed + gain * r;                % drain: the share reaches the mechanization
+            end % ELSE 'whole' (r is zero) or 'lost': the split written, nothing taken
+            r = r - gain * r;                        % (covariance untouched)
         end
     end
     if inProbation, t = xPlus; tP = PPlus; end       % trial keeps its update, no split

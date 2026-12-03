@@ -70,6 +70,25 @@ Rules behind the table:
   baro-only aiding loop during the coast is a later gate extension.
 - The latch correction is bounded by the protection level, since the monitors
   fire before the spoofer gets further; it is not the size of the attack.
+  With a separation window longer than the CPI's (section 19) it is what a
+  followed drag had put into the nav by the alarm, tens of metres.
+
+A host whose mechanisation takes no feedback while the gate holds, its fast
+side in its inertial mode through COAST and PROBATION as in an outage,
+cannot drain: a split written on a COAST epoch takes its share out of
+`KF.states` and nothing takes it into the mechanisation, so the correction
+leaves the estimate itself and the gate re-admits what it had refused
+(measured on the vehicle data, and `tests/test_feedback_split.m` case 5).
+Such a host feeds the whole of `nav.state` once, on the epoch of the latch
+or of a return in COAST, through the normal case with a gain of one, taken
+by the fast side before it leaves its aided mode; `KF.states` is zero after
+it and nothing is left for the hold to move. The rows of the table then
+read: LATCH `stateFB = nav.state`, `KF.states = 0`; COAST, PROBATION and
+VETO nothing to feed; COMMIT as it stands. The output steps once by the
+size of the correction; the estimate and the end of the hold are those of
+the drain. Holding `nav.state` in `KF.states` from the latch to the commit,
+neither split nor fed, keeps the gate's decisions right as well and leaves
+the output on the solution of the latch epoch until after the hand-back.
 
 ## 3. Trial KF (PROBATION only)
 

@@ -29,7 +29,8 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's check of the nav through the hold of run d: the nav's east error and the filter's east state per epoch from 1319 to 1340 s, one block of lines given in the chat; and a look at the host's own COAST branch | whether the correction the gate orders at a latch reaches the navigation output. By the numbers of runs c and d it does not (section 8): the hold then runs on the nav as it was at the latch, whatever coast the gate names, and no anchor rule can be judged on the host before that is settled. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the user's change in the host: the feedback written by the one setKF call of each epoch let through to the mechanisation in COAST, in PROBATION and on the latch epoch, position, velocity and attitude, as in NOMINAL. The check of section 8 showed that it is withheld there | run d again, with the same block of lines and `matrixRow`: the nav turning back at the latch and reaching the coast within the drain, the spoof refused until it ends. Then run c again: the two anchors compared for the first time. Later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -592,8 +593,8 @@ at the 1.05 m/s east it had:
 
 The fall of q fits it: on the first epoch the innovations are read
 against the filter's estimate, which holds the whole correction, and
-from then on that estimate fades back to the uncorrected nav by about a
-seventh per epoch, the pace of a drain. So the correction is put into
+from then on that estimate fades back to the uncorrected nav by the
+same share on every epoch, the pace of a drain. So the correction is put into
 the filter's states at the latch, the drain takes it out again epoch by
 epoch, and the mechanisation does not receive it. Where that happens is
 in the host: the gate's side of it, `nav.state` on the latch epoch, is
@@ -602,11 +603,38 @@ on the harness host, which applies the drain's feedback. The wiring note
 had two lines from before the drain that say the opposite of it,
 corrected since (section 6).
 
-If the check confirms it, every hold on the host so far ran on the nav
-as it stood at the latch and not on the coast the gate named: a few
-metres of difference after a step caught at once, everything after a
-followed drag. Rows 9 and 10 of section 2 are then to be read again,
-and runs c and d say nothing yet about the anchor rule.
+The user's check confirmed it, on run d from 1319 to 1340 s, the nav's
+east error against the truth and the filter's east state from the
+records, per epoch:
+
+| what the lines show | where | reading |
+|---|---|---|
+| the nav's east error rises by about half a metre per epoch, with no step back and no turn | from before the latch to the hand-back, every COAST and PROBATION epoch | the nav never received the correction, not even the latch epoch's own share |
+| the filter's east state jumps by the size of the correction, position and velocity | from the latch epoch to the next | the gate's `nav.state` arrived in the filter |
+| it then shrinks by the same share on every epoch | through COAST | the split of setKF is applied to the states, the share of the host's own feedback gain |
+| the nav moves by that share of the state per epoch again | from the hand-back epoch on, NOMINAL | the feedback reaches the mechanisation in NOMINAL and not in COAST or PROBATION |
+
+So in COAST and PROBATION the host takes the feedback out of the
+filter's states and does not apply it to the mechanisation. Every hold
+on the host so far ran on the nav as it stood at the latch and not on
+the coast the gate named: a few metres of difference after a step
+caught at once, everything after a followed drag. Rows 9 and 10 of
+section 2 are to be read again after the change, and runs c and d say
+nothing yet about the anchor rule.
+
+The block of lines, for the rerun:
+
+```matlab
+r = runInj11d;  rec = recSPFmeasInj11d;  t = r.t(:);  tk = r.tKf(:);
+lat = interp1(r.tTrue(:), r.truePos(:, 1), t);  lon = interp1(r.tTrue(:), r.truePos(:, 2), t);
+eE = (r.navPos(:, 2) - lon) .* 6378137 .* cos(lat);
+base = t >= 1240 & t < 1300 & isfinite(eE);  eE = eE - mean(eE(base));
+for k = find(tk >= 1319 & tk <= 1340)'
+    [~, i] = min(abs(t - tk(k)));
+    if iscell(rec), s = rec{k}; else, s = rec(k); end
+    fprintf('%8.2f s  mode %d  nav E %+7.1f m  filter state E %+8.2f m  %+7.3f m/s\n', tk(k), spfLogInj11d.mode(k), eE(i), s.priorState(2), s.priorState(5));
+end
+```
 
 The 0.9 near 3000 s is the thinnest clean place at 80 epochs. On run 14
 the gate re-armed at 2938.9 s and the worst N epoch is 3004.8 s, so the

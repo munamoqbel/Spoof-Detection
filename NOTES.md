@@ -29,10 +29,9 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| run b on the host, the split pool at today's values | the same log as before on any row already logged |
 | run c on the host, after b: the separation on 80 epochs, `SS_ANCHOR_OWN` false as it ships | the latch at 1320.9 s, then a hold on the 5 s anchor, which by the host's readout of section 8 takes back a fifth of the drag and keeps 0.84 m/s of its speed: expected to hand back into the spoof within some 15 s or to hold on a coast that moves with it, the measured need of the switch |
 | run d on the host, after c, which the user agreed to make: as c with `SS_ANCHOR_OWN = true`. Its cost stands: a false separation alarm on an older window becomes a hold to the limit | Expected, an estimate: the same latch, the nav back on the coast from before the drag, the spoofed GNSS refused while it moves away, a hand-back some 25 s after the spoof ends, the largest error 25 to 30 m against 147 m and 1.25 km on today's gate. If the coast has left the truth by more than the re-admission admits when the spoof ends, the hold runs to its limit instead: section 10 |
-| the user's word on the arming count: three documents say what `ARM_EPOCHS` the host runs | it stays, or the three lines say only that the host runs longer than the repository |
+| the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check. |
@@ -516,7 +515,7 @@ Step 4 on the host, in this order, each a run:
 | # | the host's `CST_spfParam.m` | run | expect |
 |---|---|---|---|
 | a | as it is, today's gate | row 11, then the step 2 lines on its records | done, row 11 of section 2: followed by today's gate, 20.9 s for the separation on 80 epochs, and the CPI does not see 1.5 m/s |
-| b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | the same log, ssRatio and mode on every epoch: the split changed nothing |
+| b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | done on row 11: the split changed nothing on the host. The `ssReplay` printout of the run is that of run a on all 46 lines: 5510 epochs entered in NOMINAL and 4629 armed, the log's ssRatio equal to the replay on 4621 of 4621 armed epochs with a difference of zero, the first latch at 1410.9 s; the four figures of the log are the same picture. Not compared field by field: one line of `isequaln` over the two logs, offered to the user |
 | c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | an SS latch at the epoch of a; then a hold on an anchor 5 s back, which carries the drag's velocity: a hand-back into the spoof or a hold that drifts with it, the measured need of step 5 |
 | d | as c, and `SS_ANCHOR_OWN = true` | row 11 | the same latch, the nav back on the coast from before the drag, the hold through the spoof and a hand-back after it: an estimate, see section 1 |
 

@@ -29,8 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's change in the host for the first way of section 8, chosen: the whole of `nav.state` fed once, on an epoch with `nav.applyCorrection` that stays out of NOMINAL, taken by the fast side before its inertial mode. The user keeps that mode through the hold, as the sign that no GNSS is used | run d again with the block of lines of section 8 and `matrixRow`: the nav stepping onto the coast on the latch epoch, the nav and the estimate together from there, the spoof refused until it ends. The step itself is to be watched on the host, in the nav and in whatever uses it: it is the one effect the literature names. Then run c again, the two anchors compared for the first time; later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
-| the drain in PROBATION: `docs/HOST_DECISIONS.md` section 2 and the wiring note drain there, the harness host does not and its header calls it wrong, the trial sharing the mechanisation | the rule settled and the three brought into line. The documents' reason, less than 1 % of a latch correction left after the dwell's ten epochs, holds at GAIN 0.4 and not at a small gain, 35 % at 0.1. It does not bear on the rerun of d, whose probation opens long after the drain |
+| the user's change in the host: the drain for a fixed number of COAST epochs after a correction, the countdown of `docs/HOST_2HZ_WIRING.m`, all in the 2 Hz function. The user's last decision, section 8: gradual, since the end of the hold is the same and a step in the output is of unknown effect on whoever uses the nav. The fast side stays aided while the countdown runs, fed by the drain alone, and is inertial for the rest of the hold and in PROBATION | run d again with the block of lines of section 8 and `matrixRow`: the nav sliding onto the coast after the latch, the filter's state shrinking as the nav takes it, the estimate on the coast from the first epoch, the spoof refused until it ends. Then run c again, the two anchors compared for the first time; later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -354,6 +353,12 @@ Host-side, for the user:
   after a followed drag. The requirement is asked before the ways are
   weighed, and a cost is said in the user's terms: what the nav error
   is, in metres, as the hold goes on.
+- The way to deliver the latch correction went through four answers in
+  as many messages, the drain, the correction held, the whole at once,
+  the drain for a fixed time, because the user's constraints came out one
+  at a time: no feedback in the inertial mode, the nav at the IMU's drift
+  through the hold, the inertial mode as a sign, no step in the output.
+  The constraints are asked for together before a way is recommended.
 - Sources for the user were read from search summaries: two pages could
   not be opened, their hosts being outside this session's network. Said
   as such to the user, with the links, and the one textbook passage
@@ -722,6 +727,35 @@ estimate, as on the host. A host gets the whole from its own split call
 without a change in its feedback function: the feedback before the call
 with the position, velocity and attitude rows at zero, plus the call's
 change of it divided by the gain, row by row, and the states set to zero.
+
+Changed by the user one message later, and final for now: the gradual
+hand-over. With the end of the hold the same either way, a step in the
+output is a risk of unknown size for whoever uses the nav, and the drain
+is the feedback law the host already runs. What was left to organise is
+when the fast side goes inertial, since the gate's mode had switched it
+at the latch. Answered with a countdown and not with a reading of the
+error: the share per epoch is fixed, so what is left after a number of
+drained epochs is the same fraction whatever the size, and the hand-over
+cannot run long. The logic is in `docs/HOST_2HZ_WIRING.m`: the countdown
+set on an epoch with `nav.applyCorrection` that stays out of NOMINAL, run
+down on COAST epochs, paused in PROBATION so that nothing moves under the
+trial, cleared in NOMINAL; the hold's call through the normal case while
+it runs and through the case without rows after; the fast side inertial
+when the gate holds and the countdown does not run. What is left at its
+end stays in the filter's states. The user was told to take the sign
+that no GNSS is used from the gate's mode, which says so from the alarm
+on, since the host's own mode now lags it by the countdown.
+
+`tests/test_feedback_split.m` case 6 runs it on the harness host, whose
+scenario has three vetoed probations inside the countdown: the estimate
+and the events are the bare host's, 45 aided epochs in the hold for a
+countdown of 44, none of them in PROBATION, and the output has taken the
+correction by its end. The drain in PROBATION is settled with it, for
+every host: none. `docs/HOST_DECISIONS.md` section 2 and the wiring note
+had drained there as a simplification, harmless only when the drain is
+complete after the dwell's ten epochs; they now say what the harness
+host does, the operational filter kept whole through a probation and
+the drain resumed on a veto.
 
 What the host receives, as the user asked it: at a latch the filter's
 own state with the GNSS's doing since the clean point taken out, which

@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| run d on the host, next, which the user agreed to make: as run c, done and in section 8, with `SS_ANCHOR_OWN = true`. Its cost stands: a false separation alarm on an older window becomes a hold to the limit, and on the clean part of run c the separation on 80 epochs reached about 0.9 of its threshold on N near 3000 s | Expected, an estimate: the same latch, the nav back on the coast from before the drag, the spoofed GNSS refused while it moves away, a hand-back some 25 s after the spoof ends, the largest error 25 to 30 m against 147 m and 1.25 km on today's gate. If the coast has left the truth by more than the re-admission admits when the spoof ends, the hold runs to its limit instead: section 10 |
+| the user's check of the nav through the hold of run d: the nav's east error and the filter's east state per epoch from 1319 to 1340 s, one block of lines given in the chat; and a look at the host's own COAST branch | whether the correction the gate orders at a latch reaches the navigation output. By the numbers of runs c and d it does not (section 8): the hold then runs on the nav as it was at the latch, whatever coast the gate names, and no anchor rule can be judged on the host before that is settled. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -336,6 +336,22 @@ Host-side, for the user:
   reads every file for this and for the operators and keywords Octave
   alone has. A text check sees syntax only: what the two compute
   differently is still read from the code and settled by the user's run.
+- The estimate for run d, a hold through the spoof, was wrong. It took
+  for granted that the host puts the gate's correction into its
+  navigation output, and nothing measured on the host had shown that for
+  a correction of more than a few metres: every latch before it was on
+  the anchor, a few metres. An estimate of what a change does on the
+  host says what it takes for granted there.
+- Run c was read as the anchor keeping the drag, "the nav E +23.1 m
+  after the fall-back". `matrixRow` prints at the latch the nav of the
+  half second before it, so that number is the nav before any
+  correction, and it is the same in run d. What a printed number is
+  averaged over is read from the tool before it is quoted.
+- `docs/HOST_2HZ_WIRING.m` carried two lines of the design from before
+  the drain, "position/velocity feedback zero" in COAST and
+  "COAST/PROBATION produce no feedback", beside the drain that replaced
+  them. A decision that replaces a rule takes the rule out of every
+  place it is written.
 - The user was told that one older line of the documents named an
   allowance of the host. A search of every document found two more, in
   sections 9 and 14 of `docs/HOST_DECISIONS.md`, reworded since. "One
@@ -516,7 +532,7 @@ Step 4 on the host, in this order, each a run:
 | a | as it is, today's gate | row 11, then the step 2 lines on its records | done, row 11 of section 2: followed by today's gate, 20.9 s for the separation on 80 epochs, and the CPI does not see 1.5 m/s |
 | b | the new files; `SS_WINDOW_LENGTH = uint8(10)` and `SS_NOMINAL_BIAS` equal to `NOMINAL_BIAS` added | any row already logged | done on row 11: the split changed nothing on the host. The `ssReplay` printout of the run is that of run a on all 46 lines: 5510 epochs entered in NOMINAL and 4629 armed, the log's ssRatio equal to the replay on 4621 of 4621 armed epochs with a difference of zero, the first latch at 1410.9 s; the four figures of the log are the same picture. And exactly: the user's `isequaln` over the two logs reads equal on every one of the 41 fields |
 | c | `SS_WINDOW_LENGTH = uint8(80)`, `K_FALSE_ALERT` at 80, `SS_NOMINAL_BIAS` with D raised | row 11 | done, below: the SS latch at the epoch of a, then a hold on the anchor 5 s back that kept the drag and handed back into the spoof after 14.0 s: the measured need of step 5 |
-| d | as c, and `SS_ANCHOR_OWN = true` | row 11 | the same latch, the nav back on the coast from before the drag, the hold through the spoof and a hand-back after it: an estimate, see section 1 |
+| d | as c, and `SS_ANCHOR_OWN = true` | row 11 | done, below: the latch on the alarming window's own coast, the spoof refused for 4 s, then re-admitted; a hand-back into the spoof 17.6 s after the latch. The estimate, a hold through the spoof, was wrong |
 
 The allowance for c: N and E as the host has them, and D from the clean
 need at 80 epochs with the host's margin: that need is 7.72 m, three
@@ -537,7 +553,7 @@ ships, from the user's `matrixRow` and `ssReplay` of it:
 |---|---|
 | latch | 1320.86 s, 20.9 s after the onset, SS on E at 1.02, the CPI at 0.01: the epoch the replay had given |
 | the gate against the replay at 80 epochs | the log's ssRatio equal on 4445 of 4445 armed epochs, largest difference 8e-16; the 156 armed epochs within 79 of a hand-back are left out |
-| the nav after the fall-back on the anchor | E +23.1 m from the truth, 21.2 m from the long INS coast, the GNSS 30.6 m from that coast: the anchor kept the drag, as the readout said |
+| the nav in the half second before the latch | E +23.1 m from the truth, 21.2 m from the long INS coast, the GNSS 30.6 m from that coast |
 | the re-validation in the hold | passed from the first epoch, 0.5 s after the latch, on 28 of 28, q at 0.71 of its threshold at the median; the CPI against the coast read 0.00 |
 | hand-back | probation at 1325.88 s, no veto, hand-back at 1334.88 s, 14.0 s after the latch and 65.1 s before the spoof ended: into the spoof |
 | the nav at that hand-back | E +36.7 m, which is 2.05 times its axis' PL from the coast's own covariance, sigma E 3.8 m at its last epoch: the coast did not cover the error it carried |
@@ -545,9 +561,52 @@ ships, from the user's `matrixRow` and `ssReplay` of it:
 | the clean epochs | no false alarm; the largest SS ratio up to 2300 s is 0.66, against 0.47 on 10 epochs. Near 3000 s, about a minute after the re-arming, N reaches about 0.9 by the figure, where the gate on 10 epochs read about 0.7 |
 
 So the window of 80 epochs catches the 1.5 m/s drag after 20.9 s, and
-the anchor 5 s back wastes the catch: the hold starts 23 m off, the
-spoofed GNSS is near enough to be re-admitted at once, and the nav is
-back in the spoof 14 s later. The estimate made before the run held.
+the nav is back in the spoof 14 s later. This was read at the time as
+the anchor 5 s back wasting the catch, "the hold starts 23 m off": the
+23.1 m is the nav before the latch, and run d shows that the anchor is
+not what decided it.
+
+Run d, as c with `SS_ANCHOR_OWN = true`, from the user's `matrixRow`:
+
+| | |
+|---|---|
+| latch | 1320.86 s as in c, and "latched on the alarming separation window's own coast": the switch did what it was built to do |
+| the re-validation in the hold | refused on the first seven epochs, q 106.3 against 55.5 on the first, then lower on every epoch, 94.7, 78.9, 75.9, 73.0, 64.7, 63.8; passed from 1324.88 s, 4.0 s after the latch; 41.7 at 6 s, 37.6 at 8 s; the CPI against the coast 0.00 |
+| hand-back | probation at 1329.39 s, no veto, hand-back at 1338.42 s, 17.6 s after the latch and 61.6 s before the spoof ended: into the spoof |
+| the nav | E +23.1 m in the half second before the latch, E +40.3 m in the second before the hand-back; the coast's sigma then N 15.8 E 6.7 D 2.0 m, the error 1.27 of its axis' PL |
+| after it | as c and a: E +146.5 m at tOff, a second latch at 1410.89 s, the hold to the limit |
+
+The reading, from these numbers and before the user's check: the
+correction the gate orders at a latch does not reach the host's
+navigation output. Three things say so. An INS-only coast cannot close
+on a spoof that leaves it at 1.5 m/s, and q fell on every epoch. The
+nav stood 17 m further east 17.6 s after a latch that had ordered it
+back to where it was before the drag. And in both runs the end of the
+hold is where the nav of the latch epoch arrives when it just coasts on
+at the 1.05 m/s east it had:
+
+| run | nav E before the latch, m | correction ordered | hold, s | nav E at the end of the hold, m | the nav of the latch coasting on, m | the ordered coast, m |
+|---|---|---|---|---|---|---|
+| c | +23.1 | a fifth of the way back, position and velocity | 14.0 | +36.7 | +37.8 | +30.0 |
+| d | +23.1 | all the way back | 17.6 | +40.3 | +41.5 | about zero |
+
+The fall of q fits it: on the first epoch the innovations are read
+against the filter's estimate, which holds the whole correction, and
+from then on that estimate fades back to the uncorrected nav by about a
+seventh per epoch, the pace of a drain. So the correction is put into
+the filter's states at the latch, the drain takes it out again epoch by
+epoch, and the mechanisation does not receive it. Where that happens is
+in the host: the gate's side of it, `nav.state` on the latch epoch, is
+what `tests/test_feedback_split.m` and `tests/test_ssOwnWindow.m` check
+on the harness host, which applies the drain's feedback. The wiring note
+had two lines from before the drain that say the opposite of it,
+corrected since (section 6).
+
+If the check confirms it, every hold on the host so far ran on the nav
+as it stood at the latch and not on the coast the gate named: a few
+metres of difference after a step caught at once, everything after a
+followed drag. Rows 9 and 10 of section 2 are then to be read again,
+and runs c and d say nothing yet about the anchor rule.
 
 The 0.9 near 3000 s is the thinnest clean place at 80 epochs. On run 14
 the gate re-armed at 2938.9 s and the worst N epoch is 3004.8 s, so the

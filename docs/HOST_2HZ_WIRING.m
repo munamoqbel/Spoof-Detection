@@ -24,11 +24,14 @@
 % as the kfUpdate outputs, to be passed through the normal setKF.
 %
 % HOST BEHAVIOUR ADDED WITH THE GATE
-%   COAST         no setKF update: states and covariance stay as the 100 Hz
-%                 side extrapolated them; position/velocity feedback zero;
-%                 bias feedback kept. Keep the coast PURE (no baro update
-%                 either): the gate's coast covariance is Phi*P*Phi' + Q of
-%                 exactly this filter.
+%   COAST         no measurement update of the operational KF: its states
+%                 and covariance are those the 100 Hz side extrapolated, and
+%                 the one setKF of the epoch is called on them (DRAIN IN
+%                 COAST below). The feedback that call writes is applied to
+%                 the mechanization like any other: it is what carries the
+%                 latch correction into the navigation output. Keep the
+%                 coast PURE (no baro update either): the gate's coast
+%                 covariance is Phi*P*Phi' + Q of exactly this filter.
 %   propTel       unchanged on the wire: accumPhi, accumQ as the host
 %                 accumulates them. With CST_spfParam.COAST_Q_DATASHEET the
 %                 gate replaces accumQ for its own coasts (SPF_coastQ); the
@@ -69,6 +72,9 @@
 %   Verified by tests/test_feedback_split.m (tests/hostSplitSim.m emulates
 %   this setKF; estimate identical to the bare host to 1e-15 for GAIN 0.1,
 %   0.4 and 1.0; residual < 2 % after 10 drained epochs).
+%   The check on a host's own logs: after a latch the logged position moves
+%   by nav.correction within the epochs of the drain and stays there, and
+%   the re-validation's q does not fall while the spoof is still on.
 % ----------------------------------------------------------------------
 %  inputs the gate needs from kfUpdate (this epoch, first numMeas rows)
 % ----------------------------------------------------------------------
@@ -395,8 +401,14 @@
 %  what the 100 Hz side must do
 % ----------------------------------------------------------------------
 %   - nothing new: spfAccumProp already provides propTel; KF.stateFB is
-%     only written by setKF, so COAST/PROBATION produce no feedback and
-%     the latch/commit corrections arrive through the same setKF path.
+%     only written by setKF and is applied in every gate mode: the latch
+%     and commit corrections and the drain of COAST and PROBATION arrive
+%     through that one path. A 100 Hz side that withholds the position and
+%     velocity feedback while the gate coasts leaves the latch correction
+%     in KF.states, where the drain then removes it without the navigation
+%     output ever receiving it: the hold runs on the solution as it was at
+%     the latch, and the innovations against the coast fade back to it at
+%     the rate of the drain.
 %   - optional annunciation: spfTel.info.mode, .alarmPerAxis,
 %     .maxProtectionLevel, .coastEpochs, .armed (false during the warm-up
 %     after a gate initialisation: no latch is possible until the filter

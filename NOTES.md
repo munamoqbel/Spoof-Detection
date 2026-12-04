@@ -1050,6 +1050,21 @@ anchor one window further back helps a latch on an onset, run 10 gains
 about 20 m and 0.2 m/s by arithmetic, and hurts a latch at the end of a
 followed drag, run 7 may lose up to 110 m at the limit.
 
+Asked again by the user after run d held, as an idea: a hold by the kind
+of attack, kept on a ramp and given up on a step, attacks of 20 minutes
+in mind. Answered from this study. The gate can see the difference, a
+refused GNSS that stands still against the coast with its speed
+agreeing, or one that moves away, and the user's intuition about the
+step is right, a long hold buys nothing against a small one. But the
+picture is the attacker's to draw: a gentler rule for a step is opened
+by starting every attack with a step and dragging slowly afterwards,
+under the floor. What the refused signal shows may keep a hold and may
+not end one. For an attack longer than the limit the limit decides, not
+the kind: the nav is on the INS for the limit's length and is then
+handed over flagged, on a step with the step's offset and on a ramp with
+what the ramp has reached. Nothing built; the limit stays the user's
+number.
+
 Not built, and why: an undo key, a step back equal to the step that
 latched unlocking the flagged recovery at once, has no measured need,
 since no step row stranded on the host, and a forged undo was admitted

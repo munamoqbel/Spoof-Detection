@@ -32,6 +32,9 @@ What the next session starts from, in this order:
 | row 11 once more on the host with the constants as they now stand, asked of the user: the separation on 80 epochs, `SS_ANCHOR_OWN` on, the horizontal allowance of the separation a metre above the one of runs c and d on N and E alike, D as in run c | the row of the table. Expected from the replay of section 8: the latch a second later, 21.9 s into the drag, the rest as run d, and the N ratio near 3000 s lower than the 0.9 of runs c and d. Then the other rows of the matrix on the host as it now is, one at a time: 10, 3, 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Each hold before the host's change ran on the nav of the latch epoch |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
+| the user's word on the host's reset, the first item of that order. The user has read it in the host's own lines and wants it addressed: the flag's protection-level part must not free the reset | proposed: the reset released by the count of hold epochs alone, against a limit of its own, longer than `COAST_BUDGET_EPOCHS`. The gate's limit then ends the hold on a GNSS that lies within the coast's own covariance, the stranded hold on clean GNSS among them, and the reset's limit ends the hold on a GNSS far outside it, a large step: the two holds the user asked to tell apart, told apart by the distance against the coast's covariance. It can live in the gate, the flag redefined on a constant of its own, so that the host's lines stay as they are; a runtime change, with the suite and the deploy check. Not raised: `ARM_PL_MAX`, which is the arming's limit as well |
+| later, by the user's word: a clean anchor for a latch that comes later than the anchor goes back, the fast drag of row 10 | the two candidates of section 5 |
+| later, by the user's word: `handbackUncertified` kept in mind as the hook for a cross-check of the nav after a flagged hand-back | nothing designed |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check. |
 
@@ -987,9 +990,16 @@ section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit.
 
 Not settled: whether the host calls the gate through a receiver outage,
 where the wiring note says no and the tunnel run shows 684 flagged epochs
-in 342 s; how the host wires the reset; the spike filter's length, 15 s
+in 342 s; the spike filter's length, 15 s
 by its rule and 10.9 s measured; row 9's direction of drift and the test
 that passed; the sign of `longSep`.
+
+Settled since, from the lines the user showed: the host's reset is wired
+as the wiring note writes it, the request deferred by one cycle and acted
+on when `resetInhibit` is false or `coastBudgetExceeded` is true. So the
+reading above holds on the host as it runs: the protection-level part of
+the flag frees the reset about 50 s into a hold. The weak point is the
+note's pattern, not the host's code.
 
 Six test scripts define local functions in the middle of script code, as
 Octave needs them before their first call: `test_coastBound`,

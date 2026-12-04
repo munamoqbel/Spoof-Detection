@@ -1048,6 +1048,22 @@ scenarios came out byte for byte the same. `info.eventOwnAnchor` marks a
 latch that used it, `eventAnchorEpoch` is then the epoch the window
 opened, and the log lists such latches in `evOwnAnchor`.
 
+On the vehicle data, a 1.5 m/s east drag of 100 s on the clean long run,
+with a separation window of 80 epochs, the switch on, and the host
+delivering the latch correction to its navigation output (section 2):
+the separation alarmed 20.9 s into the drag with the nav 23.1 m east,
+and the gate fell back on the window opened 0.6 s before the onset. The
+re-validation refused the dragging GNSS on every epoch to the end of the
+spoof, q from 119 against 55.5 on the first epoch to 2408 near its end,
+the CPI against the coast at a median of 103. When the spoof ended the
+nav stood N -9.1 E -0.5 m from the truth, the INS's own drift over 79 s.
+The hand-back came 18.5 s after the spoof with the nav at N -15.1
+E -1.7 m, a tenth of the coast's protection level, and the gate did not
+latch again. On the gate at 10 epochs the same drag was followed to
+147 m, and the step back at its end latched into a hold that ended
+1.25 km off. The anchor 5 s back is still to be measured against it on a
+host that delivers the correction.
+
 What the switch costs, the host's to weigh before it is set:
 
 - A false alarm. The GNSS is at `K_FALSE_ALERT` sigma_SS plus B or more

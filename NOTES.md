@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's change in the host: the drain for a fixed number of COAST epochs after a correction, the countdown of `docs/HOST_2HZ_WIRING.m`, all in the 2 Hz function. The user's last decision, section 8: gradual, since the end of the hold is the same and a step in the output is of unknown effect on whoever uses the nav. The fast side stays aided while the countdown runs, fed by the drain alone, and is inertial for the rest of the hold and in PROBATION | run d again with the block of lines of section 8 and `matrixRow`: the nav sliding onto the coast after the latch, the filter's state shrinking as the nav takes it, the estimate on the coast from the first epoch, the spoof refused until it ends. Then run c again, the two anchors compared for the first time; later the rows of the matrix that latch, 3, 4, 9, 10 and 11. `SS_ANCHOR_OWN` and the window of 80 epochs stay as they are meanwhile |
+| run c again on the host as it now is, `SS_ANCHOR_OWN = false`, asked of the user: row 11 with `matrixRow` and the block of lines of section 8 | the two anchors compared for the first time on a host that delivers the correction. Run d, the window's own coast, held through the spoof and handed back 18.5 s after it, section 8. Expected of the anchor 5 s back, an estimate: it takes back a fifth, the spoofed GNSS is then near enough to pass the re-validation at once, and the gate hands back into the spoof. Then the rows of the matrix that latch, 3, 4, 9, 10 and 11, are run again: every hold before the host's change ran on the nav of the latch epoch |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -61,7 +61,7 @@ table with `matrixTable(rows)`.
 | 8 | clock step 60 m | no latch by design; the host's own clock states let the step leak into position, a host matter |
 | 9 | step 20 m N on the busy stretch 450 to 550 s | hold broke at 55 s when the coast had drifted 15 m, hand-back into the spoof at 516.8 s, re-latch at the step back, recovery at 577.7 s |
 | 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m |
-| 11 | ramp 1.5 m/s E | on the gate at 10 epochs: followed for its 100 s, E +146.9 m at tOff, no alarm, largest SS ratio 0.42; latch at the step back, 10.9 s after tOff, CPI on E; the clean GNSS refused to the hold limit, hand-back flagged at 2026.7 s, N +489 E +1149 m, 1250 m. Replayed with `ssReplay`: the separation alarms 19.8 s into the drag at 40 epochs and 20.9 s at 80, never at 10 and 20. The row an SS window of its own latches and the gate of today does not |
+| 11 | ramp 1.5 m/s E | on the gate at 10 epochs: followed for its 100 s, E +146.9 m at tOff, no alarm, largest SS ratio 0.42; latch at the step back, 10.9 s after tOff, CPI on E; the clean GNSS refused to the hold limit, hand-back flagged at 2026.7 s, N +489 E +1149 m, 1250 m. Replayed with `ssReplay`: the separation alarms 19.8 s into the drag at 40 epochs and 20.9 s at 80, never at 10 and 20. The row an SS window of its own latches and the gate of today does not. With the separation on 80 epochs, `SS_ANCHOR_OWN` and the host delivering the latch correction, run d of section 8: latch 20.9 s into the drag, SS on E, the nav 23.1 m east; held through the spoof on the window's own coast, N -9.1 E -0.5 m at tOff; hand-back 18.5 s after tOff, N -15.1 E -1.7 m, inside the coast's PL; no second latch; largest horizontal 23.3 m, at the latch |
 | optional | step 40 m D | the vertical floor from above |
 
 Run 10 against what was expected. The latch came 11.4 s after the onset
@@ -777,6 +777,41 @@ that path's covariance; nothing through the hold; at the commit the
 state and covariance of the host's own trial filter, which started on
 the coast and took the GNSS for the probation. The gate stores no
 navigation solution of its own, only the sums of what the updates did.
+
+Run d on the host with the countdown, the user's change made: it holds.
+
+| | |
+|---|---|
+| latch | 1320.86 s, 20.9 s into the drag, SS on E at 1.02, on the alarming window's own coast, the nav E +23.1 m just before it |
+| the correction | the estimate E +1.2 m on the first epoch after the latch; the nav follows it down as the filter's state shrinks, the countdown running from its full count to zero, and stands with the estimate from there, what the countdown left in the states under a metre and a half to the end of the hold |
+| the re-validation in the hold | refused on every epoch to the end of the spoof: q 119.1 against 55.5 on the first, 110 to 123 through the first seconds where it had fallen to a pass before, 2408 at 1396 s, 7.17 of its threshold at the median; the CPI against the coast at a median of 103, 0.42 at its least |
+| the hold | 97.6 s. The nav at tOff N -9.1 E -0.5 D +1.8 m, the INS's own drift from the coast: the user's own plots show the north velocity error growing in a line to -0.28 m/s by the hand-back and the east to about -0.2 m/s |
+| the re-admission | first pass at 1400.25 s, a quarter of a second after the spoof, on the 5 rows the host's spike filter had left after the step back; probation at 1409.38 s, no veto, hand-back at 1418.50 s, 18.5 s after tOff |
+| the hand-back | the nav N -15.1 E -1.7 D +1.6 m; the coast's sigma at its last epoch N 54.9 E 36.5 D 3.3 m, PL 260.8 m: the error 0.10 of its axis' PL at the most |
+| after it | no second latch, no false alarm; largest horizontal error from the onset 23.3 m, at the latch; `coastBudgetExceeded` on 136 epochs, its protection-level part |
+
+Against it: the same drag on the gate at 10 epochs was followed to
+147 m and ended 1.25 km off, and runs c and d before the host's change
+handed back into the spoof 14 and 18 s after the latch.
+
+Seen in the run and left open:
+
+- The dwell after the spoof counted its passes on 5 rows, those the
+  host's spike filter had left after the step back of the ranges, which
+  is section 9's point that rows which do not see position can carry a
+  dwell; the ranges came back inside the probation, which held because
+  the coast was within some 15 m of them. The range-row rule of section
+  10 would close it.
+- The coast's sigma grew to N 54.9 m in 97 s where the nav had drifted
+  15 m, the ratio of section 2's long-coast statistics.
+- The host's own mode went inertial once more for some 7 s a quarter of
+  a minute after the hand-back, with the gate in NOMINAL: not the gate's
+  doing; the host's whole-run plot shows the same short stretches on the
+  clean run's stretches without rows.
+- `tools/SPF_plotLog.m` draws against the epoch count from the first
+  gate call, not against the run's time: its axis reads some 14 s early,
+  and a data tip of the latch read 1307 where the run says 1320.86 s.
+  Told to the user; the tool takes no time vector today.
 
 For the first run with the countdown the user logs it per 2 Hz call, the
 time, the count before its decrement and the two flags, in a log of the

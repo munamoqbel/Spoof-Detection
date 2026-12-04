@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the horizontal allowance of the separation at 80 epochs, asked of the user with one replay line on run a's records: what a metre more costs row 11 in detection time. The clean need on N is 6.03 m at 80 epochs against 5.06 m at 10, and the N ratio stood at about 0.9 near 3000 s in runs c and d; with `SS_ANCHOR_OWN`, now measured as the setting to keep, a false alarm costs a hold. N and E take one value: the need is the along-track one and turns with the heading | the constants of the separation fixed, then the rows of the matrix run again on the host as it now is, every one that latches, 3, 4, 9 and 10, and the followed ones for their step back: each hold before the host's change ran on the nav of the latch epoch |
+| row 11 once more on the host with the constants as they now stand, asked of the user: the separation on 80 epochs, `SS_ANCHOR_OWN` on, the horizontal allowance of the separation a metre above the one of runs c and d on N and E alike, D as in run c | the row of the table. Expected from the replay of section 8: the latch a second later, 21.9 s into the drag, the rest as run d, and the N ratio near 3000 s lower than the 0.9 of runs c and d. Then the other rows of the matrix on the host as it now is, one at a time: 10, 3, 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Each hold before the host's change ran on the nav of the latch epoch |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -814,6 +814,20 @@ found, holds after all on a host that delivers the correction: the
 anchor 5 s back wastes the catch, and the window's own coast is what
 makes the longer window worth having. `SS_ANCHOR_OWN` is to stay on with
 a separation window longer than the CPI's; the measured need of step 5.
+
+The horizontal allowance of the separation, set by the user after it: a
+metre more on N and on E. At 80 epochs the clean need on N is 6.03 m
+against 5.06 m at 10, so the old value had lost a metre of its margin,
+and with the switch a false alarm costs a hold. N and E take one value,
+since the need is the along-track one and turns with the heading. What
+it costs was read by `ssReplay` on run a's records before any run: the
+alarm at 80 epochs 21.9 s into the drag against 20.9 s, a second, and
+1.6 s at 40 epochs; my estimate before the replay had been a few
+seconds. The user asked what the allowance is for beside the article's
+false-alert multiplier: the multiplier covers the noise the covariance
+states, the allowance the excursions of a clean flight it does not
+state, the along-track lag between the GNSS and the INS, a change of
+satellites, a re-acquisition, which the article takes as zero.
 
 Seen in the run and left open:
 

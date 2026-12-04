@@ -1061,8 +1061,14 @@ The hand-back came 18.5 s after the spoof with the nav at N -15.1
 E -1.7 m, a tenth of the coast's protection level, and the gate did not
 latch again. On the gate at 10 epochs the same drag was followed to
 147 m, and the step back at its end latched into a hold that ended
-1.25 km off. The anchor 5 s back is still to be measured against it on a
-host that delivers the correction.
+1.25 km off. With the switch off on the same host and everything else
+equal, the gate fell back on the anchor 5 s back: the re-validation
+passed from the first epoch, q at 0.72 of its threshold, and the gate
+handed back into the spoof 14.0 s after the latch with the nav 35.8 m
+east, twice its axis' protection level; the nav followed the drag to
+146.5 m, the step back latched again and that hold ran to its limit.
+With a separation window longer than the CPI's the switch is what makes
+the catch hold.
 
 What the switch costs, the host's to weigh before it is set:
 

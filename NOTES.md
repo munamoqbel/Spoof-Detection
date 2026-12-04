@@ -29,7 +29,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| run c again on the host as it now is, `SS_ANCHOR_OWN = false`, asked of the user: row 11 with `matrixRow` and the block of lines of section 8 | the two anchors compared for the first time on a host that delivers the correction. Run d, the window's own coast, held through the spoof and handed back 18.5 s after it, section 8. Expected of the anchor 5 s back, an estimate: it takes back a fifth, the spoofed GNSS is then near enough to pass the re-validation at once, and the gate hands back into the spoof. Then the rows of the matrix that latch, 3, 4, 9, 10 and 11, are run again: every hold before the host's change ran on the nav of the latch epoch |
+| the horizontal allowance of the separation at 80 epochs, asked of the user with one replay line on run a's records: what a metre more costs row 11 in detection time. The clean need on N is 6.03 m at 80 epochs against 5.06 m at 10, and the N ratio stood at about 0.9 near 3000 s in runs c and d; with `SS_ANCHOR_OWN`, now measured as the setting to keep, a false alarm costs a hold. N and E take one value: the need is the along-track one and turns with the heading | the constants of the separation fixed, then the rows of the matrix run again on the host as it now is, every one that latches, 3, 4, 9 and 10, and the followed ones for their step back: each hold before the host's change ran on the nav of the latch epoch |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the 700 s static step run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
@@ -793,6 +793,27 @@ Run d on the host with the countdown, the user's change made: it holds.
 Against it: the same drag on the gate at 10 epochs was followed to
 147 m and ended 1.25 km off, and runs c and d before the host's change
 handed back into the spoof 14 and 18 s after the latch.
+
+Run c again on the same host, `SS_ANCHOR_OWN = false`: the two anchors
+measured against each other, everything else equal.
+
+| | the anchor 5 s back, run c | the alarming window's own coast, run d |
+|---|---|---|
+| latch | 1320.86 s, SS on E at 1.02 | the same |
+| the re-validation | passed from the first epoch, 28 of 28, q at 0.72 of its threshold | refused to the end of the spoof, q at 7.17 of its threshold |
+| hand-back | 14.0 s after the latch, 65.1 s before the spoof ended: into the spoof | 18.5 s after the spoof ended |
+| the nav at that hand-back | E +35.8 m, 2.00 of its axis' PL: the coast did not cover the error it carried | N -15.1 E -1.7 m, 0.10 of its axis' PL |
+| the nav when the spoof ended | E +146.5 m | N -9.1 E -0.5 m |
+| after | a second latch at 1410.89 s at the step back, the hold to its limit, `coastBudgetExceeded` on 1126 epochs | no second latch, 136 epochs |
+
+The anchor orders little: the nav at its hand-back stood 0.9 m west of
+where it stood before the host's change. Its coast opened inside the
+drag and is nearly the nav of the latch epoch, position and speed. So
+the earlier reading of run c, taken back when the host's fault was
+found, holds after all on a host that delivers the correction: the
+anchor 5 s back wastes the catch, and the window's own coast is what
+makes the longer window worth having. `SS_ANCHOR_OWN` is to stay on with
+a separation window longer than the CPI's; the measured need of step 5.
 
 Seen in the run and left open:
 

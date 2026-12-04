@@ -31,7 +31,7 @@ What the next session starts from, in this order:
 |---|---|
 | row 11 once more on the host with the constants as they now stand, asked of the user: the separation on 80 epochs, `SS_ANCHOR_OWN` on, the horizontal allowance of the separation a metre above the one of runs c and d on N and E alike, D as in run c | the row of the table. Expected from the replay of section 8: the latch a second later, 21.9 s into the drag, the rest as run d, and the N ratio near 3000 s lower than the 0.9 of runs c and d. Then the other rows of the matrix on the host as it now is, one at a time: 10, 3, 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Each hold before the host's change ran on the nav of the latch epoch |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give |
-| the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. On the step run and on the rerun of rows 6 and 7, the reading of section 10: where the coast's own sigma reaches the distance of the refused GNSS, and the nav's error there |
+| the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
 | a clean flight log through `altCheckReplay` (section 11) | `NOMINAL_BIAS` and `Q_HEIGHT` for the host. The user wants the height reference outside the filter: `SPF_altCheck` is that one, and nothing is built on the pressure bias state |
 | the corrections of documents listed in section 9 | the header of `CST_spfParam.m` and section 9 of `docs/HOST_DECISIONS.md` on the recovery past the limit: a runtime file, so with the suite and the deploy check. |
 
@@ -382,6 +382,13 @@ Host-side, for the user:
   allowance of the host. A search of every document found two more, in
   sections 9 and 14 of `docs/HOST_DECISIONS.md`, reworded since. "One
   line" is said after the search, not from the line at hand.
+- The user's point on the hold was read the wrong way round. "Remove the
+  hold in the step" meant the step back at the end of a followed ramp,
+  and "step spoofs for a long time" asked for a hold as long as the
+  attack, not a shorter one. A design was answered to the wrong
+  question. When the user names a hold, ask which one, the hold through
+  an attack or the hold on clean GNSS after it, before any thought on
+  its length.
 
 ## 7. The session's environment
 
@@ -1108,6 +1115,26 @@ for it was offered to the user, as `ssReplay` was for the window. The
 host's reset stays the first item of the order: it reads the receiver's
 solution, so against a step beyond its distance it is the exit of the
 hold and not a safety net, which the user was reminded of.
+
+The user's answer: the thought does not fit, and the reading behind it
+was the wrong way round. The user's rule is that the nav does not go
+onto spoofed data while a step lasts, however small the step and however
+long; a hold cut short on a small step is what the user had refused once
+already, the article's recovery. "Remove the hold in the step" had meant
+the step back at the end of a followed ramp, not a step attack. So the
+distance is no measure for ending a hold through an attack, and the
+reading offered on the rerun rows is not taken up. What stands, and was
+laid out to the user from the code: a step is kept out of the nav for as
+long as the refused GNSS stays outside the bound's radius of the coast,
+which for 20 to 30 m ends when the INS happens to drift next to it, row
+9, and for hundreds of metres only at the hold limit; past the limit the
+gate re-admits within the coast's own covariance, flagged. A step of 20
+minutes is therefore let in at the limit as it is, and a limit of 20
+minutes is what keeps it out, at the price of the INS's drift. The hold
+on clean GNSS after a followed ramp's step back is the same event to the
+gate, a jump of the GNSS against the nav, and runs to the same limit.
+One limit serves both holds: that is the open choice, the user's, and
+the 1200 s step run is what puts numbers on it.
 
 Not built, and why: an undo key, a step back equal to the step that
 latched unlocking the flagged recovery at once, has no measured need,

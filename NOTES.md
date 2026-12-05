@@ -966,7 +966,7 @@ of the separation a metre above the one of runs c and d.
 | after the spoof | first pass at 1400.25 s, on the 5 rows the host's spike filter had left; probation at 1409.38 s, 9.4 s after tOff, no veto; hand-back at 1418.50 s, 18.5 s after tOff |
 | the nav | N -9.1 E -0.5 D +1.8 m at tOff; N -15.1 E -1.6 D +1.6 m at the hand-back, 0.10 of its axis' PL at the most; largest horizontal 24.8 m, at the latch |
 | the coast at its last epoch | sigma N 54.9 E 36.5 D 3.3 m, PL 260.8 m |
-| the clean epochs | no false alarm on the record; to 2300 s the largest SS ratio 0.66 and CPI 0.44; near 3000 s N at about 0.88, read from a crop of the figure, where runs c and d read about 0.9: the log gives it exactly |
+| the clean epochs | no false alarm on the record; to 2300 s the largest SS ratio 0.66 and CPI 0.44; the thinnest clean place, from the log: N at 0.896 at 3027.38 s, after the re-arming that follows the long outage. The estimate from run 14's clean need, 0.86, was low by 0.04, and a first reading from a crop of the figure gave 0.88. Whether the excursion is larger on this run or the sigma of that epoch another is not known: `ssSep` and `ssSig` of that epoch are asked of the user, and with them the distance to the alarm in metres |
 | the flag | `coastBudgetExceeded` up on 136 of the 195 epochs of the hold: its protection-level part rose about 30 s after the latch, sooner than the 50 s read on a hold on the anchor, the window's own coast being the older one at the latch |
 
 Run d a second later, as estimated. Three things it shows beside the

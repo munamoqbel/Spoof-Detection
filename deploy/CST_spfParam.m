@@ -3,7 +3,7 @@
 % Constants of the spoofing-detection gate: the window length and the
 % three thresholds of the paper's design, the nominal bias allowance,
 % the re-validation and probation rules of the recovery, the warm-up
-% and the coast budget. The values are the published design; the host
+% and the hold limit. The values are the published design; the host
 % owns ARM_EPOCHS and NOMINAL_BIAS. The rationale of each constant is in
 % the reference copy in the repository root.
 %
@@ -41,8 +41,9 @@
 % Paper (Kujur 2024): N and T_N in Eq. 33 and 35; k_FA and k_MD in the
 % SS gate and the protection level Eq. 51. Implementation Guide: Sec. 5,
 % one chi-square gate per row count (REVAL_THRESHOLD_TABLE); rule 4,
-% the coast budget on the protection level (ARM_PL_MAX and the time belt
-% COAST_BUDGET_EPOCHS).
+% the coast budget, kept as the hold limit COAST_BUDGET_EPOCHS: the limit
+% alone raises coastBudgetExceeded, the coast's protection level frees
+% nothing.
 %***************************************************************************
 %#codegen
 classdef CST_spfParam
@@ -57,7 +58,7 @@ classdef CST_spfParam
         NOMINAL_BIAS = [0.0 0.0 0.0];                     % B per NED axis (m): the CPI's deadband and the return path's
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % B per NED axis (m) of the solution separation: SS gate + B, PL + B
         SS_ANCHOR_OWN = false;                            % a latch by the separation alone falls back on the alarming window's own coast
-        COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit (the gate re-admits past it, flagged) and the time belt behind the PL flag
+        COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit: the gate re-admits past it, flagged, and raises coastBudgetExceeded
         REVAL_THRESHOLD = 39.252354790768472;             % chi-square gate, m = 16 (reference only)
         REVAL_THRESHOLD_TABLE = [ ...                     % chi2inv(1 - 1e-3, m), m = 1..60 (Guide Sec. 5)
             10.82756617066, 13.81551055796, 16.26623619624, 18.46682695290, ...

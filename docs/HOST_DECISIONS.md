@@ -147,7 +147,7 @@ the estimate having no information, not a sign that the attack ended.
 | Veto | `eventProbationVetoed` | none | none | none |
 | Commit | `applyCorrection`, `eventHandback`, `handbackUncertified` (the probation opened past the hold limit `COAST_BUDGET_EPOCHS`: re-admitted on the coast's own covariance, integrity not assured across it) | trial `xPost` | trial `PPost` | none |
 | Alarm without usable anchor | `eventLatched`, `anchorMissing` | none | none | none; mode still COAST |
-| Every epoch | `mode`, `ssAlarm`, `cpiAlarm`, `alarmPerAxis`, `maxProtectionLevel`, `qReval`, `dwellCount`, `coastEpochs`, `ssRatio` (SS margin per axis, alarm > 1), `ssSeparation` and `ssSigma` (the separation `d` and its `sigma_SS` per axis of the window with the largest SS margin; the margin is `|d| / (K_FALSE_ALERT sigma_SS + B)` with B the separation's `SS_NOMINAL_BIAS`, so the largest clean `|d|` of a run is the `B` the host sets), `cpiRatio` (CPI margin per axis, alarm > 1), `longSeparation`, `longSigma` and `longAge` (the oldest long INS coast: nav minus coast on N and E, its sigma, its age in epochs; while the GNSS is trusted the separation is the INS's own wander over the last 80 to 120 s as the GNSS corrected it), `armed` (monitors active; false during the warm-up after init), `resetInhibit` (gate in COAST / PROBATION or alarming: the host must not apply its protective reset on the GNSS-vs-INS discrepancy), `coastBudgetExceeded` (coast PL `K_MD * sigma_C` above `ARM_PL_MAX`, or `COAST_BUDGET_EPOCHS` passed: the host may reset, integrity not assured) | | `coastCov` (diagnostic) | |
+| Every epoch | `mode`, `ssAlarm`, `cpiAlarm`, `alarmPerAxis`, `maxProtectionLevel`, `qReval`, `dwellCount`, `coastEpochs`, `ssRatio` (SS margin per axis, alarm > 1), `ssSeparation` and `ssSigma` (the separation `d` and its `sigma_SS` per axis of the window with the largest SS margin; the margin is `|d| / (K_FALSE_ALERT sigma_SS + B)` with B the separation's `SS_NOMINAL_BIAS`, so the largest clean `|d|` of a run is the `B` the host sets), `cpiRatio` (CPI margin per axis, alarm > 1), `longSeparation`, `longSigma` and `longAge` (the oldest long INS coast: nav minus coast on N and E, its sigma, its age in epochs; while the GNSS is trusted the separation is the INS's own wander over the last 80 to 120 s as the GNSS corrected it), `armed` (monitors active; false during the warm-up after init), `resetInhibit` (gate in COAST / PROBATION or alarming: the host must not apply its protective reset on the GNSS-vs-INS discrepancy), `coastBudgetExceeded` (`COAST_BUDGET_EPOCHS` of COAST and PROBATION have passed, the hold limit: the host may reset, integrity not assured; the limit alone raises it, the coast's own PL is in `nav.sigmaPosition` and frees nothing) | | `coastCov` (diagnostic) | |
 | Fault telemetry | `inputFault` (non-finite input: epoch dropped, gate re-initialises on the next good epoch), `numMeasClamped` (host passed more than `MAX_MEAS` rows), `solveFault` (an S or residual covariance was not positive definite: that CPI epoch counts `xi = 0`, re-validation cannot pass) | | | |
 
 After a commit the anchor is the committed solution (separation zero,
@@ -174,14 +174,18 @@ Covered by `tests/test_error_handlers.m`. On a host update flagged `failed`, pas
 ## 7. Deferred
 
 - Baro-only aiding during COAST and PROBATION (vertical channel).
-- Coast budget (Implementation Guide rule 4): `K_MD * sigma_C > ARM_PL_MAX`,
-  with `COAST_BUDGET_EPOCHS` as a time belt, `info.coastBudgetExceeded`,
-  reported only; the host may reset on it. Past the time belt itself the
-  gate re-admits as the paper does, on the coast's own covariance
-  (section 9), and flags the hand-back `handbackUncertified`. A PL-driven
-  re-admission was measured and withdrawn: on run-wide floors the PL
-  budget comes at 50 s against 3 m of real drift and would hand a 100 s
-  step spoof to the spoofer at 70 s. The gate does not declare dead
+- Coast budget (Implementation Guide rule 4), kept as the hold limit:
+  `info.coastBudgetExceeded` is raised once `COAST_BUDGET_EPOCHS` of COAST
+  and PROBATION have passed, and the host may reset on it. Past the limit
+  the gate re-admits as the paper does, on the coast's own covariance
+  (section 9), and flags the hand-back `handbackUncertified`. The guide's
+  budget on the coast's protection level, `K_MD * sigma_C > ARM_PL_MAX`,
+  decides nothing. As a trigger of the re-admission it was measured and
+  withdrawn: on run-wide floors it comes at 50 s against 3 m of real drift
+  and would hand a 100 s step spoof to the spoofer at 70 s. As a part of
+  the flag it freed the host's reset 30 to 50 s into a hold, on the
+  receiver's solution, which a real attack has moved, and was taken out:
+  the limit alone raises the flag. The gate does not declare dead
   reckoning itself.
 - `MAX_ANCHOR_AGE` is a startup-only guard today.
 - Warm-up arming: `ARM_EPOCHS` qualifying epochs (rows, a PL below
@@ -263,14 +267,15 @@ vetoes a trial that jumps by more than k_FA sigma_SS + B, about 17 m, and
 clean GNSS is still re-admitted after a real coast whose drift stays below
 those figures, two to three minutes on this INS. Beyond that the gate
 stays in COAST until the hold limit `COAST_BUDGET_EPOCHS`; past it the
-re-validation, the CPI hold and the probation's windows run on the
-unbounded P_C, the paper's recovery, so the GNSS is re-admitted through
-the normal dwell and probation and the hand-back is flagged
-`handbackUncertified` (measured on the long run: a followed 0.3 m/s
-drag whose 30 m step back latched left the clean GNSS refused to the
-end, the nav INS-only and 1.5 km off after 15 minutes, the host's reset
-bound to a 5 km gap; the limit bounds that loss to the drift over its
-length). Offsets
+re-validation and the probation's windows run on the unbounded P_C and
+the CPI against the coast is no longer a condition, the paper's
+recovery, so a GNSS within that covariance is re-admitted through the
+normal dwell and probation, the hand-back flagged `handbackUncertified`
+when the probation opened past the limit, and one outside it stays
+refused (measured on the long run: a followed 0.3 m/s drag whose 30 m
+step back latched left the clean GNSS refused to the end, the nav
+INS-only and 1.5 km off after 15 minutes; the limit bounds that loss to
+the drift over its length). Offsets
 below about 17 m would still be admitted by the chi-square, which is one
 epoch at a time at 1e-3 on all rows, while the CPI latches from about
 20 m. So the dwell also requires the CPI statistic of the innovations
@@ -387,14 +392,14 @@ followed ramp's end and a drag-then-step's end on the synthetic host.
 ## 13. The gate's own coast covariance
 
 Every gate threshold is k times a coast sigma: the separation gate, the
-protection level and the coast budget, the re-validation's S, the long
+protection level, the re-validation's S, the long
 coasts' covariance that floors the bound after a return. Until now the
 gate propagated its coasts with the host's accumQ, and the host's Q is a
 filter tuning: inflated to keep the filter responsive under the GNSS, it
 overstated the drift of an INS-only coast about three times in sigma on
 the vehicle host (section 9, `tools/coastDriftCheck`), which is why the
-re-admission had to be bounded by hand and why the budget flag came at
-68 s. The IMU model was then brought to the datasheet and its Allan plots
+re-admission had to be bounded by hand and why the budget flag, which
+then rose with the coast's protection level, came at 68 s. The IMU model was then brought to the datasheet and its Allan plots
 (`tools/imuModelCheck`, `tools/imuModelTerms`), and the host's Q to the
 sensor on the attitude and bias blocks with its remaining terms named
 (the position block for the receiver's 0.11 s offset, the horizontal
@@ -497,7 +502,7 @@ On the long vehicle run the receiver is gone for 450 s (2400 to 2850 s).
 The INS drifts 383 m north and 328 m east in the gap, the heading being
 2.5 degrees off, while the host's position sigma reaches about 25 m and
 the protection level passes 100 m for 342 s (`coastBudgetExceeded` on
-684 epochs). At the reacquisition the first window reads the 350 m jump
+684 epochs, as the flag then was). At the reacquisition the first window reads the 350 m jump
 at 14 sigma on N and latches (`tools/matrixRow`: CPI 2.77 at 2870.48 s).
 The run was in shadow, so the host went on updating and the gate's coast
 was the host's own prior, back on the GNSS: the re-validation then read
@@ -1089,9 +1094,10 @@ What the switch costs, the host's to weigh before it is set:
   is the older coast's, on the clock bias as on the position. Above
   `COAST_SIGMA_MAX` it widens what the dwell re-admits; the first
   probation window keeps the short bound.
-- The protection-level part of `coastBudgetExceeded` starts from the
-  older coast's sigma and rises sooner, and the wiring note lets the
-  host reset on it.
+- The protection level of the hold starts from the older coast's sigma
+  and passes `ARM_PL_MAX` sooner, some 30 s into the hold measured. It was
+  part of `coastBudgetExceeded` when this was written and freed the
+  host's reset that early; the flag is the hold limit alone since.
 - The separation's window stays shorter than the oldest long coast's
   shortest span, `RETURN_RESTART` times `RETURN_BANK` less one, 160
   epochs: the return check in COAST reads the nav against that coast,

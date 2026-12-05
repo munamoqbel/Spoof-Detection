@@ -196,12 +196,15 @@ action), constants `CST_spfParam.m` lines 71 to 73, telemetry `info.armed`.
   GNSS held off.
 - Wiring rule: the reset check runs after the gate on the same epoch and is
   skipped while `info.resetInhibit` is true (gate in COAST or PROBATION, or
-  alarming this epoch). The coast PL bounds the hold: once
-  `K_MD * sigma_C` of the coast covariance exceeds `ARM_PL_MAX`,
+  alarming this epoch). The hold limit bounds that: once
+  `COAST_BUDGET_EPOCHS` (600 s) of COAST and PROBATION have passed,
   `info.coastBudgetExceeded` is raised and the host may reset, with
-  integrity not assured across that reset. `COAST_BUDGET_EPOCHS` (600 s)
-  is the time belt behind it for a Q too small to let `sigma_C` grow. See `docs/HOST_2HZ_WIRING.m`
-  step 6.
+  integrity not assured across that reset. The limit alone raises the
+  flag. The coast's own protection level, `K_MD * sigma_C` against
+  `ARM_PL_MAX`, was part of it and was taken out: on the vehicle it is
+  passed within the first minute of a hold, and a reset freed that early
+  lands the nav on the receiver's solution, which a real attack has moved.
+  See `docs/HOST_2HZ_WIRING.m` step 6.
 - Limitation: during the warm-up the gate cannot alarm, so a step spoof in
   that first minute after a start or reset still goes through the reset.
 

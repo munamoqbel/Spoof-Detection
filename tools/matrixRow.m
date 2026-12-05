@@ -23,7 +23,9 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %   largest axis for the row and per axis against the nav error there; a log without coastSig gives the monitors' PL
 %   of the hand-back epoch, which is the trial's windows' and not the coast's, and the printout says so); false alarms
 %   (latches outside the window and the hand-back);
-%   faults (inputFault, solveFault, clamped, budget exceeded). After a latch, the re-validation through the coast: per
+%   faults (inputFault, solveFault, clamped, and the epochs past the hold limit, where coastBudgetExceeded lets the host
+%   reset; a log written while that flag also rose with the coast's protection level counts those epochs too).
+%   After a latch, the re-validation through the coast: per
 %   epoch the rows the host handed over, the chi-square q against its threshold, pass or not and the dwell, with the
 %   first pass and whether the probation opened while the spoof was still on (a hand-back into the spoof: the
 %   re-validation passed on the rows and S the host handed over, fewer rows than before the latch when the host
@@ -312,7 +314,7 @@ end
 %% false alarms and faults
 if isempty(falseL), fprintf('   false alarms: none');
 else, fprintf('   false alarms: %d latch(es) outside the window and the hand-back, at%s', numel(falseL), sprintf(' %.2f s', tKf(falseL))); end
-if any(faults), fprintf('; faults: inputFault %d, solveFault %d, clamped %d, budget exceeded %d epochs\n', faults);
+if any(faults), fprintf('; faults: inputFault %d, solveFault %d, clamped %d, past the hold limit %d epochs\n', faults);
 else, fprintf('; faults: none\n'); end
 row = struct('name', name, 'kind', scn.kind, 'size', scn.size, 'tOn', tOn, 'tOff', tOff, 'tEnd', tEnd, ...
     'latchDelay', latchDelay, 'monitor', monitor, 'axis', axisName, 'ratioAtLatch', ratioAtLatch, ...

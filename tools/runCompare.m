@@ -645,7 +645,7 @@ else
             fprintf('   (growth law not fitted: fewer than 8 logged P records inside the outage)\n');
         end
         if max(abs(drift(1:2)) ./ sigEnd(1:2)) > 3
-            fprintf('   VERDICT: the horizontal drift is far outside the coast sigma: the gate''s re-validation and coast budget read a P that does not track the INS\n');
+            fprintf('   VERDICT: the horizontal drift is far outside the coast sigma: the gate''s re-validation reads a P that does not track the INS\n');
         else
             fprintf('   the coast P covers the drift\n');
         end

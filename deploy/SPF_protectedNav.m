@@ -319,9 +319,9 @@ switch sys.mode
         %          COAST_BUDGET_EPOCHS (the paper's recovery: the GNSS is then
         %          admitted as an error within the PL through the normal dwell
         %          and probation, and the hand-back that follows is flagged
-        %          info.handbackUncertified). The PL budget only reports: a step
-        %          spoof is held for its whole duration, the clean GNSS at its
-        %          end re-validated through the bound ----
+        %          info.handbackUncertified). The coast's own protection level
+        %          triggers nothing: a step spoof is held for its whole duration,
+        %          the clean GNSS at its end re-validated through the bound ----
         holdExpired = SPF_holdExpired(sys);
         if (holdExpired)
             coastCovBound = sys.coastCov;
@@ -509,16 +509,16 @@ info.numMeasClamped = kfMeas.numMeasClamped;
 info.armed          = sys.armed;
 % protective-reset arbitration: while the gate holds GNSS off (COAST,
 % PROBATION) or alarms this epoch, a GNSS-vs-INS discrepancy is its finding
-% and the host must not reset on it; the coast budget bounds the hold:
-% once the coast's own position uncertainty (K_MD * sigma_C, the PL of an
-% INS-only solution) exceeds ARM_PL_MAX the gate could no longer certify a
-% re-validation, so the host may reset. Grows with Phi/Q, not with time.
-% COAST_BUDGET_EPOCHS is the belt behind it: a Q too small keeps sigma_C
-% under the limit however long the hold, so a long time bound closes it.
+% and the host must not reset on it. The hold limit bounds that: once
+% COAST_BUDGET_EPOCHS of COAST and PROBATION have passed, coastBudgetExceeded
+% is raised and the host may reset. The limit alone raises it. The coast's
+% own protection level, K_MD * sigma_C against ARM_PL_MAX, was part of the
+% flag and is not any more: on the vehicle it is passed within the first
+% minute of a hold, against a few metres of real drift, and a reset freed
+% that early lands the nav on the receiver's solution, which a real attack
+% has moved. The coast's sigma stays in nav.sigmaPosition.
 info.resetInhibit        = (sys.mode ~= CST_spfMode.NOMINAL) || info.ssAlarm || info.cpiAlarm;
-info.coastBudgetExceeded = (CST_spfParam.K_MISSED_DETECTION * max(sigmaPosition) ...
-    > CST_spfParam.ARM_PL_MAX) ...      % coast too uncertain to re-validate: host may reset
-    || (sys.coastCount > double(CST_spfParam.COAST_BUDGET_EPOCHS));   % time belt (Q too small)
+info.coastBudgetExceeded = SPF_holdExpired(sys);
 
 spoofTel = STRUCT_SPF.setTel(info, kfCommand, nav);
 
@@ -656,10 +656,11 @@ function [expired] = SPF_holdExpired(sys)
 % the hold limit: COAST_BUDGET_EPOCHS of COAST and PROBATION have passed. Past it the gate admits the GNSS as the paper
 % does, on the coast's own covariance, through the normal dwell and probation, the hand-back flagged. Measured on the
 % vehicle: a followed 0.3 m/s drag whose step back latched left the clean GNSS refused for the rest of the run, the nav
-% INS-only and 1.5 km off after 15 minutes, the host's reset bound to a 5 km gap; the limit bounds that to its own
-% length. The PL budget (info.coastBudgetExceeded) is not a trigger here: with run-wide floors it comes long before
-% the coast has really drifted (50 s against 3 m of drift on that vehicle), and a step spoof held on the bound must
-% be held for its whole duration, the clean GNSS at its end re-validated through the bound
+% INS-only and 1.5 km off after 15 minutes; the limit bounds that to its own length. The same limit raises
+% info.coastBudgetExceeded, which frees the host's reset. The coast's protection level against ARM_PL_MAX is a
+% trigger of neither: with run-wide floors it is passed long before the coast has really drifted (50 s against 3 m of
+% drift on that vehicle), and a step spoof held on the bound must be held for its whole duration, the clean GNSS at
+% its end re-validated through the bound
 expired = (sys.coastCount > double(CST_spfParam.COAST_BUDGET_EPOCHS));
 end
 

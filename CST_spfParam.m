@@ -9,7 +9,7 @@
 % NOTE: the anchor is refreshed on every alarm-free clean close, so at a
 % latch it is normally 1 epoch old; this guard only bites for the startup
 % anchor (initial state) before the first clean close. The coasting budget
-% (Implementation Guide rule 4) is the PL-based coastBudgetExceeded below.
+% (Implementation Guide rule 4) is the hold limit COAST_BUDGET_EPOCHS below.
 % - ARM_EPOCHS / ARM_PL_MAX (warm-up):
 % After a (re)initialisation the host filter is not converged (initial P,
 % few rows, interval matrices just reset) and its increments do not match
@@ -35,36 +35,39 @@
 % same. info.armed reports the state. The host runs ARM_EPOCHS = 120 (60 s): its
 % bias convergence after a protective reset takes that long; 10 is the
 % value the simulation references were built with.
-% - Coast budget (Implementation Guide rule 4, on the PL, not on time):
+% - Hold limit and the host's reset (Implementation Guide rule 4, on time):
 % While the gate is in COAST or PROBATION, or alarms this epoch, the host
 % must NOT apply its protective reset (info.resetInhibit): a large
-% GNSS-vs-INS discrepancy is then the gate's finding, not a lost INS. The
-% budget bounds how long that can last: once the coast's own position
-% uncertainty K_MISSED_DETECTION * sigma_C (P_C propagated with Phi, Q,
-% never updated) exceeds ARM_PL_MAX, the same limit that qualifies a
-% filter for arming, the gate could no longer certify a re-validation and
-% raises info.coastBudgetExceeded: the host may reset (integrity not
-% assured across that reset). The gate itself only reports on the PL: a
-% step spoof is held on the bound for its whole duration and the clean
-% GNSS at its end re-validated through the bound, for as long as the
-% coast's real drift stays within the bound's reach (about 150 s on the
-% vehicle; a PL budget on run-wide floors would end the hold at 50 s,
-% against 3 m of real drift, and hand the nav to the spoofer). The budget
-% depends on the IMU through Q, not on a fixed time, and needs an honest
-% Q (sigma_C must track the true INS drift). COAST_BUDGET_EPOCHS is the
-% hold limit: after that many COAST + PROBATION epochs the flag is raised
-% whatever sigma_C says, and the gate's own re-admission runs as the
-% paper's recovery, the re-validation, the CPI hold and the probation's
-% windows on the coast's own covariance instead of the bound, so the GNSS
-% is admitted as an error within the PL through the normal dwell and
-% probation, the hand-back carrying info.handbackUncertified (integrity
-% not assured across it). It bounds the one hold nothing else can end:
-% measured on the vehicle, a followed 0.3 m/s drag whose 30 m step back
-% latched left the clean GNSS refused for the rest of the run, the nav
-% INS-only and 1.5 km off after 15 minutes, the host's reset bound to a
-% 5 km gap; with the limit the loss is the INS drift over its length. It
+% GNSS-vs-INS discrepancy is then the gate's finding, not a lost INS.
+% COAST_BUDGET_EPOCHS bounds how long that can last. It is the hold limit:
+% after that many COAST + PROBATION epochs info.coastBudgetExceeded is
+% raised and the host may reset (integrity not assured across that
+% reset), and the gate's own re-admission runs as the paper's recovery:
+% the re-validation and the probation's windows on the coast's own
+% covariance instead of the bound, the CPI against the coast no longer a
+% condition, so the GNSS is admitted as an error within the PL through
+% the normal dwell and probation, the hand-back carrying
+% info.handbackUncertified (integrity not assured across it). An offset
+% outside the coast's own covariance stays refused past the limit.
+% The limit alone raises the flag. The guide's budget on the coast's own
+% protection level, K_MISSED_DETECTION * sigma_C (P_C propagated with Phi,
+% Q, never updated) against ARM_PL_MAX, was part of the flag and was taken
+% out. It needs a sigma_C that tracks the true INS drift, and on the
+% vehicle, with run-wide floors, it was passed 30 to 50 s into a hold
+% against a few metres of real drift: a reset freed that early lands the
+% nav on the receiver's solution, which a real attack has moved, and as a
+% trigger of the re-admission it would have ended a hold at 50 s and
+% handed the nav to the spoofer. Before the limit a step spoof is held on
+% the bound for its whole duration and the clean GNSS at its end
+% re-validated through the bound, for as long as the coast's real drift
+% stays within the bound's reach (about 150 s on the vehicle). The limit
+% bounds the one hold nothing else can end: measured on the vehicle, a
+% followed 0.3 m/s drag whose 30 m step back latched left the clean GNSS
+% refused for the rest of the run, the nav INS-only and 1.5 km off after
+% 15 minutes; with the limit the loss is the INS drift over its length. It
 % is set long (600 s) so that it never cuts a spoof the bound would still
-% hold; the host sets it from the longest hold it accepts.
+% hold; the host sets it from the longest hold it accepts. The coast's
+% sigma is in nav.sigmaPosition for a host that wants the level.
 % - COAST_SIGMA_MAX (metres, per monitored position axis):
 % The re-validation compares the GNSS rows with the coast through
 % H P_C H' + R and the probation compares the trial's move with the coast
@@ -85,8 +88,8 @@
 % re-validation refuses any offset above about 24 m for as long as it
 % lasts and still re-admits clean GNSS after a real coast whose drift stays
 % below that (two to three minutes on the vehicle INS); beyond it the gate
-% stays in COAST until the coast budget and the host's reset. The budget
-% itself and the nav's own sigma keep using the unbounded P_C.
+% stays in COAST until the hold limit. The nav's own sigma keeps using the
+% unbounded P_C.
 % - RETURN_BANK, RETURN_RESTART, RETURN_WANDER, RETURN_RADIUS (the return path):
 % The end of a followed spoof and the onset of a step spoof are the same
 % innovations: "the GNSS is 30 m from the nav". The paper re-admits both
@@ -128,7 +131,7 @@
 % reaches only followed spoofs larger than the INS's own drift uncertainty
 % at that age (its reach is the IMU's grade through sigma_long; a smaller
 % followed spoof that ends with a latch is held on the clean GNSS until the
-% coast budget), and the door lets a spoofer in only within the yardstick
+% hold limit), and the door lets a spoofer in only within the yardstick
 % of the long coast, after a drag of at least the yardstick the spoofer
 % could make anyway. Vertical returns are not read (the GLONASS
 % clock-height pattern reads 7 to 11 m on single epochs in D).
@@ -231,10 +234,9 @@
 % drag; for a false alarm of the separation on an older window it turns a
 % blip of some 14 s into a hold to COAST_BUDGET_EPOCHS, so the switch wants
 % an allowance SS_NOMINAL_BIAS with margin. The coast's sigma at the latch,
-% the floor of the bound, and the PL behind coastBudgetExceeded are then
-% that older coast's. info.eventOwnAnchor marks such a latch. false in the
-% repository, the published design; with SS_WINDOW_LENGTH no longer than
-% WINDOW_LENGTH it has no effect.
+% the floor of the bound, is then that older coast's. info.eventOwnAnchor
+% marks such a latch. false in the repository, the published design; with
+% SS_WINDOW_LENGTH no longer than WINDOW_LENGTH it has no effect.
 %
 % - CPI_CLOCK_STATES / CPI_CLOCK_SIGMA (the monitors' S carries the gate's
 % covariance): S = H P H' + R comes from the host with its own P. The gate
@@ -277,9 +279,9 @@ classdef CST_spfParam
                                                           % separation reads it, its gate and its protection level
         SS_ANCHOR_OWN = false;                            % a latch by the separation alone, on a window opened in armed NOMINAL
                                                           % before the anchor's, falls back on that window's own coast (see header)
-        COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit, and the time belt behind the PL flag: 600 s of
-                                                          % COAST + PROBATION raises coastBudgetExceeded
-                                                          % even if sigma_C never reaches the limit
+        COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit: past 600 s of COAST + PROBATION the gate
+                                                          % re-admits on the coast's own covariance, flagged, and
+                                                          % coastBudgetExceeded is raised: the host may reset
         REVAL_THRESHOLD = 39.252354790768472;     % chi-square gate, m = 16 (kept for reference)
         REVAL_THRESHOLD_TABLE = [ ...                 % chi2inv(1 - 1e-3, m), m = 1..60 (>= MAX_MEAS)
             10.82756617066, 13.81551055796, 16.26623619624, 18.46682695290, ...

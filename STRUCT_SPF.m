@@ -166,8 +166,7 @@ classdef STRUCT_SPF
             % 100 s with the position bounded alone). The matrix is scaled by
             % congruence (d P d'), which keeps it symmetric positive
             % semi-definite and lets the cross terms follow the bounded
-            % states. The coast budget and the nav's own sigma keep using the
-            % unbounded P_C.
+            % states. The nav's own sigma keeps using the unbounded P_C.
             n = CST_gnssHybrid.NO_STATES;
             states = CST_spfParam.COAST_BOUND_STATES;
             sigmaMax = CST_spfParam.COAST_SIGMA_MAX;
@@ -569,7 +568,7 @@ classdef STRUCT_SPF
                 'cpiRatio',              cpiRatio, ...   % [1x3] CPI margin: q/T_N of windows closed this epoch (alarm > 1)
                 'armed',                 logical(armed), ...       % monitors active (false during the warm-up after init)
                 'resetInhibit',          logical(resetInhibit), ... % host must not apply its protective reset this epoch
-                'coastBudgetExceeded',   logical(coastBudgetExceeded), ... % coast PL (K_MD * sigma_C) above ARM_PL_MAX, or COAST_BUDGET_EPOCHS passed: host may reset
+                'coastBudgetExceeded',   logical(coastBudgetExceeded), ... % the hold limit COAST_BUDGET_EPOCHS has passed: the host may reset
                 'eventReturn',           logical(eventReturn), ...   % a return: the nav corrected back to the long coast (at a latch, or in COAST)
                 'returnChecked',         logical(returnChecked), ... % the return check ran this epoch (a latch, or a COAST epoch with rows)
                 'returnWander',          returnWander, ...           % m: the nav's horizontal wander from the oldest long coast

@@ -13,11 +13,14 @@
 %      the first ARM_EPOCHS qualifying epochs, arm afterwards, and a gross
 %      spoof once armed latches onto an anchor stamped with a real epoch
 %      (eventAnchorEpoch >= 1, never the 'none' sentinel 0).
-%   6. coast budget: coastBudgetExceeded is false before the latch and
-%      in COAST exactly until K_MD * max(sigma_C) passes ARM_PL_MAX, where
-%      sigma_C is the coast covariance the gate reports in nav.sigmaPosition;
-%      with a Q too small to grow sigma_C, the COAST_BUDGET_EPOCHS time belt
-%      raises it instead, exactly one epoch past the belt.
+%   6. the hold limit and the reset flag: coastBudgetExceeded is false
+%      before the latch and through a hold until the hold counter passes
+%      COAST_BUDGET_EPOCHS, and rises exactly one epoch past it. The limit
+%      alone raises it: with a coast covariance that grows fast,
+%      K_MD * max(sigma_C), the level the gate reports in
+%      nav.sigmaPosition, passes ARM_PL_MAX early in the hold and the flag
+%      stays down; with a Q too small to grow sigma_C at all it rises at
+%      the same epoch.
 %   7. re-validation dwell in COAST: an epoch with too few rows to test (no
 %      GNSS, or baro only) holds the count, a failed test resets it, and the
 %      dwell still opens PROBATION after REVAL_DWELL_REQUIRED passes.
@@ -193,40 +196,44 @@ fprintf('  dropout at epoch 5 -> armed at %d (expect %d) | PL outside at epoch 5
     armAtPause, nArm + 1, armAtRestart, nArm + 5, pf(ok5c));
 ok5 = ok5a && ok5b && ok5c;
 
-%% 6. coast budget on the coast PL
-fprintf('Coast budget (K_MD * sigma_C vs ARM_PL_MAX) ...\n');
+%% 6. the hold limit alone raises the reset flag
+fprintf('Hold limit and the reset flag (coastEpochs vs COAST_BUDGET_EPOCHS; the coast PL frees nothing) ...\n');
 kMd = CST_spfParam.K_MISSED_DETECTION; plMax = CST_spfParam.ARM_PL_MAX;
+belt = double(CST_spfParam.COAST_BUDGET_EPOCHS);
+nz = size(z_all, 2);
+% 6a. a coast covariance that grows fast: the coast's protection level passes
+%     ARM_PL_MAX early in the hold and the flag stays down; it is the hold
+%     counter on every epoch of the hold, up to the limit
 propTelBig = STRUCT_SPF.setPropTel(Phi, 1e3 * Q);               % fast-growing coast covariance
 kf_x = zeros(n, 1); kf_P = P0; latched = false; budgetBefore = false;
-flipEpoch = -1; firstOutside = -1; modeAtFlip = CST_spfMode.NOMINAL; consistent = true;
-for k = 1:(nArm + 200)
-    z = z_all(:, k); if k >= kSpoof, z = z + 50.0; end            % spoof keeps re-validation failing
+flipEpoch = -1; flipCoast = -1; firstOutside = -1; modeAtFlip = CST_spfMode.NOMINAL; consistent = true;
+for k = 1:(nArm + belt + 20)
+    kc = mod(k - 1, nz) + 1;
+    z = z_all(:, kc); if k >= kSpoof, z = z + 50.0; end           % spoof keeps re-validation failing
     if latched, pt = propTelBig; else, pt = propTel; end
-    [kf_x, kf_P, y, ~, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z, H_all(:, :, k), pt, V);
-    kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H_all(:, :, k), V, mm, xp, xpP, kf_x, kf_P);
+    [kf_x, kf_P, y, ~, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z, H_all(:, :, kc), pt, V);
+    kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H_all(:, :, kc), V, mm, xp, xpP, kf_x, kf_P);
     tel = SPF_gate(kfMeas, pt, true, k == 1);
     latched = latched || tel.info.eventLatched;
     outside = (kMd * max(tel.nav.sigmaPosition) > plMax);
     if ~latched
         budgetBefore = budgetBefore || tel.info.coastBudgetExceeded;
     else
-        consistent = consistent && (tel.info.coastBudgetExceeded == outside);   % flag IS the PL test
+        consistent = consistent && (tel.info.coastBudgetExceeded == (double(tel.info.coastEpochs) > belt));   % flag IS the hold limit
         if outside && (firstOutside < 0), firstOutside = k; end
         if tel.info.coastBudgetExceeded && (flipEpoch < 0)
-            flipEpoch = k; modeAtFlip = tel.info.mode;
+            flipEpoch = k; flipCoast = double(tel.info.coastEpochs); modeAtFlip = tel.info.mode;
         end
     end
-    if (flipEpoch > 0) && (k >= flipEpoch + 3), break; end
+    if (flipEpoch > 0), break; end
 end
-ok6a = latched && ~budgetBefore && (flipEpoch > 0) && (flipEpoch == firstOutside) ...
+ok6a = latched && ~budgetBefore && (firstOutside > 0) && (flipEpoch > firstOutside + 100) && (flipCoast == belt + 1) ...
     && (modeAtFlip ~= CST_spfMode.NOMINAL) && consistent;
-fprintf('  before latch: budget flag %d (expect 0) | in COAST: flag raised at epoch %d, PL passed %.0f m at epoch %d, mode %d, flag == PL test on every epoch %d -> %s\n\n', ...
-    budgetBefore, flipEpoch, plMax, firstOutside, modeAtFlip, consistent, pf(ok6a));
-% 6b. time belt: a Q too small never lets sigma_C reach the limit; the flag
-%     must then rise exactly when coastEpochs passes COAST_BUDGET_EPOCHS
-belt = double(CST_spfParam.COAST_BUDGET_EPOCHS);
+fprintf('  before latch: flag %d (expect 0) | fast Q: coast PL past %.0f m at epoch %d, flag raised at epoch %d with coastEpochs = %d (expect %d), mode %d, flag == hold limit on every epoch %d -> %s\n\n', ...
+    budgetBefore, plMax, firstOutside, flipEpoch, flipCoast, belt + 1, modeAtFlip, consistent, pf(ok6a));
+% 6b. a Q too small never lets sigma_C reach ARM_PL_MAX; the flag rises at
+%     the same place, exactly when coastEpochs passes COAST_BUDGET_EPOCHS
 propTelTight = STRUCT_SPF.setPropTel(Phi, 1e-6 * Q);           % coast covariance barely grows
-nz = size(z_all, 2);
 kf_x = zeros(n, 1); kf_P = P0; latched = false; plOutside = false; beltFlip = -1; beltCoast = -1; stayedOff = true;
 for k = 1:(nArm + belt + 20)
     kc = mod(k - 1, nz) + 1;

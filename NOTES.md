@@ -172,7 +172,7 @@ isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7
 | Q, R, P0 of the host | unchanged |
 | coast sigma floors | stay, host values |
 | vertical bias allowance | lowered once on the host after the 25 m D row, measured safe against the clean vertical maximum |
-| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, one limit for the gate, by the user's decision, and kept there by a second one: no longer limit is chased, so that the rules stop moving. Priced so far by rows 6, 7 and 10 at 818, 918 and 307 m |
+| hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, one limit for the gate, by the user's decision, and kept there by a second one: no longer limit is chased, so that the rules stop moving. The user holds it against the host's own drift figures, which are not written here. Priced so far by rows 6, 7 and 10 at 818, 918 and 307 m |
 | the host's reset in a hold | blocked by `resetInhibit` until the hold limit: `coastBudgetExceeded` is raised by `COAST_BUDGET_EPOCHS` alone. The coast's protection level against `ARM_PL_MAX` was part of the flag and was taken out by the user's word: it rose 30 to 50 s into a hold and freed the reset onto the receiver's solution. The host's condition is unchanged; the host's reset distance stays as it is |
 | two detectors | SS and CPI with their own parameters under one hold, one recovery and one hold limit, agreed; section 8 |
 | PL budget | reports only; a PL-driven recovery was built and withdrawn |

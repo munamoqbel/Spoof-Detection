@@ -507,17 +507,24 @@ info.coastEpochs    = sys.coastCount;    % time-in-coast (COAST + PROBATION), ep
 info.numMeasClamped = kfMeas.numMeasClamped;
 [info.longSeparation, info.longSigma, info.longAge] = SPF_longCoastRead(sys.longCoast, uint32(epoch));   % the oldest long coast as telemetry
 info.armed          = sys.armed;
-% protective-reset arbitration: while the gate holds GNSS off (COAST,
-% PROBATION) or alarms this epoch, a GNSS-vs-INS discrepancy is its finding
-% and the host must not reset on it. The hold limit bounds that: once
-% COAST_BUDGET_EPOCHS of COAST and PROBATION have passed, coastBudgetExceeded
-% is raised and the host may reset. The limit alone raises it. The coast's
+% protective-reset arbitration: while the gate is armed, a GNSS-vs-INS
+% discrepancy is the gate's to judge, it alarms and holds or there is none,
+% and the host must not reset on it. Armed, and not only holding or alarming
+% this epoch: the flag is then a state, as good from the call before as from
+% this one, so a host whose fast side meets a jump of the receiver before
+% the 2 Hz call has run on it, or whose row screen keeps the jumping rows
+% from the gate for some seconds, finds its reset inhibited all the same.
+% The reset belongs to a gate that cannot judge: the warm-up, the shadow
+% after a long gap, and a hold past its limit. The hold limit bounds the
+% inhibit: once COAST_BUDGET_EPOCHS of COAST and PROBATION have passed,
+% coastBudgetExceeded is raised and the host may reset. The limit alone
+% raises it. The coast's
 % own protection level, K_MD * sigma_C against ARM_PL_MAX, was part of the
 % flag and is not any more: on the vehicle it is passed within the first
 % minute of a hold, against a few metres of real drift, and a reset freed
 % that early lands the nav on the receiver's solution, which a real attack
 % has moved. The coast's sigma stays in nav.sigmaPosition.
-info.resetInhibit        = (sys.mode ~= CST_spfMode.NOMINAL) || info.ssAlarm || info.cpiAlarm;
+info.resetInhibit        = sys.armed || (sys.mode ~= CST_spfMode.NOMINAL) || info.ssAlarm || info.cpiAlarm;
 info.coastBudgetExceeded = SPF_holdExpired(sys);
 
 spoofTel = STRUCT_SPF.setTel(info, kfCommand, nav);

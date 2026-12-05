@@ -567,7 +567,7 @@ classdef STRUCT_SPF
                 'ssRatio',               ssRatio, ...    % [1x3] SS margin: |d|/(k_FA sigma_SS), max over open windows (alarm > 1)
                 'cpiRatio',              cpiRatio, ...   % [1x3] CPI margin: q/T_N of windows closed this epoch (alarm > 1)
                 'armed',                 logical(armed), ...       % monitors active (false during the warm-up after init)
-                'resetInhibit',          logical(resetInhibit), ... % host must not apply its protective reset this epoch
+                'resetInhibit',          logical(resetInhibit), ... % the gate is armed: the host must not apply its protective reset
                 'coastBudgetExceeded',   logical(coastBudgetExceeded), ... % the hold limit COAST_BUDGET_EPOCHS has passed: the host may reset
                 'eventReturn',           logical(eventReturn), ...   % a return: the nav corrected back to the long coast (at a latch, or in COAST)
                 'returnChecked',         logical(returnChecked), ... % the return check ran this epoch (a latch, or a COAST epoch with rows)

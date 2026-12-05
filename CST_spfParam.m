@@ -36,10 +36,18 @@
 % bias convergence after a protective reset takes that long; 10 is the
 % value the simulation references were built with.
 % - Hold limit and the host's reset (Implementation Guide rule 4, on time):
-% While the gate is in COAST or PROBATION, or alarms this epoch, the host
-% must NOT apply its protective reset (info.resetInhibit): a large
-% GNSS-vs-INS discrepancy is then the gate's finding, not a lost INS.
-% COAST_BUDGET_EPOCHS bounds how long that can last. It is the hold limit:
+% While the gate is armed the host must NOT apply its protective reset
+% (info.resetInhibit): an armed gate judges every GNSS-vs-INS discrepancy
+% itself, it alarms and holds or there is none to act on. The flag is a
+% state, not the event of one epoch, so its value from the call before is
+% as good as this call's: a host whose fast side meets a jump of the
+% receiver before the 2 Hz call has run on it, or whose row screen keeps
+% the jumping rows from the gate for some seconds, finds the reset
+% inhibited all the same. The reset belongs to a gate that cannot judge:
+% the warm-up, the shadow after a long gap (above ARM_PL_MAX), and a hold
+% past its limit. Not covered: a spoof met in the warm-up or right after a
+% long gap goes through the reset, as it did.
+% COAST_BUDGET_EPOCHS bounds how long a hold can inhibit. It is the hold limit:
 % after that many COAST + PROBATION epochs info.coastBudgetExceeded is
 % raised and the host may reset (integrity not assured across that
 % reset), and the gate's own re-admission runs as the paper's recovery:

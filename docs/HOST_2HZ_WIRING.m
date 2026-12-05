@@ -372,71 +372,54 @@
 %     trialKF = kfPost;                      % trial keeps its update (no setKF, no drain);
 % end                                        % on VETO it is simply never used again
 %
-% % ---- 6. protective reset: AFTER the gate, and only when it allows ----
+% % ---- 6. protective reset: only when the gate allows ----
 % %  The host's reset (position difference GNSS vs INS beyond a limit ->
-% %  reset + re-align from GNSS) reacts to the same event as the gate. A
-% %  step spoof beyond that limit must reach the gate first: it alarms on
-% %  it (margins far above 1 on a converged filter), latches, and holds
-% %  GNSS off. While it does, the discrepancy is expected and the reset
-% %  must not fire, or the spoofed GNSS is accepted by the reset and the
-% %  gate re-initialises on it. A genuine lost INS (long outage) shows a
-% %  jump inside an honest P: no alarm, reset allowed as today.
+% %  reset + re-align from GNSS) reacts to the same event as the gate, and
+% %  it lands the nav on the receiver's solution, which a real attack has
+% %  moved. While the gate is armed the discrepancy is the gate's to
+% %  judge: it alarms on a step (margins far above 1 on a converged
+% %  filter), latches and holds GNSS off, or there is no discrepancy to
+% %  act on. info.resetInhibit is therefore true whenever the gate is
+% %  armed, in NOMINAL as through a hold. A genuine lost INS (long outage)
+% %  has let the protection level pass ARM_PL_MAX: the gate is in shadow,
+% %  not armed, and the reset is allowed as today.
 % if spfTel.info.resetInhibit && ~spfTel.info.coastBudgetExceeded
-%     % gate in COAST / PROBATION or alarming this epoch: skip the reset check
+%     % gate armed: skip the reset check
 % else
 %     % your reset check as today. coastBudgetExceeded means that the hold
 %     % has lasted COAST_BUDGET_EPOCHS, the hold limit, and nothing else:
 %     % the coast's own protection level is not in the flag (it passes
 %     % ARM_PL_MAX within the first minute of a hold, and a reset freed
-%     % that early lands on the receiver's solution, which a real attack
-%     % has moved). Past the limit the gate re-admits by itself a GNSS
-%     % that lies within the coast's own covariance, through its normal
-%     % probation, and that hand-back carries info.handbackUncertified; a
-%     % GNSS outside it stays refused, and the reset, free again, is
-%     % yours: integrity is not assured across it.
+%     % that early lands on the receiver's solution). Past the limit the
+%     % gate re-admits by itself a GNSS that lies within the coast's own
+%     % covariance, through its normal probation, and that hand-back
+%     % carries info.handbackUncertified; a GNSS outside it stays refused,
+%     % and the reset, free again, is yours: integrity is not assured
+%     % across it.
 % end
-% %  Limitation: during the warm-up (info.armed = false) the gate cannot
-% %  alarm, so a step spoof in that minute still triggers the reset.
+% %  Limitation: during the warm-up, and in shadow after a long gap
+% %  (info.armed = false), the gate cannot alarm, so a step spoof met there
+% %  still triggers the reset.
 % %
-% %  Reset check living in the 100 Hz, evaluated BEFORE the 2 Hz call on
-% %  the same fix: the request must wait until the gate has seen that fix.
-% %  Where the 2 Hz call runs within the same cycle, a deferral by one
-% %  cycle does it, one persistent logical and no constant:
+% %  The inhibit is a state, not the event of one epoch: its value from the
+% %  2 Hz call before is as good as this call's. A reset check living in
+% %  the 100 Hz, evaluated before the 2 Hz call on the same fix and however
+% %  many cycles before it, needs no deferral and no flag of its own for
+% %  the gate's sake:
 % %
-% %    % top of the 100 Hz cycle: act on a request raised last cycle (the
-% %    % 2 Hz call for that GNSS epoch has run in between)
-% %    if resetPending
-% %        if ~spfTel.info.resetInhibit || spfTel.info.coastBudgetExceeded
-% %            % reset and re-align exactly as today
-% %        end
-% %        resetPending = false;
-% %    end
-% %    % where the criterion is evaluated today: raise the request instead
 % %    if newGnssFix && (positionDiff > LIMIT)
-% %        resetPending = true;
-% %    end
-% %
-% %  Where the 100 Hz side can run several cycles before the 2 Hz call on
-% %  that fix, one cycle is not enough: the request would be acted on with
-% %  the gate's word of the fix before, and a step beyond the limit would
-% %  reset the nav before the gate has seen it. A second logical, set once
-% %  the 2 Hz call on that fix has returned, closes it:
-% %
-% %    if resetPending && gateHasSeenIt
 % %        if ~spfTel.info.resetInhibit || spfTel.info.coastBudgetExceeded
 % %            % reset and re-align exactly as today
 % %        end
-% %        resetPending  = false;
-% %        gateHasSeenIt = false;
-% %    end
-% %    % right after the 2 Hz call has returned:
-% %    if resetPending
-% %        gateHasSeenIt = true;
 % %    end
 % %
-% %  Step spoof: request raised, gate latches in the 2 Hz call, refused next
-% %  cycle (and every epoch after, until the hold limit). Long outage: no
-% %  alarm, reset fires one cycle (10 ms) later than today.
+% %  The same holds for a host whose row screen drops the rows that jump:
+% %  the gate has nothing to alarm on until they return, and the reset
+% %  stays inhibited meanwhile because the gate is still armed.
+% %
+% %  Step spoof: the reset is refused, the gate latches once the rows reach
+% %  it, and the reset is refused on every epoch after, until the hold
+% %  limit. Long outage: the gate is in shadow, the reset fires as today.
 %
 % Epoch-by-epoch this gives:
 %   NOMINAL->NOMINAL   setKF(kfPost)

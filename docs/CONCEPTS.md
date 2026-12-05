@@ -194,9 +194,14 @@ action), constants `CST_spfParam.m` lines 71 to 73, telemetry `info.armed`.
   11.7 km in the jammed data set: no alarm) and the reset is the right
   answer. A step spoof on a converged filter is tens of sigma: alarm, latch,
   GNSS held off.
-- Wiring rule: the reset check runs after the gate on the same epoch and is
-  skipped while `info.resetInhibit` is true (gate in COAST or PROBATION, or
-  alarming this epoch). The hold limit bounds that: once
+- Wiring rule: the reset check is skipped while `info.resetInhibit` is
+  true, which it is whenever the gate is armed: an armed gate judges every
+  discrepancy itself, it alarms and holds or there is none. The flag is a
+  state and not the event of one epoch, so the reset check need not wait
+  for the gate's call on the same fix, and a row screen that keeps the
+  jumping rows from the gate for some seconds changes nothing. The reset
+  is the host's where the gate cannot judge: the warm-up and the shadow
+  after a long gap. The hold limit bounds the inhibit: once
   `COAST_BUDGET_EPOCHS` (600 s) of COAST and PROBATION have passed,
   `info.coastBudgetExceeded` is raised and the host may reset, with
   integrity not assured across that reset. The limit alone raises the

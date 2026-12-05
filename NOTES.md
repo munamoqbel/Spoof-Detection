@@ -392,6 +392,12 @@ Host-side, for the user:
   question. When the user names a hold, ask which one, the hold through
   an attack or the hold on clean GNSS after it, before any thought on
   its length.
+- A notes edit gave the separation, its sigma and the gate of one epoch
+  together, and named the allowance beside them: the host's allowance
+  follows from the three by arithmetic. Refused by the check before it
+  was written. A separation and its distance to the alarm may stand; the
+  sigma of the same epoch, or the allowance in metres, may not stand
+  with them.
 
 ## 7. The session's environment
 
@@ -966,8 +972,25 @@ of the separation a metre above the one of runs c and d.
 | after the spoof | first pass at 1400.25 s, on the 5 rows the host's spike filter had left; probation at 1409.38 s, 9.4 s after tOff, no veto; hand-back at 1418.50 s, 18.5 s after tOff |
 | the nav | N -9.1 E -0.5 D +1.8 m at tOff; N -15.1 E -1.6 D +1.6 m at the hand-back, 0.10 of its axis' PL at the most; largest horizontal 24.8 m, at the latch |
 | the coast at its last epoch | sigma N 54.9 E 36.5 D 3.3 m, PL 260.8 m |
-| the clean epochs | no false alarm on the record; to 2300 s the largest SS ratio 0.66 and CPI 0.44; the thinnest clean place, from the log: N at 0.896 at 3027.38 s, after the re-arming that follows the long outage. The estimate from run 14's clean need, 0.86, was low by 0.04, and a first reading from a crop of the figure gave 0.88. Whether the excursion is larger on this run or the sigma of that epoch another is not known: `ssSep` and `ssSig` of that epoch are asked of the user, and with them the distance to the alarm in metres |
+| the clean epochs | no false alarm on the record; to 2300 s the largest SS ratio 0.66 and CPI 0.44; the thinnest clean place, from the log: N at 0.896 at 3027.38 s, after the re-arming that follows the long outage. The estimate from run 14's clean need, 0.86, was low by 0.04, and a first reading from a crop of the figure gave 0.88. From the log at that epoch: the separation on N 36.48 m, 4.25 m short of the alarm; the gate armed at 76.06 s and again at 2939.41 s, 88 s before |
 | the flag | `coastBudgetExceeded` up on 136 of the 195 epochs of the hold: its protection-level part rose about 30 s after the latch, sooner than the 50 s read on a hold on the anchor, the window's own coast being the older one at the latch |
+
+The thinnest clean place, read in metres. 36 m of separation on N within
+the 40 s of the window, in clean data, 88 s after the re-arming that
+follows the outage of some eight minutes: the INS is still realigning
+there, the GNSS takes its heading and velocity errors out, and those
+corrections add up. The gate's sigma knows a part of it, larger there
+than at the alarm of this row, and the rest lies inside the allowance:
+without the allowance the separation would have alarmed, and with the
+allowance of runs c and d the room was a metre less. Two lessons. The
+ratio was the wrong measure of this margin: it reads close and says
+nothing of metres, and its largest value is not where the room is
+smallest; the room is the allowance minus the clean need of this
+section. And the remedy for this place is not the allowance but the
+arming after an outage: with `SS_ANCHOR_OWN` a false alarm here would
+put the nav back on a coast of an INS still badly aligned and hold it to
+the limit. The open question of the arming of a longer separation window
+now has its numbers; nothing is changed.
 
 Run d a second later, as estimated. Three things it shows beside the
 row. The dwell again counted on rows that do not see position, the

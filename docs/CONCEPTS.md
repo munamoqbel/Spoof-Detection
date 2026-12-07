@@ -112,6 +112,16 @@ raw innovation against.
   velocity; the window that alarms opened before it. The price is a false
   separation alarm that is held to the limit (docs/HOST_DECISIONS.md
   section 19).
+- **A latch with the CPI alarming** (`CPI_ANCHOR_BEFORE`, off in the
+  repository): the windows slide by one epoch, so the window that closed
+  clean on the epoch before the alarm shares all but one of its innovations
+  with the window that alarms. A drag that takes longer than one window to
+  alarm has already moved that coast. The gate then falls back on the coast
+  that started before the alarming window opened, `2 * WINDOW_LENGTH - 1`
+  increments back: the separation bank's window of that age, so the bank is
+  at least `2 * WINDOW_LENGTH` long, and the window opened in armed NOMINAL
+  since the arming or the hand-back. A return, and a latch by the separation
+  alone, keep their own coasts (docs/HOST_DECISIONS.md section 20).
 - **Warm-up** (unarmed): re-seeded every epoch with separation zero,
   covariance `P+`, stamp now (lines 87 to 91).
 - **Commit** after probation: separation zero, covariance the trial's `P+`,

@@ -274,7 +274,8 @@ classdef STRUCT_SPF
         function [report] = setMonitorReport(alarmPerAxis, anyAlarm, ...
                 maxProtectionLevel, ssAlarm, cpiAlarm, cleanCloseFound, ...
                 cleanCloseSeparation, cleanCloseCovar, solveFault, ssRatio, cpiRatio, ssSeparation, ssSigma, ...
-                ssAnchorFound, ssAnchorAge, ssAnchorSeparation, ssAnchorCovar)
+                ssAnchorFound, ssAnchorAge, ssAnchorSeparation, ssAnchorCovar, ...
+                cpiAnchorFound, cpiAnchorSeparation, cpiAnchorCovar)
 
             % Define structure
             report = struct( ...
@@ -294,7 +295,11 @@ classdef STRUCT_SPF
                 'ssAnchorFound',        logical(ssAnchorFound), ...  % a separation window no older than the caller allows alarmed
                 'ssAnchorAge',          ssAnchorAge, ...             % the age of the oldest that did, epochs, its open counted
                 'ssAnchorSeparation',   ssAnchorSeparation, ...      % [n x 1] its separation: the nav minus its coast
-                'ssAnchorCovar',        ssAnchorCovar);              % [n x n] its coast covariance
+                'ssAnchorCovar',        ssAnchorCovar, ...           % [n x n] its coast covariance
+                'cpiAnchorFound',       logical(cpiAnchorFound), ... % the separation window of the age the caller asked for is open
+                'cpiAnchorSeparation',  cpiAnchorSeparation, ...     % [n x 1] its separation: the coast that started before the
+                                                                 ... % window the CPI alarms on (CPI_ANCHOR_BEFORE)
+                'cpiAnchorCovar',       cpiAnchorCovar);             % [n x n] its coast covariance
         end
 
         function [report] = zeroMonitorReport
@@ -308,7 +313,7 @@ classdef STRUCT_SPF
 
             report = STRUCT_SPF.setMonitorReport(axisAlarm, alarm, ...
                 scalar, alarm, alarm, alarm, zeroState, zeroCovar, alarm, zeros(1, 3), zeros(1, 3), zeros(1, 3), zeros(1, 3), ...
-                alarm, scalar, zeroState, zeroCovar);
+                alarm, scalar, zeroState, zeroCovar, alarm, zeroState, zeroCovar);
         end
 
         function [poolOut] = closeAllWindows(poolIn)
@@ -542,7 +547,8 @@ classdef STRUCT_SPF
                 eventProbationVetoed, eventHandback, anchorMissing, coastEpochs, ...
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
-                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor)
+                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor, ...
+                eventAnchorBefore)
 
             % Define structure
             info = struct( ...
@@ -585,9 +591,12 @@ classdef STRUCT_SPF
                 'ssSeparation',          ssSeparation, ...  % [1x3] m: the separation d of the window with the largest SS margin per axis
                 'ssSigma',               ssSigma, ...       % [1x3] m: its sigma_SS; the margin is |d| / (K_FALSE_ALERT sigma_SS + B),
                                                         ... % so a clean run's largest |d| is the B the host sets (NOMINAL_BIAS)
-                'eventOwnAnchor',        logical(eventOwnAnchor));   % with eventLatched: the fall-back was on the alarming separation
-                                                            % window's own coast, not on the anchor; eventAnchorEpoch is then the
-                                                            % epoch that window opened, where for the anchor it is its last refresh
+                'eventOwnAnchor',        logical(eventOwnAnchor), ... % with eventLatched: the fall-back was on the alarming separation
+                                                        ... % window's own coast, not on the anchor; eventAnchorEpoch is then the
+                                                        ... % epoch that window opened, where for the anchor it is its last refresh
+                'eventAnchorBefore',     logical(eventAnchorBefore)); % with eventLatched: the CPI alarmed and the fall-back was on the
+                                                            % coast that started before its alarming window (CPI_ANCHOR_BEFORE);
+                                                            % eventAnchorEpoch is then the epoch that coast started
         end
 
         function [info] = zeroInfo
@@ -628,6 +637,7 @@ classdef STRUCT_SPF
             ssSeparation          = zeros(1, 3);
             ssSigma               = zeros(1, 3);
             eventOwnAnchor        = false;
+            eventAnchorBefore     = false;
 
             % Define structure
             info = STRUCT_SPF.setInfo(mode, ssAlarm, cpiAlarm, ...
@@ -636,7 +646,8 @@ classdef STRUCT_SPF
                 eventProbationVetoed, eventHandback, anchorMissing, coastEpochs, ...
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
-                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor);
+                returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor, ...
+                eventAnchorBefore);
         end
 
         function [command] = setCommand(startTrial)

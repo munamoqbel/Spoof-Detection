@@ -232,8 +232,9 @@
 % falls back instead on the own coast of the oldest separation window that
 % alarms, every state with it, when three things hold. The CPI does not
 % alarm on that epoch: with the CPI alarming the event is in the last
-% innovations and the anchor is the coast for it, and at the end of a
-% followed drag the older coasts ride the drag. The window opened before
+% innovations and the coast for it is the anchor, or with
+% CPI_ANCHOR_BEFORE the one from before the CPI's window, and at the end
+% of a followed drag the older coasts ride the drag. The window opened before
 % the anchor's. And it opened in armed NOMINAL, from the arming or the
 % hand-back epoch on: a window of the warm-up or of a probation is watched
 % but is no anchor. What it costs: the GNSS is then at
@@ -245,6 +246,34 @@
 % the floor of the bound, is then that older coast's. info.eventOwnAnchor
 % marks such a latch. false in the repository, the published design; with
 % SS_WINDOW_LENGTH no longer than WINDOW_LENGTH it has no effect.
+%
+% - CPI_ANCHOR_BEFORE (the anchor of a latch with the CPI alarming):
+% The anchor is the coast of the CPI's last clean close, WINDOW_LENGTH
+% increments back. The windows slide by one epoch, so that close shares all
+% but one of its innovations with the window that alarms. For a jump it
+% started before the jump all the same. For a drag that needs longer than
+% a window to alarm it started inside the drag, has inherited a part of the
+% drag's velocity and keeps it through the hold (measured on the vehicle:
+% a 3 m/s drag latched after 11.4 s, the anchor 6.4 s inside it; the nav
+% stood 22 m off when the drag ended, outside the bounded re-admission, and
+% the clean GNSS waited for the hold limit). With CPI_ANCHOR_BEFORE the
+% gate falls back instead on the coast of the last window that closed
+% before the alarming one opened, 2 * WINDOW_LENGTH - 1 increments back.
+% That window shares no innovation with the alarming one: the article's
+% own order, a clean batch and then the batch that alarms. The coast is
+% the separation bank's window of that age, so the switch needs
+% SS_WINDOW_LENGTH of at least 2 * WINDOW_LENGTH and has no effect below;
+% and the window must have opened in armed NOMINAL, from the arming or the
+% hand-back epoch on, else the anchor serves as before. A return, and a
+% latch by the separation alone with SS_ANCHOR_OWN, keep their own coasts.
+% What it costs: every latch by the CPI goes back 2 * WINDOW_LENGTH - 1
+% increments instead of WINDOW_LENGTH, a false alarm as a real one, the
+% corrections of a clean filter among them. What it does not do: a drag
+% that takes longer than those increments to alarm starts this coast
+% inside it as well, and at the step back of a drag the nav followed to
+% its end both coasts ride the drag (docs/HOST_DECISIONS.md section 20).
+% info.eventAnchorBefore marks such a latch. false in the repository, the
+% published design.
 %
 % - CPI_CLOCK_STATES / CPI_CLOCK_SIGMA (the monitors' S carries the gate's
 % covariance): S = H P H' + R comes from the host with its own P. The gate
@@ -287,6 +316,9 @@ classdef CST_spfParam
                                                           % separation reads it, its gate and its protection level
         SS_ANCHOR_OWN = false;                            % a latch by the separation alone, on a window opened in armed NOMINAL
                                                           % before the anchor's, falls back on that window's own coast (see header)
+        CPI_ANCHOR_BEFORE = false;                        % a latch with the CPI alarming falls back on the coast that started
+                                                          % before the alarming window, 2 * WINDOW_LENGTH - 1 increments back,
+                                                          % instead of the anchor, WINDOW_LENGTH back (see header)
         COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit: past 600 s of COAST + PROBATION the gate
                                                           % re-admits on the coast's own covariance, flagged, and
                                                           % coastBudgetExceeded is raised: the host may reset

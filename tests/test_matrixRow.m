@@ -71,6 +71,16 @@ matrixTable([r1 r5]);
 okC = okC && abs(r5.tReturn - tKf(225)) < 1e-9 && isnan(r1.tReturn) && isnan(r4.tReturn) ...
    && r4.probationInSpoof && abs(r4.handbackDelay - (139 - 160)) < 1e-9 && r4.plAtHandback == 25 && r1.plAtHandback == 25 ...
    && isfinite(r1.coastCpiMin) && r1.coastCpiMin < 0.35 && r1.coastCpiMed < 0.35 && isnan(r2.coastCpiMin);
+% the coast the latch fell back on, named from the log: the anchor, the alarming separation window's own coast
+% (evOwnAnchor), the coast from before the CPI's alarming window (evAnchorBefore)
+LA = L;  LO = L;  LB = L;  LO.evOwnAnchor = 206;  LB.evAnchorBefore = 206;
+txtA = evalc('matrixRow(LA, tKf, [], scn, ''on the anchor'');');
+txtO = evalc('matrixRow(LO, tKf, [], scn, ''on the own coast'');');
+txtB = evalc('matrixRow(LB, tKf, [], scn, ''on the coast from before'');');
+okCoast = ~isempty(strfind(txtA, 'an onset, latched on the anchor')) ...
+    && ~isempty(strfind(txtO, 'latched on the alarming separation window''s own coast')) && isempty(strfind(txtO, 'latched on the anchor')) ...
+    && ~isempty(strfind(txtB, 'latched on the coast from before the CPI''s alarming window')) && isempty(strfind(txtB, 'latched on the anchor'));
+fprintf('the coast of the latch named from the log, the anchor, the window''s own and the one from before the CPI''s window: %s\n', pf(okCoast));
 % the record read to tEnd only: the input fault at 149.5 s is beyond a cut at 145 s and is not counted; a cut before
 % tOff is refused
 fprintf('--- the record cut at 145 s ---\n');
@@ -114,8 +124,8 @@ okG = numel(G.evLatch) == 1 && kL >= 100 && kL <= 102 && numel(G.evHandback) == 
     && rO.plAtHandback == G.pl(kH) && rG.handbackDelay > 0 && ~rG.probationInSpoof && rG.maxHorizIn < 5;
 fprintf('latch at epoch %d, hand-back at %d; coast sigma N %.2f m at the latch, %.2f m at its last epoch (the trial''s %.2f m); coast PL %.1f m, monitors'' %.1f m: %s\n', ...
     kL, kH, G.coastSig(kL, 1), G.coastSig(kH - 1, 1), G.sigmaPos(kH - 1, 1), rG.plAtHandback, G.pl(kH), pf(okG));
-if ok1 && ok2 && ok3 && okC && okCut && okPl && okG, fprintf('=== test_matrixRow PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCut %d okPl %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCut, okPl, okG); end
+if ok1 && ok2 && ok3 && okC && okCoast && okCut && okPl && okG, fprintf('=== test_matrixRow PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCut %d okPl %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCut, okPl, okG); end
 end
 
 function [L, tKf, run, navSig] = gateLog()

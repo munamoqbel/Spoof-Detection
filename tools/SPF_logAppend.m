@@ -67,6 +67,9 @@ if info.anchorMissing,         spfLog.evNoAnchor(end+1)  = k; end
 if isfield(info, 'eventOwnAnchor') && isfield(spfLog, 'evOwnAnchor')   % a gate or a log from before the field has neither
     if info.eventOwnAnchor, spfLog.evOwnAnchor(end+1) = k; end
 end
+if isfield(info, 'eventAnchorBefore') && isfield(spfLog, 'evAnchorBefore')   % likewise
+    if info.eventAnchorBefore, spfLog.evAnchorBefore(end+1) = k; end
+end
 if isfield(info, 'eventReturn')
     if info.eventReturn,   spfLog.evReturn(end+1) = k; end
     if info.returnChecked

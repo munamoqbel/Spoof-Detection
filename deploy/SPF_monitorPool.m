@@ -20,7 +20,9 @@
 %      the window's life; at full length the slot is freed. The oldest
 %      window that alarms, among those no older than ssAnchorMaxAge, is
 %      reported with its separation and its coast covariance: the anchor
-%      a latch by the separation may fall back on.
+%      a latch by the separation may fall back on. The window of the age
+%      cpiAnchorAge, alarming or not, is reported the same way: the coast
+%      a latch with the CPI alarming may fall back on.
 %
 % With the two lengths equal the two banks hold the same windows and the
 % pool is the single bank of the published design.
@@ -32,6 +34,11 @@
 %   - ssAnchorMaxAge  the oldest separation window, in epochs with its open
 %              counted, that may be reported as the anchor of a latch; 0 for
 %              none (the warm-up, COAST, PROBATION, or SS_ANCHOR_OWN false)
+%   - cpiAnchorAge    the age, in epochs with its open counted, of the
+%              separation window to report as the coast from before the
+%              CPI's alarming window; 0 for none (the warm-up, COAST,
+%              PROBATION, CPI_ANCHOR_BEFORE false, or no window of that age
+%              opened in armed NOMINAL yet)
 %
 % OUTPUTS:
 %   - poolOut (updated)
@@ -46,7 +53,7 @@
 %
 %******************************************************************************************
 %#codegen
-function [poolOut, report] = SPF_monitorPool(poolIn, kfMeas, propTel, ssAnchorMaxAge)
+function [poolOut, report] = SPF_monitorPool(poolIn, kfMeas, propTel, ssAnchorMaxAge, cpiAnchorAge)
 
 % Define variables
 windowLength   = CST_spfParam.WINDOW_LENGTH;
@@ -157,6 +164,13 @@ for wIdx = 1:ssWindowLength
                 report.ssAnchorCovar      = newCoastCov;
             end
         end % ELSE is trivial
+        % the window that opened before the CPI's alarming one did: its coast
+        % shares no innovation with that window (CST_spfParam.CPI_ANCHOR_BEFORE)
+        if (cpiAnchorAge > 0.0) && (double(age) == cpiAnchorAge)
+            report.cpiAnchorFound      = true;
+            report.cpiAnchorSeparation = newSeparation;
+            report.cpiAnchorCovar      = newCoastCov;
+        end
 
         if (ssResult.maxProtectionLevel > report.maxProtectionLevel)
             report.maxProtectionLevel = ssResult.maxProtectionLevel;

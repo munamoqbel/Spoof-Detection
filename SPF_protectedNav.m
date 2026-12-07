@@ -8,7 +8,9 @@
 %              clean-closed windows refresh the anchor; any alarm => LATCH,
 %              on the anchor or, with CST_spfParam.SS_ANCHOR_OWN, when the
 %              separation alone alarms on a window that opened before the
-%              anchor's, on that window's own coast.
+%              anchor's, on that window's own coast, or, with
+%              CST_spfParam.CPI_ANCHOR_BEFORE, when the CPI alarms, on the
+%              coast that started before its alarming window.
 %   COAST      host does NOT update its operational KF (100 Hz extrapolation
 %              makes it the INS-only coast); the update is still computed
 %              on a scratch copy to feed y, S here; re-validation counts
@@ -112,7 +114,7 @@ switch sys.mode
         armedBefore = sys.armed;
         if (~sys.armed)
             enoughRows = (kfMeas.numMeas >= CST_spfParam.REVAL_MIN_MEAS);
-            [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, 0.0);
+            [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, 0.0, 0.0);
             info.maxProtectionLevel = report.maxProtectionLevel;
             info.ssRatio            = report.ssRatio;
             info.ssSeparation       = report.ssSeparation;
@@ -157,7 +159,20 @@ switch sys.mode
             if (CST_spfParam.SS_ANCHOR_OWN)
                 ssAnchorMaxAge = min(sys.nominalRun + 1.0, double(CST_spfParam.MAX_ANCHOR_AGE) + 1.0);
             end % ELSE: the anchor alone
-            [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, ssAnchorMaxAge);
+            %         The coast a latch with the CPI alarming may fall back on
+            %         (CST_spfParam.CPI_ANCHOR_BEFORE): the separation window that
+            %         opened when the last CPI window that closed before the
+            %         alarming one opened, 2 * WINDOW_LENGTH epochs old with its
+            %         open counted, under the same condition: opened on a solution
+            %         the armed monitors were watching
+            cpiAnchorAge = 0.0;
+            if (CST_spfParam.CPI_ANCHOR_BEFORE)
+                beforeAge = 2.0 * double(CST_spfParam.WINDOW_LENGTH);
+                if (beforeAge <= sys.nominalRun + 1.0) && (beforeAge <= double(CST_spfParam.MAX_ANCHOR_AGE) + 1.0)
+                    cpiAnchorAge = beforeAge;
+                end % ELSE: no window of that age opened in armed NOMINAL yet: the anchor serves
+            end % ELSE: the anchor, as published
+            [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, ssAnchorMaxAge, cpiAnchorAge);
 
             % ---- 2b. keep the anchor LIVE: (host solution now) - (anchor coast
             %          now) accumulates this epoch's increment; P_C propagates ----
@@ -233,9 +248,10 @@ switch sys.mode
                     % drag the coast 5 s back held nearly none of the separation
                     % the alarming window held). Every state goes back with it,
                     % as on a return. With the CPI alarming too the event is in
-                    % the last innovations and the anchor is the coast for it:
-                    % at the end of a followed drag the older coasts ride the
-                    % drag. With the separation's window no longer than the
+                    % the last innovations and the coast for it is the anchor,
+                    % or the one from before the CPI's window in the branch
+                    % below: at the end of a followed drag the older coasts ride
+                    % the drag. With the separation's window no longer than the
                     % CPI's no window is old enough and the branch is never taken
                     applyCorrection       = true;
                     correction            = -report.ssAnchorSeparation;
@@ -244,6 +260,29 @@ switch sys.mode
                     info.eventAnchorEpoch = uint32(epoch) - uint32(report.ssAnchorAge - 1.0);   % the epoch the window opened
                     info.eventOwnAnchor   = true;
                     sys.longCoast         = SPF_longCoastShift(sys.longCoast, correction);
+                elseif (report.cpiAlarm) && (report.cpiAnchorFound)
+                    % a latch with the CPI alarming: fall back on the coast that
+                    % started before the alarming window (CST_spfParam.CPI_ANCHOR_BEFORE).
+                    % The windows slide by one epoch, so the anchor, the CPI's
+                    % last clean close, shares all but one of its innovations
+                    % with the window that alarms. For a jump it started before
+                    % the jump all the same. For a drag that takes longer than a
+                    % window to alarm it started inside the drag and has
+                    % inherited a part of the drag's velocity, which the hold
+                    % then keeps (measured: a 3 m/s drag latched after 11.4 s,
+                    % the anchor 6.4 s inside it, the nav 22 m off when the drag
+                    % ended and the clean GNSS refused to the hold limit). The
+                    % coast taken here is the one of the last window that closed
+                    % before the alarming one opened: it shares no innovation
+                    % with it, the article's clean batch before the batch that
+                    % alarms. Every state goes back with it
+                    applyCorrection        = true;
+                    correction             = -report.cpiAnchorSeparation;
+                    navState               = kfMeas.postState + correction;   % operational x+ - separation
+                    sys.coastCov           = (report.cpiAnchorCovar + report.cpiAnchorCovar') / 2;
+                    info.eventAnchorEpoch  = uint32(epoch) - uint32(2.0 * double(CST_spfParam.WINDOW_LENGTH) - 1.0);   % the epoch that coast started
+                    info.eventAnchorBefore = true;
+                    sys.longCoast          = SPF_longCoastShift(sys.longCoast, correction);
                 elseif (sys.anchor.valid) && (anchorAge <= CST_spfParam.MAX_ANCHOR_AGE)
                     % fall back to the certified-clean coast: the host must
                     % move its solution by -(accumulated increments since the
@@ -363,7 +402,7 @@ switch sys.mode
         kfMeasCoast.innovationCov = SPF_floorInnovCov(kfMeasCoast.innovationCov, kfMeas.obsMatrix, kfMeas.numMeas, ...
             coastCovBound, coastCovBound, CST_spfParam.CPI_CLOCK_STATES, CST_spfParam.CPI_CLOCK_SIGMA);   % the clock free for the CPI here too
         kfMeasCoast.postState     = kfMeas.priorState;
-        [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeasCoast, propTel, 0.0);
+        [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeasCoast, propTel, 0.0, 0.0);
         sys.pool = STRUCT_SPF.openCpiWindow(sys.pool, kfMeasCoast);
         info.cpiRatio   = report.cpiRatio;             % the CPI against the coast, logged through the coast
         info.solveFault = info.solveFault || report.solveFault;
@@ -425,7 +464,7 @@ switch sys.mode
         sys.probSep = Phi * sys.probSep + kfIncrement;
 
         % ---- 4. monitor bank on THE TRIAL filter ----
-        [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, 0.0);
+        [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeas, propTel, 0.0, 0.0);
 
         info.ssAlarm            = report.ssAlarm;
         info.cpiAlarm           = report.cpiAlarm;

@@ -682,6 +682,18 @@ separation window and what it does not change. `tests/test_ssOwnWindow.m`
 runs the gate with a separation window of 40 and of 3 epochs beside a
 CPI window of 10, on a copy of the constants written to a temporary
 folder, and sets its log against `ssReplay`.
+With `CPI_ANCHOR_BEFORE`, false in the repository, a latch with the CPI
+alarming falls back on the coast that started before its alarming
+window, `2 * WINDOW_LENGTH - 1` increments back where the anchor is
+`WINDOW_LENGTH` back: a drag that takes longer than one window to alarm
+has already moved the anchor. It needs a separation window of at least
+`2 * WINDOW_LENGTH`. `docs/HOST_DECISIONS.md` section 20 has the
+measurement behind it and what it costs, and
+`tests/test_cpiAnchorBefore.m` runs it through the gate.
+`tools/latchReplay.m` replays the gate over the saved records of a run
+up to its first latch and prints which coast it falls back on and what
+each of the two takes out of the nav: the records of a run made with one
+setting of the switch replay the latch of the other.
 
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the

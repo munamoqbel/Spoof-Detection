@@ -165,6 +165,8 @@ else
             fprintf(': a return, the nav corrected back to that coast\n');
         elseif isfield(spfLog, 'evOwnAnchor') && any(double(spfLog.evOwnAnchor) == kL)
             fprintf(': an onset, latched on the alarming separation window''s own coast\n');
+        elseif isfield(spfLog, 'evAnchorBefore') && any(double(spfLog.evAnchorBefore) == kL)
+            fprintf(': an onset, latched on the coast from before the CPI''s alarming window\n');
         else
             fprintf(': an onset, latched on the anchor\n');
         end

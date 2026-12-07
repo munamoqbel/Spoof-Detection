@@ -38,6 +38,7 @@ spfLog.evVeto      = [];
 spfLog.evHandback  = [];
 spfLog.evNoAnchor  = [];
 spfLog.evReturn    = [];                         % epochs of each return (the nav corrected back to the long coast)
+spfLog.evAnchorBefore = [];                      % epochs of each latch that fell back on the coast from before the CPI's alarming window
 spfLog.evOwnAnchor = [];                         % epochs of each latch that fell back on the alarming separation window's own
                                                  % coast instead of the anchor (CST_spfParam.SS_ANCHOR_OWN)
 spfLog.returnWander  = NaN(numEpochs, 1);        % m: the nav's horizontal wander from the long coast, where the return check ran

@@ -31,16 +31,20 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart)
 %   solution on the monitored position states and their velocity states. The anchor, the coast of the CPI's last clean
 %   close, WINDOW_LENGTH increments back; and the coast that started before the alarming window, 2 * WINDOW_LENGTH - 1
 %   increments back. Each is the separation of the solution from the INS-only coast of that start: the filter's
-%   increments since, carried by the gate's Phi (E28), in the sign of the filter's states. On a host whose navigation
-%   output moves by the negative of a state increment the sign is the reverse of the nav's error: the sizes are what is
-%   set beside the nav's error from the truth at the latch. For a drag the nav followed, the coast that takes more of
-%   it out is the one that started before it, and what a coast does not take out stays in the hold.
+%   increments since, carried by the gate's Phi (E28), in the sign of the filter's states. A third row gives their
+%   difference: what the filter took in between the two starts, carried to the latch. The anchor keeps it and the
+%   older coast leaves it out of the hold, where its velocity part goes on growing, by the hold's length; the states
+%   the table does not print, attitude and biases, act on a coast as well and are in res. The rows are the filter's own
+%   solution. A navigation output that is fed from the filter's state over several epochs trails that solution, so the
+%   output's error from the truth at the latch is the smaller and is not what the rows are set against; and on a host
+%   whose output moves by the negative of a state increment the signs are the reverse of the nav's error.
 %   res: latched, k and t (the record and time of the replay's first latch, NaN without), ssAlarm, cpiAlarm,
 %   alarmPerAxis, coast ('return', 'own', 'before', 'anchor', 'none'), anchorEpoch (the gate's stamp), correction
 %   [n x 1] (the gate's), armedSince (the record the replay was armed from at its latch), logLatch and logArmedSince
 %   (the same of the logged run, NaN without a log or without a logged latch from kStart on), sameMargins (the
 %   replay's margins at the latch are the logged ones), kRead (the record the table is read at), kAnchor and kBefore
-%   (the records the two coasts start on), takesAnchor and takesBefore [n x 1] (NaN where the records do not give it).
+%   (the records the two coasts start on), takesAnchor and takesBefore [n x 1] (NaN where the records do not give it),
+%   anchorKeeps [n x 1] (takesBefore minus takesAnchor, every state).
 if nargin < 4, spfLog = []; end
 if nargin < 5 || isempty(kStart), kStart = 1; end
 nCpi = double(CST_spfParam.WINDOW_LENGTH);  nBack = 2 * nCpi - 1;
@@ -110,7 +114,7 @@ end
 res = struct('latched', latched, 'k', kL, 't', NaN, 'ssAlarm', false, 'cpiAlarm', false, 'alarmPerAxis', false(1, numel(axes)), ...
     'coast', 'none', 'anchorEpoch', NaN, 'correction', NaN(n, 1), 'armedSince', armedSince, 'logLatch', logLatch, ...
     'logArmedSince', logArmedSince, 'sameMargins', false, 'kRead', NaN, 'kAnchor', NaN, 'kBefore', NaN, ...
-    'takesAnchor', NaN(n, 1), 'takesBefore', NaN(n, 1));
+    'takesAnchor', NaN(n, 1), 'takesBefore', NaN(n, 1), 'anchorKeeps', NaN(n, 1));
 fprintf('latchReplay: the gate from record %d, to record %d at the latest; windows of %d and %d epochs, SS_ANCHOR_OWN %d, CPI_ANCHOR_BEFORE %d\n', ...
     kStart, kStop, nCpi, double(CST_spfParam.SS_WINDOW_LENGTH), double(CST_spfParam.SS_ANCHOR_OWN), double(CST_spfParam.CPI_ANCHOR_BEFORE));
 sameLatch = latched && isfinite(logLatch) && (kL == logLatch);
@@ -168,12 +172,18 @@ if isfinite(kRead)
     fprintf('   %-52s %10s  %s  %s\n', 'coast', 'started', padNames('', numel(axes), 'm', 12), padNames('vel ', numel(vels), 'm/s', 15));
     rowOut(sprintf('the anchor, %d increments back', nCpi), tAt(tKf, res.kAnchor), res.takesAnchor, whyAnchor, axes, vels);
     rowOut(sprintf('from before the alarming window, %d back', nBack), tAt(tKf, res.kBefore), res.takesBefore, whyBefore, axes, vels);
+    if isempty(whyAnchor) && isempty(whyBefore)
+        res.anchorKeeps = res.takesBefore - res.takesAnchor;
+        rowOut('their difference, what the anchor alone keeps', NaN, res.anchorKeeps, '', axes, vels);
+    end
     if latched && (kL == kRead)
         rowOut('what the gate took, its correction reversed', NaN, -res.correction, '', axes, vels);
     end
-    fprintf('   the position columns are the monitored axes, the velocity columns their velocity states. Set the sizes beside the nav''s\n');
-    fprintf('   error from the truth at the latch: what a coast does not take out stays in the hold. On a host whose nav moves by the\n');
-    fprintf('   negative of a state increment the signs are the reverse of the nav''s error.\n');
+    fprintf('   the position columns are the monitored axes, the velocity columns their velocity states. The difference is what the filter\n');
+    fprintf('   took in between the two starts, carried to the latch: the anchor keeps it, the older coast leaves it out of the hold, and\n');
+    fprintf('   its velocity part goes on growing there, by the hold''s length. The rows are the filter''s own solution: a navigation output\n');
+    fprintf('   fed from the filter over several epochs trails it, and on a host whose output moves by the negative of a state increment\n');
+    fprintf('   the signs are the reverse of the nav''s error.\n');
 end
 end
 

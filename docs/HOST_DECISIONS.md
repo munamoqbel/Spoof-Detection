@@ -1230,11 +1230,15 @@ what each of the two takes out of the nav, recomputed from the records.
 Up to its first latch a gate hands the host no correction and takes no
 update from it, and the switch acts on the latch epoch alone: the
 records of a run made with the switch off replay the latch with it on.
-The table is in the sign of the filter's states, so on a host whose
-navigation output moves by the negative of a state increment its signs
-are the reverse of the nav's error. Its sizes, set beside the nav's
-error from the truth at the latch, say before a host run how much of a
-drag would stay in the hold. The replay starts the gate on the first
+The table is the filter's own solution in the sign of the filter's
+states: on a host whose navigation output moves by the negative of a
+state increment its signs are the reverse of the nav's error, and an
+output fed from the filter's state over several epochs trails it, so
+the output's error at the latch is not what the rows are set against.
+What is read is the difference of the two rows: what the filter took in
+between the two starts, which the anchor keeps and the older coast
+leaves out of the hold, its velocity part growing there by the hold's
+length. The replay starts the gate on the first
 record; where the run's own gate started later, or again on the way,
 the printout says since which record each was armed, and the replay
 takes a record to start on.

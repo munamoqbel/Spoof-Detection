@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's check of the CPI's anchor from before its alarming window, built on the user's word behind the switch `CPI_ANCHOR_BEFORE`, false in the repository: step 6 of section 8. The host takes `deploy/SPF_protectedNav.m`, `deploy/SPF_monitorPool.m`, `deploy/STRUCT_SPF.m` and the tools `SPF_logInit`, `SPF_logAppend`, `matrixRow` and `latchReplay`, and adds the one line `CPI_ANCHOR_BEFORE = true;` to its own `CST_spfParam`. Two steps, both asked of the user. First `latchReplay(recSPFmeasInj10, P10, runInj10.tKf, spfLogInj10)` on the saved records of row 10, `P10` the host log's `propTel` as for `ssReplay`: no run needed. Then row 10 again on the host | the replay: the gate latches on the logged record and falls back on the coast 9.5 s back, 1.9 s into the drag, and its table says how much of the E +4.9 m the nav stood off at the latch that coast takes out, beside what the anchor took, which left the nav 22.5 m off at tOff. The table is in the sign of the filter's states, on this host the reverse of the nav's error: the sizes are what is compared. If the replay does not latch on the logged record its printout says since which record each gate was armed: the replay is then started later, its fifth argument. The rerun: expected some 10 m off at tOff, the INS's own drift as rows 11 and 12 showed it over the same stretch, and a hand-back some 20 s after tOff where it was 526 s. An estimate, to be said plainly wrong if the run says so. The switch is the user's to keep or drop on that run. Row 12 then changes only in going back 9.5 s where it went back 5, row 11 not at all. After it the matrix rows, the row below |
+| the user's rerun of row 10 on the host with `CPI_ANCHOR_BEFORE = true`, the second step of the check of step 6 of section 8. The first step is done, the replay of the saved records with `latchReplay`: the gate latched on the logged record and took the new coast, section 8. The host has `deploy/SPF_protectedNav.m`, `deploy/SPF_monitorPool.m`, `deploy/STRUCT_SPF.m`, the tools `SPF_logInit`, `SPF_logAppend`, `matrixRow` and `latchReplay`, and the line in its own `CST_spfParam` | the rerun read with `matrixRow`, which names the coast of the latch, `SPF_plotLog(spfLog, tKf)` and the nav mode plot. Expected from the replay: between about 9 and 16 m off at tOff where the old run stood 22.5 m, and a hand-back soon after tOff where it was 526 s; the re-admission radius is 15 to 20 m, so the margin may be thin. An estimate, to be said plainly wrong if the run says so. The switch is the user's to keep or drop on that run. Row 12 then changes only in going back 9.5 s where it went back 5, row 11 not at all. After it the matrix rows, the row below. The user's copy of `latchReplay` is the first one: the one in the repository prints the difference of its two rows and a corrected hint, and reads the same |
 | the other rows of the matrix on the host as it now is, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 10, 11 and 12 are done: section 2 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -437,6 +437,19 @@ Host-side, for the user:
   A replay says since when each gate was armed, checks its margins
   against the log, and reads its numbers from the records alone where
   it can.
+- The user was told that the replay's east value for the new coast would
+  be close to the 4.9 m the nav stood off at the latch. It read 6.6 m.
+  The 4.9 m is the navigation output; the replay's table is the filter's
+  own solution, which the output trails on a host that feeds its
+  filter's state into the output over several epochs. A number from the
+  filter's states is set against another number from the filter's
+  states: here the two rows of the table against each other. The tool's
+  own closing hint said the wrong thing and is corrected.
+- The table of what each coast takes out of the solution was given to
+  the user with the columns headed by the coasts alone, and the user
+  read the larger number as the larger error. A table handed to the
+  user says in its heads whether a number is removed or left, and the
+  sentence before it says which way is better.
 
 ## 7. The session's environment
 
@@ -1099,6 +1112,53 @@ printout says since which record each was armed and whether the replay's
 margins at the latch are the logged ones, and a fifth argument starts
 the replay later, which also reads a later latch of a run. The table is
 in the sign of the filter's states, as the log's separations are.
+
+On the host, the first step, from the user's printout. `latchReplay`
+over the saved records of row 10, the new files and the switch on: the
+gate latched on the logged record, 1311.37 s, the CPI on E at 1.62 and
+the separation at 0.42, the margins of the replay the logged ones, and
+fell back on the coast that started at 1301.83 s, 1.8 s into the drag.
+What a fall-back on each coast takes out of the filter's solution at the
+latch, sizes, the signs being the filter's:
+
+| | the anchor, from 1306.40 s | the coast from before, from 1301.83 s | their difference |
+|---|---|---|---|
+| east | 5.12 m, 0.209 m/s | 6.65 m, 0.274 m/s | 1.52 m, 0.065 m/s |
+| north | 0.08 m, 0.029 m/s | 0.61 m, 0.056 m/s | 0.53 m, 0.028 m/s |
+| down | 1.79 m, 0.069 m/s | 2.32 m, 0.068 m/s | 0.53 m, 0.002 m/s |
+
+The difference is what the drag put into the filter between the two
+starts, carried to the latch; the anchor kept it. Through the 89 s to
+tOff, on its position and velocity alone, it is 7.3 m east and 3.0 m
+north. The old run stood 15 m further east and 7.6 m further south at
+tOff than rows 11 and 12 on their clean coasts, so the table explains
+about half. The rest is probably in the states it does not print,
+attitude and biases, which act on a coast as well: not read yet, the
+difference of the two rows on every state would say, `anchorKeeps` in
+the tool's result as the repository now has it. So the rerun is expected
+between 9.5 m off at tOff, if the new coast leaves those states' share
+out in the same proportion, and 15.8 m, if it leaves out only what the
+table shows.
+
+The replay armed 21 records later than the run's own gate. With the
+same constants and the same code the two differ only in their start:
+the run's gate did not take the first record, and the replay's window
+opened on it raised one alarm in the warm-up that restarted its count.
+A deduction, not checked; the replay started on the second record would
+say. It does not touch the latch: both gates had been armed for twenty
+minutes and their margins are equal.
+
+What the user asked on this step, and the answers given. The CPI's
+window is not lengthened: it stays 10 epochs and the detection is the
+same to the digit; only the coast of the fall-back moved. The 9.5 s is
+arithmetic: the window that alarms on epoch k tested k-9 to k, the last
+window that shares no epoch with it tested k-19 to k-10, and its coast
+starts on k-19, 19 steps back, where 18 steps would share one epoch and
+20 would be one more than needed. A step is caught within seconds, so
+both coasts start before it and the cost is 4.5 s more of INS alone.
+Rows 6 and 7 are not detected while they are on, and the coast 9.5 s
+back from their step back is inside the drag: the switch does nothing
+for them.
 
 An independent reading of the change before its commit found no defect
 in the gate: the window picked recomputed without the gate's own

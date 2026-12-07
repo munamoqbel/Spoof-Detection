@@ -18,8 +18,8 @@ function test_cpiAnchorBefore()
 %    the nav's separation from that coast's start plus the correction.
 % 2. tools/latchReplay over the records of that run gives the latch back, with either setting on the path, armed
 %    since the same record and with the logged margins, and reads what each of the two coasts takes out of the nav as
-%    the gate's two corrections. Started 60 records in and without a log, it latches on the same record, on the same
-%    coast. With an empty record and one that is not finite some epochs before the latch, the gate starts again
+%    the gate's two corrections, their difference being what the run on the anchor left in the nav beyond the run on
+%    the older coast. Started 60 records in and without a log, it latches on the same record, on the same coast. With an empty record and one that is not finite some epochs before the latch, the gate starts again
 %    after them, latches on the same record on the anchor, and the table says the older coast cannot be read.
 %    Started after the hand-back with the log, which holds no later latch, it reads none. And the second latch of
 %    a run is read with its log from a start after the hand-back before it (part 4).
@@ -130,7 +130,8 @@ okSame = rOff.latched && rOn.latched && rOff.k == kL && rOn.k == kL && strcmp(rO
     && rOn.anchorEpoch == kL - nBack && rOn.kBefore == kL - nBack && rOn.kAnchor == kL - nCpi ...
     && max(abs(rOff.correction - fbOff(1).correction)) < 1e-12 && max(abs(rOn.correction - fbOn(1).correction)) < 1e-12 ...
     && max(abs(rOn.takesBefore + fbOn(1).correction)) < 1e-9 && max(abs(rOn.takesAnchor + fbOff(1).correction)) < 1e-9 ...
-    && max(abs(rOff.takesBefore - rOn.takesBefore)) < 1e-12 && rOn.cpiAlarm && ~rOn.ssAlarm && rOn.alarmPerAxis(1);
+    && max(abs(rOff.takesBefore - rOn.takesBefore)) < 1e-12 && rOn.cpiAlarm && ~rOn.ssAlarm && rOn.alarmPerAxis(1) ...
+    && max(abs(rOn.anchorKeeps - (fbOff(1).after - fbOn(1).after))) < 1e-9 && abs(rOn.anchorKeeps(1)) > 0.1;   % what stays in the nav on the anchor
 okLate = rLate.latched && rLate.k == kL && strcmp(rLate.coast, 'before') && rLate.armedSince > 60 && isnan(rLate.logLatch) && rLate.kRead == kL ...
     && max(abs(rLate.correction - fbOn(1).correction)) < 1e-9 && max(abs(rLate.takesBefore - rOn.takesBefore)) < 1e-12;
 okBad = rBad.latched && rBad.k == kL && strcmp(rBad.coast, 'anchor') && rBad.armedSince > kL - 14 && rBad.armedSince < kL ...

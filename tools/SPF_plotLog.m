@@ -1,6 +1,13 @@
-function SPF_plotLog(spfLog, fs)
+function SPF_plotLog(spfLog, fsOrTime)
 %SPF_PLOTLOG  Standard diagnostic figures for a gate log (SPF_logInit /
-%   SPF_logAppend). fs = 2 Hz epoch rate (default 2).
+%   SPF_logAppend).
+%   SPF_plotLog(spfLog)         the axis counts the gate calls from zero, 2 per second
+%   SPF_plotLog(spfLog, fs)     the same at fs calls per second
+%   SPF_plotLog(spfLog, tKf)    tKf = the time of each gate call (a vector, e.g. the host's 2 Hz time): the axis is
+%                               the host's own time, the one tools/matrixRow prints
+%   Without the time vector the axis starts at zero on the first gate call, so every event reads early by the time
+%   of that first call (some 14 s on the vehicle runs): a probation drawn before the end of a spoof can lie after it.
+%   Give the time vector whenever the figures are read against a scenario's times.
 %
 %   Figure 1  mode timeline with events (grey = warm-up, monitors not
 %             armed); numMeas
@@ -35,10 +42,18 @@ function SPF_plotLog(spfLog, fs)
 %     Q (or the post-reset P of the bias states) is too small and the SS
 %     and re-validation tests will fire on legitimate corrections.
 
-if nargin < 2, fs = 2; end
-n = spfLog.count;
-if n > spfLog.numEpochs, n = spfLog.numEpochs; end
-t = (0:n-1)' / fs;
+if nargin < 2 || isempty(fsOrTime), fsOrTime = 2; end
+n = double(spfLog.count);
+if n > spfLog.numEpochs, n = double(spfLog.numEpochs); end
+if isscalar(fsOrTime)
+    fs = double(fsOrTime);                                   % a rate: the axis counts the gate calls from zero
+    t = (0:n-1)' / fs;
+else
+    tIn = double(fsOrTime(:));                               % the time of each gate call: the axis is the host's time
+    n = min(n, numel(tIn));
+    t = tIn(1:n);
+    if n > 1, fs = 1 / median(diff(t)); else, fs = 2; end   % calls per second, for the coast time and the band's width
+end
 ev = @(idx) t(idx(idx <= n));
 
 %% 1. mode and measurement count

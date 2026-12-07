@@ -81,7 +81,10 @@ is the code-level contract.
 SS/CPI margins per axis (alarm at 1), protection level, host NIS,
 re-validation statistic against its threshold, dwell, coast time, faults.
 The header of `SPF_plotLog.m` says how to read them for a jamming or
-false-latch investigation. The mode figure shades the warm-up: after a
+false-latch investigation. Call it with the host's time of each gate
+call, `SPF_plotLog(spfLog, tKf)`, to draw the figures on the host's own
+time; without it the axis counts the gate calls from zero and every
+event reads early by the time of the first call. The mode figure shades the warm-up: after a
 gate initialisation the monitors stay disarmed (`info.armed = false`, no
 latch possible) until the filter has had `ARM_EPOCHS` consecutive epochs
 with enough rows and a protection level below `ARM_PL_MAX`

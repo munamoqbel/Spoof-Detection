@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's word on building the rule that narrows `CPI_ANCHOR_BEFORE` to an alarm that crept up, proposed and recommended after the run lengths: section 8. Row 3 is held | on a yes: one stamp in the gate, the CPI's last quiet close; the latch branch takes the older coast only where no quiet close lies within the last WINDOW_LENGTH epochs; the test reworked, a creep of clearly more than a window, a step out of quiet data that keeps the anchor with the switch on, a step right after a clean spell that is misread; the suite, the deploy copies; then `latchReplay` on rows 10 and 12 again, which names the coast the gate takes without a run, expected the older coast and the anchor; then row 3 |
+| the user's picture of the innovation itself, asked for on the user's own idea before any build: `cpiReplay` on row 10's records over 1300 to 1312 s, its table, and the three readings plotted from 1150 to 1315 s, the clean spells of 1163, 1179, 1235 and 1254 s beside the drag's creep; the same on row 7 if its records are at hand: section 8. Row 3 is held | read whether the reading on the alarming axis climbs through the anchor's window on the drag and wanders on the clean spells. If it does, the rule takes the trend with the quiet close, the user's idea, and the misreading of steps falls; if clean spells climb as well, the rule stays as proposed. Then the rule put to the user, the build, its test, the suite, the replays of rows 10 and 12, row 3 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1357,6 +1357,31 @@ shows the simple rule falls short.
 Recommended to the user, the rule as proposed: right on both measured
 rows, never worse than the switch as built, better on 92 % of the clean
 time, one stamp of state and no constant.
+
+The user's answer was an idea, not a yes: look at the trend of the
+innovation. In row 10's printout the CPI climbs; does it climb on the
+clean spells, or wander? If a drag climbs and clean data wanders, the
+trend tells a drag from clean noise at the latch, and might expose the
+slow drags as well. Taken up, since nothing had been looked at: the
+gate's log holds the ten-epoch sums only, and the reading itself, the
+offset the CPI's projection reads per epoch, is in `cpiReplay`'s result
+from the records. Asked of the user: its table over row 10's creep and
+a plot of the three readings from 1150 to 1315 s. What was said on the
+slow drags before the picture: the nav follows them, so the reading
+stays small, 8 m at the most on row 7, a one-sided offset more than a
+climb; the picture of row 7 will say whether its first seconds show
+anything a clean spell does not. A trend had been set aside in this
+section as fragile without a look at the data: wrong order, the data
+first.
+
+The fuller remedy, as explained to the user on request: the gate does
+not choose at the latch. It keeps both coasts through the hold, the nav
+on one of them, and when the spoof ends the clean GNSS lands near the
+coast that was right and away from the other: 9 m from the anchor's and
+15 m from the older one on row 12, 22 m and 11 m on row 10. The GNSS is
+taken back on whichever it agrees with, the nav moved onto that coast
+first. The price is a second coast tested every epoch and a re-admission
+that is wider where the two coasts part.
 
 The replay armed 21 records later than the run's own gate. With the
 same constants and the same code the two differ only in their start:

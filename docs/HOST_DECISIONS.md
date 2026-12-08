@@ -1230,10 +1230,17 @@ What the switch costs and what it does not do, the host's to weigh:
   a real one, and the filter's own corrections of those 4.5 s are left
   out with it. On the vehicle's far step, replayed from its records, the
   two coasts stood 0.3 to 0.5 m and 0.02 m/s apart at the latch, both
-  started before the step: over the 97 s of that hold 2 to 3 m by
-  position and velocity alone, where the hold ended with a few metres
-  of room. The coast's sigma at the latch, the floor of the bound of
-  section 9, is that older coast's.
+  started before the step. Carried through the hold by the logged Phi,
+  every state acting, that is 5.6 m north and 5.0 m east when the step
+  ended and 7.9 and 6.9 m at the hand-back: on the older coast the row
+  would have stood 15.5 m off where it stood 9.1 m, and 25 m where it
+  stood 16.8 m and was handed back, past the level a probation is
+  vetoed at. The carry is checked on the drag above, where a run on
+  each coast exists: it gives their difference when the drag ended,
+  N +5.56 E -14.16 m, where the two runs stood N +5.4 E -13.5 m apart.
+  So the switch as built is right for an alarm that crept up and costs
+  a sudden one the filter's last good corrections. The coast's sigma at
+  the latch, the floor of the bound of section 9, is that older coast's.
 - At a false alarm the GNSS sits where the filter's last 19 increments
   have put the nav from that coast, where it was 10. On a converged
   filter both are inside the bound and the blip is as before. Where the

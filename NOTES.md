@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's two replays with the carry, no run: `latchReplay(rec, P, tKf, spfLog, [], tCarry)` on row 10 to 1400 s, the check of the carry against that row's two real runs, and on row 12 to 1400 and 1424.5 s, what the switch costs a step: section 8. Row 3 is held for it | if the cost on a step is real, some metres at the hand-back where the three rows have a few metres of room, the switch is narrowed to drags before more rows are run; how the gate tells a step from a drag at the latch is not designed, one candidate in section 8. If it is small, the rows go on as below |
+| the user's two printouts of the CPI's margin before the latches of rows 10 and 12, and the count of armed epochs with the CPI off zero, asked for after the carry: section 8. Row 3 is held | the carry is in: on a step the switch as built costs 5.6 m north and 5.0 m east by the end of row 12's spoof and 7.9 and 6.9 m by its hand-back, which would have put that row past the veto. Proposed to the user and not built: the older coast only where the alarm crept up, the CPI off quiet for longer than one window before it, and the anchor where the alarm is sudden. The printouts say whether that tells row 10 from row 12 on the logs; then the user's word; then the build, its test, the suite, and the two replays again, which name the coast the gate takes without a run |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1256,12 +1256,58 @@ on row 10 to 1400 s, where the two real runs give the figure to set it
 against, the older coast's nav minus the anchor coast's N +5.4 E -13.5 m
 at tOff, and on row 12 to tOff and to the hand-back.
 
-If the cost on a step is real the switch is narrowed to drags. How the
-gate tells the two at the latch is not designed. One candidate,
-unexamined: an anchor is as good as the window that certified it, so
-the older coast only where that window itself closed near its
-threshold, as it must have on a drag that crept up and cannot have on a
-step.
+The carry, from the user's two printouts.
+
+| | row 10, the drag | row 12, the far step |
+|---|---|---|
+| the two coasts start | 6.4 and 1.8 s into the drag | 2.2 and 6.7 s before the step |
+| their difference at the latch | N +0.53 E -1.52 m | N -0.31 E +0.53 m |
+| carried to the end of the spoof, 1399.75 s | N +5.56 E -14.16 m | N -5.58 E +4.96 m |
+| carried to the hand-back, 1424.00 s | | N -7.91 E +6.89 m |
+| what the runs measured | the run on the older coast minus the run on the anchor, N +5.4 E -13.5 m at tOff, a mean over its last 5 s | the run on the anchor alone, N -9.1 E -0.1 m at tOff and N -16.7 E -2.1 m at the hand-back |
+
+Row 10 is the check of the carry: two real runs, one on each coast, and
+the carry gives their difference at tOff within 0.2 m north and 0.7 m
+east, less when it is read at the middle of the 5 s the measured figure
+is a mean over. The signs are the filter's, and on this host they read
+as the older coast's nav minus the anchor coast's nav. Every state
+acting, the carry is about twice what position and velocity alone gave,
+on both rows.
+
+Row 12 is the cost on a step. On the older coast it would have stood
+N -14.7 E +4.9 m at tOff, 15.5 m off where it stood 9.1 m, and N -24.6
+E +4.8 m at the time of its hand-back, 25 m where it stood 16.8 m: past
+the level a probation is vetoed at and at the edge of the re-admission
+from the end of the spoof on. The row would most likely have been held
+to the limit. So the filter's corrections of the 4.5 s between the two
+starts, good ones on a step, are worth 5 to 8 m at the end of a hold of
+100 s on this stretch: the INS drifts fast enough that its last few
+seconds of aiding count. The same 4.5 s on the drag are the drag's own,
+and leaving them out is what saved row 10.
+
+The switch as built is therefore right for the alarm that crept up and
+wrong for the sudden one, and the step rows are not to be run on it.
+Proposed to the user, not built. The gate keeps the stamp of the CPI's
+last quiet close, a window in which no innovation left the allowance,
+its statistic zero. At a latch with the CPI alarming: a quiet close
+within the last WINDOW_LENGTH epochs means the alarm built inside one
+window, the anchor's start lies before anything the CPI saw, and the
+anchor serves, as published and as row 12 ran; no quiet close that
+recent means the alarm took longer than a window to build, the anchor
+started inside it, and the coast from before the window serves, as row
+10 ran. Both branches are the ones the host has already run; one stamp
+of state is added and no constant. What it does not see is a drag below
+the allowance, which pulls the filter without showing in the CPI: an
+anchor it keeps may hold that much, the allowance's own meaning. With a
+zero allowance no window is quiet and the switch acts on every latch by
+the CPI, as built.
+
+Asked of the user before any build, to see the rule on the logs: the
+CPI's margin on the 20 epochs to each latch of rows 10 and 12, expected
+off zero for more than ten epochs before the first and zero up to the
+second, and the count of armed epochs of a clean stretch with the CPI
+off zero, which says how often a step would meet a window that is not
+quiet and pay the older coast for nothing.
 
 The replay armed 21 records later than the run's own gate. With the
 same constants and the same code the two differ only in their start:
@@ -1269,7 +1315,11 @@ the run's gate did not take the first record, and the replay's window
 opened on it raised one alarm in the warm-up that restarted its count.
 A deduction, not checked; the replay started on the second record would
 say. It does not touch the latch: both gates had been armed for twenty
-minutes and their margins are equal.
+minutes and their margins are equal. On the records of the rerun the
+replay armed 17 records later than the run's gate, not 21, the run's
+gate on the same record as before: the first records of a run are not
+the same from one run to the next, and the run's gate does not start on
+them.
 
 What the user asked on this step, and the answers given. The CPI's
 window is not lengthened: it stays 10 epochs and the detection is the

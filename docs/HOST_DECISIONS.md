@@ -1227,7 +1227,12 @@ What the switch costs and what it does not do, the host's to weigh:
 
 - Every latch by the CPI goes back 9.5 s where it went back 5 s: 4.5 s
   more of INS-only extrapolation on every state, at a false alarm as at
-  a real one. The coast's sigma at the latch, the floor of the bound of
+  a real one, and the filter's own corrections of those 4.5 s are left
+  out with it. On the vehicle's far step, replayed from its records, the
+  two coasts stood 0.3 to 0.5 m and 0.02 m/s apart at the latch, both
+  started before the step: over the 97 s of that hold 2 to 3 m by
+  position and velocity alone, where the hold ended with a few metres
+  of room. The coast's sigma at the latch, the floor of the bound of
   section 9, is that older coast's.
 - At a false alarm the GNSS sits where the filter's last 19 increments
   have put the nav from that coast, where it was 10. On a converged
@@ -1263,6 +1268,9 @@ leaves out of the hold, its velocity part growing there by the hold's
 length. The replay starts the gate on the first
 record; where the run's own gate started later, or again on the way,
 the printout says since which record each was armed, and the replay
-takes a record to start on.
+takes a record to start on. With times to carry to, its sixth argument,
+it takes the difference of the two coasts on through the hold by the
+logged Phi, every state acting: what a hold on the one coast ends
+further off than a hold on the other.
 
 The switch is false in the repository, the published design.

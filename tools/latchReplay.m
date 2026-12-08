@@ -1,4 +1,4 @@
-function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart)
+function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart, tCarry)
 %LATCHREPLAY  A latch of a run read again from its saved records: the coast the gate falls back on there.
 %   res = latchReplay(spfMeasLog, propTelLog, tKf)                  the gate replayed from the first record to its first latch
 %   res = latchReplay(spfMeasLog, propTelLog, tKf, spfLog)          with the gate log of the run the records come from: the
@@ -6,6 +6,8 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart)
 %                                                                   it at the latest
 %   res = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart)  the replayed gate started on record kStart, not the first;
 %                                                                   the latch read is then the logged run's first from there on
+%   res = latchReplay(..., spfLog, kStart, tCarry)                  the difference of the two coasts carried on to the times
+%                                                                   tCarry (s, on tKf, after the latch); kStart may be []
 %   spfMeasLog: the per-epoch spfMeas records as the gate received them (struct array or cell). propTelLog: the propTel
 %   of the same epochs (struct array or cell). tKf: their times (s). The three, and the log, are read as the same epochs
 %   from the first on, as ssReplay reads them. spfLog may be [] for none. On the path: the gate's files with the
@@ -38,15 +40,25 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart)
 %   solution. A navigation output that is fed from the filter's state over several epochs trails that solution, so the
 %   output's error from the truth at the latch is the smaller and is not what the rows are set against; and on a host
 %   whose output moves by the negative of a state increment the signs are the reverse of the nav's error.
+%   With tCarry the difference is carried on from the latch to each time asked by the logged Phi of the epochs in
+%   between, every state acting, attitude and biases with position and velocity: where the anchor's coast stands from
+%   the older coast at that time, were both left to coast from the latch, in the sign of the filter's states. It is
+%   what a hold on the one coast ends further off than a hold on the other, to the first order: for a drag, what the
+%   older coast spares the hold; for a step, where both coasts start before it, what the older coast costs the hold
+%   in the filter's last corrections. On a host whose output moves by the negative of a state increment the row reads
+%   as the older coast's nav minus the anchor coast's nav.
 %   res: latched, k and t (the record and time of the replay's first latch, NaN without), ssAlarm, cpiAlarm,
 %   alarmPerAxis, coast ('return', 'own', 'before', 'anchor', 'none'), anchorEpoch (the gate's stamp), correction
 %   [n x 1] (the gate's), armedSince (the record the replay was armed from at its latch), logLatch and logArmedSince
 %   (the same of the logged run, NaN without a log or without a logged latch from kStart on), sameMargins (the
 %   replay's margins at the latch are the logged ones), kRead (the record the table is read at), kAnchor and kBefore
 %   (the records the two coasts start on), takesAnchor and takesBefore [n x 1] (NaN where the records do not give it),
-%   anchorKeeps [n x 1] (takesBefore minus takesAnchor, every state).
+%   anchorKeeps [n x 1] (takesBefore minus takesAnchor, every state), tCarry as given, kCarry (the record each time
+%   falls on, NaN where nothing was carried) and carried [n x numel(tCarry)] (anchorKeeps carried to those records).
 if nargin < 4, spfLog = []; end
 if nargin < 5 || isempty(kStart), kStart = 1; end
+if nargin < 6, tCarry = []; end
+tCarry = double(tCarry(:))';
 nCpi = double(CST_spfParam.WINDOW_LENGTH);  nBack = 2 * nCpi - 1;
 axes = double(CST_spfParam.MONITORED_AXES(:))';
 vels = double(CST_spfParam.COAST_VEL_STATES(:))';
@@ -114,7 +126,8 @@ end
 res = struct('latched', latched, 'k', kL, 't', NaN, 'ssAlarm', false, 'cpiAlarm', false, 'alarmPerAxis', false(1, numel(axes)), ...
     'coast', 'none', 'anchorEpoch', NaN, 'correction', NaN(n, 1), 'armedSince', armedSince, 'logLatch', logLatch, ...
     'logArmedSince', logArmedSince, 'sameMargins', false, 'kRead', NaN, 'kAnchor', NaN, 'kBefore', NaN, ...
-    'takesAnchor', NaN(n, 1), 'takesBefore', NaN(n, 1), 'anchorKeeps', NaN(n, 1));
+    'takesAnchor', NaN(n, 1), 'takesBefore', NaN(n, 1), 'anchorKeeps', NaN(n, 1), ...
+    'tCarry', tCarry, 'kCarry', NaN(1, numel(tCarry)), 'carried', NaN(n, numel(tCarry)));
 fprintf('latchReplay: the gate from record %d, to record %d at the latest; windows of %d and %d epochs, SS_ANCHOR_OWN %d, CPI_ANCHOR_BEFORE %d\n', ...
     kStart, kStop, nCpi, double(CST_spfParam.SS_WINDOW_LENGTH), double(CST_spfParam.SS_ANCHOR_OWN), double(CST_spfParam.CPI_ANCHOR_BEFORE));
 sameLatch = latched && isfinite(logLatch) && (kL == logLatch);
@@ -175,6 +188,29 @@ if isfinite(kRead)
     if isempty(whyAnchor) && isempty(whyBefore)
         res.anchorKeeps = res.takesBefore - res.takesAnchor;
         rowOut('their difference, what the anchor alone keeps', NaN, res.anchorKeeps, '', axes, vels);
+        % the difference carried on through the hold by the logged Phi, to the times asked in their order
+        carriedNow = res.anchorKeeps;  kNow = kRead;  whyCarry = '';
+        [tSorted, order] = sort(tCarry);
+        for j = 1:numel(tSorted)
+            kEnd = find(tKf(1:K) <= tSorted(j), 1, 'last');
+            if isempty(kEnd) || (kEnd <= kRead)
+                rowOut(sprintf('carried to %.2f s', tSorted(j)), NaN, carriedNow, 'not after the latch: nothing to carry', axes, vels);
+            else
+                while isempty(whyCarry) && (kNow < kEnd)
+                    pt = recAt(propTelLog, kNow + 1);
+                    if isstruct(pt) && ~isempty(pt) && all(isfinite(pt.accumPhi(:)))
+                        carriedNow = pt.accumPhi * carriedNow;
+                        kNow = kNow + 1;
+                    else
+                        whyCarry = sprintf('the propTel of record %d is empty or holds a value that is not finite', kNow + 1);
+                    end
+                end
+                if isempty(whyCarry)
+                    res.carried(:, order(j)) = carriedNow;  res.kCarry(order(j)) = kNow;
+                end
+                rowOut('their difference carried on by the logged Phi', tAt(tKf, kEnd), carriedNow, whyCarry, axes, vels);
+            end
+        end
     end
     if latched && (kL == kRead)
         rowOut('what the gate took, its correction reversed', NaN, -res.correction, '', axes, vels);
@@ -184,6 +220,10 @@ if isfinite(kRead)
     fprintf('   its velocity part goes on growing there, by the hold''s length. The rows are the filter''s own solution: a navigation output\n');
     fprintf('   fed from the filter over several epochs trails it, and on a host whose output moves by the negative of a state increment\n');
     fprintf('   the signs are the reverse of the nav''s error.\n');
+    if ~isempty(tCarry)
+        fprintf('   The carried rows stand under the time they are carried to: where the anchor''s coast stands from the older coast there, were\n');
+        fprintf('   both left to coast from the latch, every state acting. What a hold on the one ends further off than a hold on the other.\n');
+    end
 end
 end
 

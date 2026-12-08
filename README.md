@@ -693,7 +693,9 @@ measurement behind it and what it costs, and
 `tools/latchReplay.m` replays the gate over the saved records of a run
 up to its first latch and prints which coast it falls back on and what
 each of the two takes out of the nav: the records of a run made with one
-setting of the switch replay the latch of the other.
+setting of the switch replay the latch of the other. Given times, it
+carries the difference of the two coasts on through the hold by the
+logged Phi.
 
 `runCompare` ends the outage at the first logged P that falls by more than
 30% inside the given interval (the first update back, or a reset): the

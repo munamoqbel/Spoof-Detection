@@ -19,7 +19,9 @@ function test_cpiAnchorBefore()
 % 2. tools/latchReplay over the records of that run gives the latch back, with either setting on the path, armed
 %    since the same record and with the logged margins, and reads what each of the two coasts takes out of the nav as
 %    the gate's two corrections, their difference being what the run on the anchor left in the nav beyond the run on
-%    the older coast. Started 60 records in and without a log, it latches on the same record, on the same coast. With an empty record and one that is not finite some epochs before the latch, the gate starts again
+%    the older coast; carried on by the logged Phi to two epochs of the hold, the difference is the nav of the run on
+%    the anchor minus the nav of the run on the older coast there. Started 60 records in and without a log, it
+%    latches on the same record, on the same coast. With an empty record and one that is not finite some epochs before the latch, the gate starts again
 %    after them, latches on the same record on the anchor, and the table says the older coast cannot be read.
 %    Started after the hand-back with the log, which holds no later latch, it reads none. And the second latch of
 %    a run is read with its log from a start after the hand-back before it (part 4).
@@ -90,8 +92,8 @@ kL = fbOn(1).k;
 sepA = coastOf(recOn, ptOn, max(kL - nCpi, 1), max(kL, 2), n, double(CST_spfParam.SS_NOMINAL_BIAS));
 kLong = max(kL, 2) - LOn.longAge(max(kL, 2));                  % the start of the oldest long coast at the latch
 sepLong = coastOf(recOn, ptOn, max(kLong, 1), max(kL, 2), n, double(CST_spfParam.SS_NOMINAL_BIAS));
-fprintf('--- the same records, the gate with the switch on on the path ---\n');
-rOn = latchReplay(recOff, ptOff, t, LOff);
+fprintf('--- the same records, the gate with the switch on on the path, the difference carried to epochs %d and %d ---\n', K_OFF - 20, K_OFF);
+rOn = latchReplay(recOff, ptOff, t, LOff, [], [t(K_OFF) t(K_OFF - 20)]);
 fprintf('--- the same, started on record 60 and without the log ---\n');
 rLate = latchReplay(recOff, ptOff, t, [], 60);
 fprintf('--- the same with the log, record %d empty and record %d not finite ---\n', max(kL, 20) - 15, max(kL, 20) - 14);
@@ -131,7 +133,10 @@ okSame = rOff.latched && rOn.latched && rOff.k == kL && rOn.k == kL && strcmp(rO
     && max(abs(rOff.correction - fbOff(1).correction)) < 1e-12 && max(abs(rOn.correction - fbOn(1).correction)) < 1e-12 ...
     && max(abs(rOn.takesBefore + fbOn(1).correction)) < 1e-9 && max(abs(rOn.takesAnchor + fbOff(1).correction)) < 1e-9 ...
     && max(abs(rOff.takesBefore - rOn.takesBefore)) < 1e-12 && rOn.cpiAlarm && ~rOn.ssAlarm && rOn.alarmPerAxis(1) ...
-    && max(abs(rOn.anchorKeeps - (fbOff(1).after - fbOn(1).after))) < 1e-9 && abs(rOn.anchorKeeps(1)) > 0.1;   % what stays in the nav on the anchor
+    && max(abs(rOn.anchorKeeps - (fbOff(1).after - fbOn(1).after))) < 1e-9 && abs(rOn.anchorKeeps(1)) > 0.1 ...   % what stays in the nav on the anchor
+    && isequal(rOn.kCarry, [K_OFF, K_OFF - 20]) && abs(rOn.carried(1, 1) - (navOff(K_OFF) - navOn(K_OFF))) < 1e-9 ...   % and through the hold:
+    && abs(rOn.carried(1, 2) - (navOff(K_OFF - 20) - navOn(K_OFF - 20))) < 1e-9 && abs(rOn.carried(1, 1)) > 2 * abs(rOn.anchorKeeps(1)) ...   % the two runs' navs
+    && isempty(rOff.tCarry) && isempty(rOff.carried);
 okLate = rLate.latched && rLate.k == kL && strcmp(rLate.coast, 'before') && rLate.armedSince > 60 && isnan(rLate.logLatch) && rLate.kRead == kL ...
     && max(abs(rLate.correction - fbOn(1).correction)) < 1e-9 && max(abs(rLate.takesBefore - rOn.takesBefore)) < 1e-12;
 okBad = rBad.latched && rBad.k == kL && strcmp(rBad.coast, 'anchor') && rBad.armedSince > kL - 14 && rBad.armedSince < kL ...

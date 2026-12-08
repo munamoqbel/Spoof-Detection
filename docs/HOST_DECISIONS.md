@@ -1201,6 +1201,28 @@ from before the window needing the CPI's alarm; and a return, which
 keeps the long coast. The long coasts of the return path move with the
 correction of a latch on either coast.
 
+On the vehicle data, the 3 m/s drag again with the switch on,
+everything else as in the run above. First without a run:
+`tools/latchReplay.m` over the saved records of that run gave its latch
+back with the logged margins and read what the filter had taken between
+the two coasts' starts, 1.5 m and 0.065 m/s east, which the anchor had
+kept. Then the run:
+
+| | on the anchor | on the coast from before the window |
+|---|---|---|
+| the coast started | 6.4 s into the drag | 1.8 s into the drag |
+| the nav when the drag ended | N -16.7 E +15.1 m, 22.5 m | N -11.3 E +1.6 m, 11.4 m |
+| the probation 9.4 s after the drag | vetoed | passed without a veto |
+| the hand-back | 526 s after the drag, past the hold limit and flagged, 330 m off | 18.5 s after the drag, N -18.2 E +1.2 m, inside the coast's protection level |
+| largest horizontal error | 335.7 m | 18.4 m |
+
+The latch is the same in both, 11.4 s into the drag on the CPI's east
+margin at 1.62: the switch moves the coast, not the detection. What the
+nav still carried when the drag ended is the INS's own drift, 9.1 m
+north on the two rows held on clean coasts over the same stretch, and
+some 2 m more that the first 1.8 s of the drag left in the new coast.
+No false alarm on the record.
+
 What the switch costs and what it does not do, the host's to weigh:
 
 - Every latch by the CPI goes back 9.5 s where it went back 5 s: 4.5 s
@@ -1213,7 +1235,7 @@ What the switch costs and what it does not do, the host's to weigh:
   filter still moves, after a re-acquisition, the 19 are the larger.
 - A drag that takes longer than 9.5 s to alarm: the coast from before
   started inside it as well, 4.5 s earlier than the anchor. On the
-  vehicle drag above it starts 1.9 s into the drag.
+  vehicle drag above it starts 1.8 s into the drag.
 - The step back at the end of a drag the nav followed to its end: both
   coasts started inside the drag and ride it, so the nav is left on the
   drag's track by either. On the harness, a drag followed to 3.05 m: 3.09 m

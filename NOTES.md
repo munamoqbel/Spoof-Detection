@@ -32,8 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's rerun of row 10 on the host with `CPI_ANCHOR_BEFORE = true`, the second step of the check of step 6 of section 8. The first step is done, the replay of the saved records with `latchReplay`: the gate latched on the logged record and took the new coast, section 8. The host has `deploy/SPF_protectedNav.m`, `deploy/SPF_monitorPool.m`, `deploy/STRUCT_SPF.m`, the tools `SPF_logInit`, `SPF_logAppend`, `matrixRow` and `latchReplay`, and the line in its own `CST_spfParam` | the rerun read with `matrixRow`, which names the coast of the latch, `SPF_plotLog(spfLog, tKf)` and the nav mode plot. Expected from the replay: between about 9 and 16 m off at tOff where the old run stood 22.5 m, and a hand-back soon after tOff where it was 526 s; the re-admission radius is 15 to 20 m, so the margin may be thin. An estimate, to be said plainly wrong if the run says so. The switch is the user's to keep or drop on that run. Row 12 then changes only in going back 9.5 s where it went back 5, row 11 not at all. After it the matrix rows, the row below. The rerun is started by the user, the switch on |
-| the other rows of the matrix on the host as it now is, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 10, 11 and 12 are done: section 2 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
+| the user's word on keeping `CPI_ANCHOR_BEFORE = true` on the host, recommended after the rerun of row 10 and asked; then the other rows of the matrix on the host as it now is, with the switch on unless the user drops it, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor: `latchReplay(recSPFmeasInj12, P12, runInj12.tKf, spfLogInj12)` says without a run how far its two coasts stand apart, offered to the user as an optional check; for a step both coasts start before it and decimetres are expected | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
 | after the matrix, by the user's decision: a far step kept for 1200 s, 10 km. Nothing is changed in the gate or on the host before it; the user leaves the host's reset as the rerun of row 12 showed it | the reset question closed by a run, the receiver's own solution moved for the host's fast side: the gate's part the same as in the first run to the digit; the host's request for a reset raised on every epoch from the latch to the end of the countdown, none before the latch and none after the countdown, every one refused and none let through; `resetInhibit` equal to `armed` over the whole run, up at 76.06 s, down in the outage at 2571.43 s, up again at 2939.41 s; `coastBudgetExceeded` never up; no re-initialisation in the host's modes. The log is one value per cycle of the fast side, as long as the host's own time. What it adds, confirmed by the user from the host's lines: the request is not raised on every fix with a gap, only while a position or velocity feedback is being applied, which in a hold is the latch epoch and the countdown. Before the latch the host's own check had refused the GNSS and no request came. So past the hold limit `coastBudgetExceeded` frees a reset that is not asked for: on this host a hold is ended by the gate alone, a GNSS within the coast's own covariance re-admitted flagged, one outside it refused until that covariance has grown to cover it or the attack ends. The example given to the user, a reset at the limit on a far spoof, was wrong for this host and is taken back. Asked by the user next: what the host gets at the flagged hand-back that ends a hold of twenty minutes, the INS kilometres off by then, expecting its reset to act. As the gate stands the trial's solution is delivered at that commit like at any other and the host's feedback takes the nav onto the GNSS; and the reset, asked for on the epochs after it, is refused, the gate being armed straight after the commit. That refusal came with `resetInhibit` on the armed state: before it the flag was down at a hand-back. Proposed first: a flagged hand-back sends the monitors back to shadow, as a long gap does, which frees the reset. Withdrawn on the user's weighing: the reset wipes what the host has learnt, the bias estimates among them, and the user does not want it after an attack, least of all after repeated ones. So nothing changes: after a flagged hand-back the gate stays armed, the reset stays refused, and the host's feedback takes the trial's correction into the nav at its usual share per epoch. Said to the user with it: a reset can only be in question when the INS has drifted beyond the host's reset distance within one hold, which takes a hold of many minutes, whatever the size of the spoof and however often it comes back; the time of that correction is arithmetic on the feedback's share and not measured; and the arming straight after a flagged hand-back has no measured false alarm against it, the rows that ended flagged having taken corrections of 0.3 to 1.25 km. The user's counter before re-arming stays the remedy if a run shows one. What would measure all of it: a far step kept for 1200 s |
@@ -66,7 +65,7 @@ table with `matrixTable(rows)`.
 | 7 | ramp 1.0 m/s E | same; 918 m at the end of the hold. Rows 6 and 7 end 100 m apart, so the main term is the INS's own drift over the 616 s, not the drag's velocity |
 | 8 | clock step 60 m | no latch by design; the host's own clock states let the step leak into position, a host matter |
 | 9 | step 20 m N on the busy stretch 450 to 550 s | hold broke at 55 s when the coast had drifted 15 m, hand-back into the spoof at 516.8 s, re-latch at the step back, recovery at 577.7 s |
-| 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m. Rerun on the host as it now is, the row of the table, and the same end: latch 11.4 s after tOn, CPI on E at 1.62, on the anchor, the nav E +4.9 m; held through the spoof; N -16.7 E +15.1 D +1.8 m at tOff, 22.5 m, where the run before the host's change read N -16.5 E +15.7; one probation at 1409.38 s on the rows the spike filter had left, vetoed at 1410.9 s; the clean GNSS refused to the hold limit, probation at 1916.8 s, hand-back flagged at 1925.92 s, 525.9 s after tOff, N -321.9 E +74.1 D +1.8 m, 330 m, inside the coast's PL; largest horizontal 335.7 m; no false alarm, none after the flagged hand-back either |
+| 10 | ramp 3.0 m/s E | latched 11.4 s after tOn, CPI on E, the nav 4.9 m east at the latch; held through the spoof, the coast N -16.5 E +15.7 m off at tOff; one probation at 1409.4 s on the rows the spike filter had left, vetoed at 1410.9 s on N when the ranges came back; the clean GNSS refused to the hold limit, hand-back flagged at 1925.9 s, 307 m. Rerun on the host as it now is, the row of the table, and the same end: latch 11.4 s after tOn, CPI on E at 1.62, on the anchor, the nav E +4.9 m; held through the spoof; N -16.7 E +15.1 D +1.8 m at tOff, 22.5 m, where the run before the host's change read N -16.5 E +15.7; one probation at 1409.38 s on the rows the spike filter had left, vetoed at 1410.9 s; the clean GNSS refused to the hold limit, probation at 1916.8 s, hand-back flagged at 1925.92 s, 525.9 s after tOff, N -321.9 E +74.1 D +1.8 m, 330 m, inside the coast's PL; largest horizontal 335.7 m; no false alarm, none after the flagged hand-back either. With `CPI_ANCHOR_BEFORE` on, the row of the table: the same latch, 11.4 s after tOn, CPI on E at 1.62, now on the coast from before the CPI's alarming window, started 1.8 s into the drag; 107.1 s of coast, the spoof refused on every epoch, q 631 against 58.3 on the first; first pass at 1400.25 s; probation at 1409.38 s, no veto; hand-back at 1418.50 s, 18.5 s after tOff; N -11.3 E +1.6 D +1.9 m at tOff, 11.4 m; N -18.2 E +1.2 D +1.7 m at the hand-back, inside the coast's PL; largest horizontal 18.4 m; no false alarm; the host's output aided, inertial, aided with no re-initialisation in between |
 | 11 | ramp 1.5 m/s E | on the gate at 10 epochs: followed for its 100 s, E +146.9 m at tOff, no alarm, largest SS ratio 0.42; latch at the step back, 10.9 s after tOff, CPI on E; the clean GNSS refused to the hold limit, hand-back flagged at 2026.7 s, N +489 E +1149 m, 1250 m. Replayed with `ssReplay`: the separation alarms 19.8 s into the drag at 40 epochs and 20.9 s at 80, never at 10 and 20. The row an SS window of its own latches and the gate of today does not. With the separation on 80 epochs, `SS_ANCHOR_OWN` and the host delivering the latch correction, run d of section 8: latch 20.9 s into the drag, SS on E, the nav 23.1 m east; held through the spoof on the window's own coast, N -9.1 E -0.5 m at tOff; hand-back 18.5 s after tOff, N -15.1 E -1.7 m, inside the coast's PL; no second latch; largest horizontal 23.3 m, at the latch. On the final constants, the separation's horizontal allowance a metre higher, the row of the table: latch 21.9 s into the drag, SS on E at 1.01, the nav E +24.6 m; 96.6 s of coast on the window's own coast; N -9.1 E -0.5 D +1.8 m at tOff; probation 9.4 s after tOff, no veto; hand-back 18.5 s after tOff, N -15.1 E -1.6 D +1.6 m, inside the coast's PL; largest horizontal 24.8 m, at the latch; no false alarm |
 | 12 | step 10 km N, the far step, run twice: first with the ranges moved alone, then with the receiver's own solution moved as well for the host's reset test. The gate's part is the same in both | on the gate with the reset inhibited while armed: latch 2.8 s after tOn, SS and CPI on N, E and D, on 3 rows of which two carried the step past the host's spike filter; 121.7 s of coast; one row for some 12 s, then 27 to 29 rows with q at 1e5 times its threshold and the GNSS landing 10.2 to 10.5 km from the long coast; first pass at 1410.89 s, probation 15.5 s after tOff, no veto, hand-back 24.5 s after tOff; nav N -9.1 E -0.1 D +1.9 m at tOff, N -16.7 E -2.1 D +1.7 m at the hand-back, inside the coast's PL; largest horizontal 17.0 m, the INS's own drift; no false alarm, no fault; the host's output went aided, inertial, aided with no re-initialisation in between. Run on the gate file of that change, checked by the user: the log's `resetInhibit` equals `armed`. Resaved by the user under the workspace names of run 12 |
 | optional | step 40 m D | the vertical floor from above |
@@ -179,7 +178,7 @@ isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7
 | hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, one limit for the gate, by the user's decision, and kept there by a second one: no longer limit is chased, so that the rules stop moving. The user holds it against the host's own drift figures, which are not written here. Priced so far by rows 6, 7 and 10 at 818, 918 and 307 m |
 | the host's reset | measured on row 12: asked for and refused through a hold on a far step. Inhibited whenever the gate is armed, `resetInhibit`, in NOMINAL as through a hold: an armed gate judges every discrepancy itself. A state and not an event, so the order of the host's two rates and a row screen that holds jumping rows out change nothing, and the host needs no flag of its own. Free in the warm-up and in shadow after a long gap, where a spoof still goes through it, and past the hold limit: `coastBudgetExceeded` is raised by `COAST_BUDGET_EPOCHS` alone. The coast's protection level against `ARM_PL_MAX` was part of that flag and was taken out: it rose 30 to 50 s into a hold and freed the reset onto the receiver's solution. Both by the user's word; the host's condition is unchanged and the host's reset distance stays as it is |
 | two detectors | SS and CPI with their own parameters under one hold, one recovery and one hold limit, agreed; section 8 |
-| the CPI's anchor | `CPI_ANCHOR_BEFORE`, built on the user's word after the rerun of row 10: a latch with the CPI alarming falls back on the coast that started before its alarming window, 9.5 s back for 5. False in the repository; the host sets it true for the rerun of row 10 and keeps or drops it on that run |
+| the CPI's anchor | `CPI_ANCHOR_BEFORE`, built on the user's word after the rerun of row 10: a latch with the CPI alarming falls back on the coast that started before its alarming window, 9.5 s back for 5. False in the repository, true on the host for the rerun of row 10, which it took from a hold stranded to the limit to a hand-back 18.5 s after the spoof. Recommended to stay on; the user's word asked |
 | PL budget | reports only; a PL-driven recovery was built and withdrawn |
 | design rule | as close to the article as it benefits the gate; no mechanism without a measured need; constants never fitted to a trajectory; one change per run |
 
@@ -191,11 +190,15 @@ After the table:
   latched after 11.4 s on an anchor that started 6.4 s into it. Of the
   two candidates the second is built, step 6 of section 8: at a latch by
   the CPI, the coast that started before the alarming window opened,
-  9.5 s back instead of 5 s, 1.9 s into run 10's drag. It waits on the
-  user's replay and rerun of row 10. The other candidate stays open, the
-  drag test on the range-rate rows, below, which would latch at the first
+  9.5 s back instead of 5 s, 1.8 s into run 10's drag. Measured on the
+  host: the rerun of row 10 ended 11.4 m off at tOff and was handed back
+  18.5 s after it, section 8. The other candidate stays open, the drag
+  test on the range-rate rows, below, which would latch at the first
   epochs and put any anchor before the onset. A drag that takes longer
-  than 9.5 s to alarm on the CPI still starts the new coast inside it.
+  than 9.5 s to alarm on the CPI still starts the new coast inside it,
+  and a hold of some 100 s ends near the edge of the re-admission on the
+  INS's own drift alone: 15 to 18 m at the hand-back on rows 10, 11 and
+  12.
 - The hold limit: priced by rows 6, 7 and 10 at 818, 918 and 307 m; the
   user's decision. A stranded hold costs the INS's drift at the limit.
   Section 10 holds the study and the order of work it proposes; nothing
@@ -1144,6 +1147,47 @@ Repeated by the user with the tool as the repository now has it: the
 same printout, and its difference row reads north 0.526, east 1.521 and
 down 0.533 m, 0.0276, 0.0648 and 0.0017 m/s, the figures of the table
 above.
+
+On the host, the second step: row 10 again with the switch on, from the
+user's `matrixRow` and figures.
+
+| | on the anchor, the run before | on the coast from before the window |
+|---|---|---|
+| latch | 1311.37 s, 11.4 s after tOn, CPI on E at 1.62, the separation at 0.42 | the same, to the digit |
+| the coast started | 6.4 s into the drag | 1.8 s into the drag |
+| the hold while the spoof was on | refused on every epoch | refused on every epoch: q 631 against 58.3 on the first, 26.7 of its threshold at the median; the CPI against the coast at a median of 471, 0.61 on its first window |
+| the nav at tOff | N -16.7 E +15.1 D +1.8 m, 22.5 m | N -11.3 E +1.6 D +1.9 m, 11.4 m |
+| after the spoof | probation at 1409.38 s, vetoed at 1410.9 s; refused to the hold limit | first pass at 1400.25 s; probation at 1409.38 s, no veto |
+| hand-back | 1925.92 s, 525.9 s after tOff, flagged, N -321.9 E +74.1 m, 330 m | 1418.50 s, 18.5 s after tOff, N -18.2 E +1.2 D +1.7 m, 0.11 of its axis' PL at the most |
+| largest horizontal | 335.7 m | 18.4 m, at the hand-back |
+| the coast at its last epoch | sigma N 1205.8 E 1204.3 D 5.7 m | sigma N 53.4 E 35.3 D 3.3 m, PL 254.0 m |
+| false alarms, faults | none | none; on the clean armed epochs the largest SS ratio 0.66 and CPI 0.44, as before |
+
+The estimate held: between 9.5 and 15.8 m at tOff was expected, 11.4 m
+came, and the hand-back 18.5 s after tOff is the one of row 11. The east
+error at tOff went from 15.1 to 1.6 m: the drag is out of the hold. What
+is left is the INS's own drift north, 9.1 m on rows 11 and 12 over the
+same stretch, and some 2 m more north and 2 m east that the first 1.8 s
+of the drag left in the new coast. So the states the table of the replay
+does not print carried about the other half of what the anchor kept, as
+read, and the new coast left them out with the rest.
+
+The nav went from N -11.3 m at tOff to N -18.2 m at the hand-back, 7 m
+in 18.5 s: the INS's own drift through the re-admission, as on row 11,
+-9.1 to -15.1 m, and on row 12, -9.1 to -16.7 m. The three rows are
+handed back 15 to 18 m off, where a probation is vetoed somewhere above
+20 m: a hold of 100 s passes with a few metres of room, and that room
+is the INS's, not the anchor's. A longer spoof is the hold limit's
+question, section 10.
+
+The CPI against the coast read 0.61 on its first window after the latch,
+where run d of row 11 read 0.42 at its least, while q stood at ten times
+its threshold: on those epochs the dwell was held by the re-validation
+alone. Not looked into.
+A reading, unchecked: a drag that carries its own velocity looks to a
+projection on position like the coast's own velocity error, which the
+coast covariance ties to its position error, and the velocity itself is
+what q refuses.
 
 The replay armed 21 records later than the run's own gate. With the
 same constants and the same code the two differ only in their start:

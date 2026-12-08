@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's picture of the innovation itself, asked for on the user's own idea before any build: `cpiReplay` on row 10's records over 1300 to 1312 s, its table, and the three readings plotted from 1150 to 1315 s, the clean spells of 1163, 1179, 1235 and 1254 s beside the drag's creep; the same on row 7 if its records are at hand: section 8. Row 3 is held | read whether the reading on the alarming axis climbs through the anchor's window on the drag and wanders on the clean spells. If it does, the rule takes the trend with the quiet close, the user's idea, and the misreading of steps falls; if clean spells climb as well, the rule stays as proposed. Then the rule put to the user, the build, its test, the suite, the replays of rows 10 and 12, row 3 |
+| the user's answer on the host's 2 Hz function: whether the row of a satellite the spike filter has dropped can still be built and handed to the gate alone, unused in the host's own update: section 8, the reading of the pictures. Row 3 is held | on a yes, the user's to decide: the gate sees a fast drag and a step at once, the published anchor is clean on row 10 by the estimate, `CPI_ANCHOR_BEFORE` goes back to false and no rule is built; then a clean run for the spikes that would reach the gate, and rows 10, 11 and 12 again. On a no, or not now: the rule built at the gate, the quiet close with the user's trend, a reading that grew through the anchor's window; before it, `cpiReplay` over 1160 to 1220 s for the 35 s clean spell, which the first picture did not reach |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -483,6 +483,19 @@ Host-side, for the user:
   those 4.5 s, which a hold of 100 s turns into 2 to 3 m. What a coast
   costs is its starting state carried through the hold, the velocity
   first, and it is read from the records before it is quoted.
+- "A ramp never trips the host's spike filter, the gate sees every row
+  during a ramp" stood in the decisions document from the step rows on
+  and was never measured on a fast ramp. Row 10's drag tripped it at its
+  first epoch, the gate lost the rows that see the drag for 10.5 s, and
+  two things were built on the late latch that followed, the older coast
+  and a rule to choose it, before the row count at the onset was read.
+  `matrixRow` prints the rows through the hold, not before the latch.
+  The rows the gate was handed are read on the epochs before a latch
+  first, on every row.
+- A plot was asked for over a range the tool does not fill: `cpiReplay`
+  computes its reading over the window and the minute before it. The
+  range of a tool's output is read from its header before a picture is
+  asked for.
 
 ## 7. The session's environment
 
@@ -1373,6 +1386,64 @@ climb; the picture of row 7 will say whether its first seconds show
 anything a clean spell does not. A trend had been set aside in this
 section as fragile without a look at the data: wrong order, the data
 first.
+
+The pictures, from the user: `cpiReplay` on rows 10 and 7 over 1300 to
+1312 s, its tables, and the readings plotted. The tool fills the window
+and the minute before it only, so the plots start at 1240 s and hold one
+clean spell, the one of 1254 s; the range asked for was wrong.
+
+| | the reading on E, sizes |
+|---|---|
+| the clean spell of 1254 s | 3 to 4 m for the 12 s before it; then 11.5 m and 4.5 m of opposite signs on alternate epochs for 4 s; then 11 m shrinking evenly to zero over 12 s, the filter catching up with a GNSS that moved once |
+| row 10, the 3 m/s drag | small and of the wrong sign for the first 2.4 s; 13.0, 13.8, 15.0, 17.3 m from 2.8 s; back to 9.3 m at 5.4 s and then 11.8 to 15.3 m, some 0.45 m an epoch, to 10.4 s; 23.1 and 23.2 m on the last two epochs, the alarm |
+| row 7, the 1 m/s drag | to 3 m in 5 s and flat there to the end of the window; its rows complete |
+
+On the user's idea: where the set of rows holds still the drag's
+reading grows on every epoch, and the clean spell's shrinks. A GNSS
+that moved once and stopped is caught up with; one that keeps moving
+is not. So a reading that grew through the anchor's window is a mark of
+a drag a clean spell of this kind does not carry, and it can be put to
+the quiet close of the rule proposed. It does not expose the slow drag:
+3 m and flat is less than the clean reading does.
+
+The larger finding is in the table's other columns. From the first
+epoch of row 10's drag the sigma of the reading on E went from 2.2 m to
+8.5 m, 11.6 m, 5.5 m and 6.2 m, and came back to 2.4 m at 1310.85 s:
+the gate was handed 13 rows, 6 ranges, where it had 29, 14 ranges, and
+fewer than 13 in the first seconds. The host's spike filter had dropped
+the satellites whose range rate the drag moved past its limit, the ones
+that see the drag best, at the drag's first epoch, for 10.5 s. On the
+rows left the projection read 12.7 to 15.3 m while their own fit with
+the clocks free put the shift at 24 to 31 m, the true offset. When the
+16 rows came back the reading went to 23 m at a sigma of 2.4 m, xi 6.3,
+and the CPI alarmed on the second such epoch. The climb of the CPI over
+8.5 s read above as a creep of the drag was the gate half blind; the
+tenfold jump of the term not looked into above was the rows' return.
+
+So the latch 11.4 s into this drag is the rows' absence, and the anchor
+inside the drag follows from it. With every row from the first epoch
+the estimate is an alarm some 6 s into the drag, the reading passing
+the allowance at 3 s and the terms summing to T_N three seconds on, and
+an anchor that starts about 1 s into it: as clean as the older coast
+was on the rerun, with no switch. Row 7's rows were complete: 1 m/s
+stays inside the filter's limit.
+
+What `docs/HOST_DECISIONS.md` said in section 11, that a ramp never
+trips the spike filter and that the dropped rows need not be passed to
+the gate, was written on steps and never measured on a fast ramp:
+wrong, corrected there, section 6.
+
+Two ways put to the user. At the gate: the rule, the quiet close with
+the trend, which works on the host as it is and misreads some steps. At
+the cause: the host's 2 Hz function hands the gate the rows of the
+satellites the spike filter drops, unused in its own update, which the
+interface carries already as a row with the host's own variance beside
+the gate's. Then a fast drag and a step are seen at once, the clean rows
+after a spoof as well, by the estimate a hand-back some 4 to 10 s
+sooner, and the published anchor serves. Its risk is the spikes the
+filter is there for, which would reach the gate: a clean run says, and
+`SPF_rowScreen` exists for it. It is the host's code and the user's
+call; asked first whether such a row can be built there at all.
 
 The fuller remedy, as explained to the user on request: the gate does
 not choose at the latch. It keeps both coasts through the hold, the nav

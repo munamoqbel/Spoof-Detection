@@ -312,7 +312,15 @@ gate arms near 143 s; the manoeuvre at 200 s alarmed in no run.
 The host drops a satellite for 30 epochs (15 s) when its range or range
 rate jumps between consecutive epochs beyond a limit. It runs on the raw
 measurements, before the innovation, in every mode. For the gate this
-means: a ramp never trips it, so the gate sees every row during a ramp;
+means: a ramp that keeps the range rate inside the limit does not trip
+it, and the gate sees every row; a faster ramp trips it at its onset on
+the satellites whose line of sight projects it most, as a step does
+(measured on the 3 m/s drag of section 20: from the first epoch of the
+drag the gate was handed 13 of its 29 rows or fewer for 10.5 s, read 13
+to 17 m on the drag's axis where the rows left, fitted with their clocks
+free, put 24 to 31 m, with the CPI between 0.03 and 0.34, and alarmed
+within a second of the rows' return; an earlier wording here said a ramp
+never trips it, written before a fast ramp was measured);
 at a step onset the satellites whose line of sight projects the step most
 are gone for 15 s and come back carrying the spoof, which the gate then
 reads whole (run 5: 6 range rows at the first spoofed epoch, 14 again
@@ -322,8 +330,13 @@ measured). The one risk is inside those 15 s in COAST: the chi-square
 runs on the rows that saw the step least and can pass on a spoofed epoch
 (one isolated pass at 604.30 s in three runs); the dwell of ten
 consecutive passes and the CPI against the coast cover it. The gate takes
-the rows as the host gives them; passing the dropped rows as well is not
-needed.
+the rows as the host gives them. That passing the dropped rows as well
+is not needed was concluded on steps, which the rows left still carry.
+The fast ramp says otherwise: its latch 11.4 s into the drag is the
+rows' absence, and the anchor that started inside the drag follows from
+it (section 20). Whether the host hands the gate the rows of the
+satellites it drops, unused in its own update, is open and the host's
+to weigh.
 
 ## 12. The return path
 
@@ -1217,7 +1230,10 @@ kept. Then the run:
 | largest horizontal error | 335.7 m | 18.4 m |
 
 The latch is the same in both, 11.4 s into the drag on the CPI's east
-margin at 1.62: the switch moves the coast, not the detection. What the
+margin at 1.62: the switch moves the coast, not the detection. Why the
+latch came that late is in section 11: the host's spike filter had
+taken the rows that see the drag out of the gate's set for the first
+10.5 s. What the
 nav still carried when the drag ended is the INS's own drift, 9.1 m
 north on the two rows held on clean coasts over the same stretch, and
 some 2 m more that the first 1.8 s of the drag left in the new coast.

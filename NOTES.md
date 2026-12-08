@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's printout of the runs of clean armed epochs with the CPI off zero, their lengths and the starts of the long ones, asked for after the printouts of the CPI's margin before the latches of rows 10 and 12: section 8. Row 3 is held | the margins read as expected, crept up on row 10 and sudden on row 12, but the CPI is off zero on one clean epoch in six, so the rule as first proposed, a quiet close within the last window, would call some steps crept up. The run lengths say how often, for that rule and for a sharper one, section 8. Then the rule is put to the user, then the build, its test, the suite, and the replays of rows 10 and 12 again, which name the coast the gate takes without a run |
+| the user's word on building the rule that narrows `CPI_ANCHOR_BEFORE` to an alarm that crept up, proposed and recommended after the run lengths: section 8. Row 3 is held | on a yes: one stamp in the gate, the CPI's last quiet close; the latch branch takes the older coast only where no quiet close lies within the last WINDOW_LENGTH epochs; the test reworked, a creep of clearly more than a window, a step out of quiet data that keeps the anchor with the switch on, a step right after a clean spell that is misread; the suite, the deploy copies; then `latchReplay` on rows 10 and 12 again, which names the coast the gate takes without a run, expected the older coast and the anchor; then row 3 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1322,13 +1322,41 @@ of consecutive closes off zero and the starts of the long ones. For
 the rule as proposed the count of epochs a step would be misread on is
 the sum over the runs of their length less nine.
 
-A sharper question than a quiet close, if the runs call for it: whether
-the innovation was off the allowance on the epochs of the anchor's own
-window, all of them or all but one. A drag that crept up fills that
-window, as row 10 did; clean excursions fill it only as a burst of
-five seconds. It needs the count of such epochs from the CPI's window
-at its close, kept with the anchor. The one epoch at zero inside row
-10's creep says all but one, not all. Neither is built.
+The runs, from the user's printout: 23 runs of consecutive closes off
+zero in the 2458 clean armed epochs. Seven are 10 closes long, one
+excursion each. The others: 11, 11, 11, 12, 12, 14, 14, 15, 15, 17, 22,
+25, 25, 26, 30 and 70 closes. The long ones start at 82, 104, 221, 470,
+486, 556, 663, 678, 798, 820, 939, 967, 1163, 1179, 1235 and 1254 s, in
+pairs some tens of seconds apart; the longest, 35 s, at 1179 s, right
+after one of 15 s.
+
+For the rule as proposed, a step is misread where the ten closes before
+it are all off zero: the sum over the runs of their length less nine,
+193 of the 2458 epochs, 7.9 % of the clean time, 61 of them in the one
+long spell. Misread, the step is given the older coast, what the switch
+as built gives every step. At the times of the matrix the CPI was
+quiet: from 1265 s on before the rows at 1300 s, and since the run of
+221 s before row 9's 450 s.
+
+A sharper question was weighed and left: whether the innovation was off
+the allowance on the epochs of the anchor's own window, all or all but
+one. Its bound from the same runs is 4 %, the spells of 11 s and more
+being long enough to fill a window, so it halves the misreading at
+best, for a count carried out of the CPI's window and kept with the
+anchor, and it lets a drag through whose innovation dips twice inside
+the window, as row 10's did once. No rule on the CPI's past alone tells
+the two apart for certain: on this vehicle clean data stays off the
+allowance for up to 35 s at levels up to 0.44, and row 10's creep ran
+8.5 s at 0.03 to 0.34. What would decide it is the returning GNSS
+itself, both coasts kept through the hold and the clean GNSS taken back
+on whichever it agrees with: a second coast, its own dwell and its own
+windows against the coast, a larger mechanism with a wider re-admission
+in the direction the two coasts part. Not proposed unless the matrix
+shows the simple rule falls short.
+
+Recommended to the user, the rule as proposed: right on both measured
+rows, never worse than the switch as built, better on 92 % of the clean
+time, one stamp of state and no constant.
 
 The replay armed 21 records later than the run's own gate. With the
 same constants and the same code the two differ only in their start:

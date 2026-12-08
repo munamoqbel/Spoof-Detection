@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's two printouts of the CPI's margin before the latches of rows 10 and 12, and the count of armed epochs with the CPI off zero, asked for after the carry: section 8. Row 3 is held | the carry is in: on a step the switch as built costs 5.6 m north and 5.0 m east by the end of row 12's spoof and 7.9 and 6.9 m by its hand-back, which would have put that row past the veto. Proposed to the user and not built: the older coast only where the alarm crept up, the CPI off quiet for longer than one window before it, and the anchor where the alarm is sudden. The printouts say whether that tells row 10 from row 12 on the logs; then the user's word; then the build, its test, the suite, and the two replays again, which name the coast the gate takes without a run |
+| the user's printout of the runs of clean armed epochs with the CPI off zero, their lengths and the starts of the long ones, asked for after the printouts of the CPI's margin before the latches of rows 10 and 12: section 8. Row 3 is held | the margins read as expected, crept up on row 10 and sudden on row 12, but the CPI is off zero on one clean epoch in six, so the rule as first proposed, a quiet close within the last window, would call some steps crept up. The run lengths say how often, for that rule and for a sharper one, section 8. Then the rule is put to the user, then the build, its test, the suite, and the replays of rows 10 and 12 again, which name the coast the gate takes without a run |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1302,12 +1302,33 @@ anchor it keeps may hold that much, the allowance's own meaning. With a
 zero allowance no window is quiet and the switch acts on every latch by
 the CPI, as built.
 
-Asked of the user before any build, to see the rule on the logs: the
-CPI's margin on the 20 epochs to each latch of rows 10 and 12, expected
-off zero for more than ten epochs before the first and zero up to the
-second, and the count of armed epochs of a clean stretch with the CPI
-off zero, which says how often a step would meet a window that is not
-quiet and pay the older coast for nothing.
+Asked of the user before any build, and read from the printouts.
+
+| | reading |
+|---|---|
+| row 10, the CPI's margin on E over the 20 closes to the latch | zero on the first two, 1301.8 and 1302.3 s; off zero on every close from the third, 2.8 s into the drag, to the latch, 17 closes: 0.03, 0.07, 0.12, 0.19, 0.19, 0.20, 0.21, 0.22, 0.24, 0.27, 0.27, 0.26, 0.26, 0.24, 0.29, 0.34, then 0.98 and 1.62 at the latch |
+| the terms behind it, by difference of consecutive closes times T_N | 1.6, 1.8, 2.1 and 3.0 on the first four epochs off the allowance, then one epoch at zero, then 0.4 rising evenly to 2.7 over eleven epochs, then 29.8 and 30.0 on the last two: the alarm is those two epochs. Every epoch of the anchor's own window, the ten before the latch, is off the allowance. What made the term jump tenfold between two epochs is not looked into |
+| row 12, the same | zero on all three axes on the 19 closes before the latch, then 1478, 528 and 1478 |
+| the clean armed epochs of row 12's log before its latch with the CPI off zero on some axis | 400 of 2458, one in six |
+
+So the two latches read as the rule wants, crept up and sudden. But
+clean data is off zero far more often than assumed: one excursion past
+the allowance puts ten closes off zero, so a step that comes ten epochs
+after a clean excursion, or after two of them less than ten epochs
+apart, would find no quiet close in its last window and be given the
+older coast for nothing, at the cost the carry gave. How often depends
+on how the 400 are grouped: asked of the user, the lengths of the runs
+of consecutive closes off zero and the starts of the long ones. For
+the rule as proposed the count of epochs a step would be misread on is
+the sum over the runs of their length less nine.
+
+A sharper question than a quiet close, if the runs call for it: whether
+the innovation was off the allowance on the epochs of the anchor's own
+window, all of them or all but one. A drag that crept up fills that
+window, as row 10 did; clean excursions fill it only as a burst of
+five seconds. It needs the count of such epochs from the CPI's window
+at its close, kept with the anchor. The one epoch at zero inside row
+10's creep says all but one, not all. Neither is built.
 
 The replay armed 21 records later than the run's own gate. With the
 same constants and the same code the two differ only in their start:

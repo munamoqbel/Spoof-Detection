@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's answer on the host's 2 Hz function: whether the row of a satellite the spike filter has dropped can still be built and handed to the gate alone, unused in the host's own update: section 8, the reading of the pictures. Row 3 is held | on a yes, the user's to decide: the gate sees a fast drag and a step at once, the published anchor is clean on row 10 by the estimate, `CPI_ANCHOR_BEFORE` goes back to false and no rule is built; then a clean run for the spikes that would reach the gate, and rows 10, 11 and 12 again. On a no, or not now: the rule built at the gate, the quiet close with the user's trend, a reading that grew through the anchor's window; before it, `cpiReplay` over 1160 to 1220 s for the 35 s clean spell, which the first picture did not reach |
+| the user's printout of the reading through every long clean spell, `cpiReplay` over 100 to 1290 s and one line per spell from the log, and the user's word on the build: section 8. Row 3 is held | read whether the clean spells shrink or wander where the drag grew. Then the rule built at the gate, the quiet close, with the user's trend if the spells bear it out: one stamp, or the stamp and the last readings; its test, the suite, the deploy copies; the replays of rows 10 and 12, which name the coast without a run; row 3. The other way, the dropped rows handed to the gate, is set aside on the user's answer: section 8 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1444,6 +1444,20 @@ sooner, and the published anchor serves. Its risk is the spikes the
 filter is there for, which would reach the gate: a clean run says, and
 `SPF_rowScreen` exists for it. It is the host's code and the user's
 call; asked first whether such a row can be built there at all.
+
+The user's answer on the second way: the host has a RAIM ahead of the
+spike filter, the ranges and range rates are built after it, and the
+simulation injects after they are built, so the RAIM never sees the
+spoof; with the rows handed on, a real spoof might be taken out by the
+RAIM all the same. Said in reply: a check of the satellites against
+each other at one instant passes a spoof that moves every satellite
+together, as the injection does, and acts where only some are moved;
+what the host's RAIM compares is the user's to say. On the point itself
+the user is right: with the injection behind the RAIM the simulation
+cannot measure what the gate would be handed in a real attack, so the
+second way cannot be judged now. Set aside, a host item with the one
+already listed in section 5, the receiver KF and RAIM running before
+the injection. The work goes on at the gate.
 
 The fuller remedy, as explained to the user on request: the gate does
 not choose at the latch. It keeps both coasts through the hold, the nav

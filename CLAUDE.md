@@ -21,9 +21,12 @@ end of each session. Keep it current when a session ends.
   The tools folder goes on the path first: `octaveHeadless` changes directory.
 
 ## Files
-- `deploy/SPF_protectedNav.m` and `deploy/STRUCT_SPF.m` are the root copies
-  with `sed 's/ % ELSE:.*$//'`. `deploy/CST_spfParam.m` is a distinct file
-  with its own header: edit its comment lines directly, never overwrite it.
+- Most files in `deploy/` are the root copies with `sed 's/ % ELSE:.*$//'`,
+  `SPF_protectedNav.m`, `STRUCT_SPF.m` and `SPF_monitorPool.m` among them.
+  Seven are distinct files with their own shorter headers: `CST_spfParam.m`,
+  `CST_spfMode.m`, `SPF_cpiMonitor.m`, `SPF_ssMonitor.m`,
+  `SPF_revalidation.m`, `SPF_insCoast.m` and `SPF_gate.m`. Edit those
+  directly, never overwrite them.
 - Runtime code: camelCase, ALL CAPS constants, `SPF_` `STRUCT_` `CST_`
   prefixes, no nargin, varargin, return or persistent, element loops for
   Coder, every `if` with an else or an `end % ELSE:` comment in the root

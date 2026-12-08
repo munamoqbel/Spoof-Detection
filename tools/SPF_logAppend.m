@@ -28,6 +28,12 @@ if isfield(info, 'ssSeparation')                 % a gate before these fields le
     spfLog.ssSig(k,:) = info.ssSigma;
 end
 spfLog.cpiRatio(k,:)  = info.cpiRatio;
+if isfield(info, 'anchorCrept') && isfield(spfLog, 'anchorCrept')   % a gate or a log from before the creep read has neither
+    spfLog.creepCount(k,:)  = info.cpiCreepCount;
+    spfLog.creepEarly(k,:)  = info.cpiCreepEarly;
+    spfLog.creepLate(k,:)   = info.cpiCreepLate;
+    spfLog.anchorCrept(k,:) = info.anchorCrept;
+end
 spfLog.pl(k)          = info.maxProtectionLevel;
 axes = CST_spfParam.MONITORED_AXES;
 for a = 1:min(3, numel(axes))

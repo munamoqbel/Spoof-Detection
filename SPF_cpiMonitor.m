@@ -22,6 +22,19 @@
 %   - solveFault                logical, true if matrixInv flagged S of at
 %                               least one epoch as unusable (that epoch
 %                               counted xi = 0)
+%   - creepCount                the number of the window's epochs whose
+%                               position-domain innovation is beyond the
+%                               allowance on one side: the side that holds
+%                               more of them, the side of the latest one
+%                               where the two hold as many (0 with none)
+%   - creepEarly, creepLate     its mean size (m) over the earlier half of
+%                               those epochs and over the later half, the
+%                               middle one left out of an odd count. A
+%                               window in which it stayed beyond the
+%                               allowance on one side and was larger late
+%                               than early is a drag creeping up, not a
+%                               jump: SPF_monitorPool forms the mark of a
+%                               clean close from the three
 %
 % ASSUMPTIONS AND LIMITATIONS:
 % An epoch with numMeas = 0 (no GNSS) contributes xi = 0 to the window.
@@ -45,7 +58,7 @@
 %
 %******************************************************************************************
 %#codegen
-function [cpiAlarm, qStatistic, xiHistory, solveFault] = SPF_cpiMonitor...
+function [cpiAlarm, qStatistic, xiHistory, solveFault, creepCount, creepEarly, creepLate] = SPF_cpiMonitor...
     (innovationBuffer, innovationCovBuffer, obsMatrixBuffer, numMeasBuffer, axisIdx, nominalBias)
 
 % Define variables
@@ -53,6 +66,7 @@ windowLength = CST_spfParam.WINDOW_LENGTH;
 cpiThreshold = CST_spfParam.CPI_THRESHOLD;
 maxMeas      = uint8(size(innovationBuffer, 1));
 xiHistory    = zeros(windowLength, 1);
+readingBeyond = zeros(windowLength, 1);   % the position-domain innovation (m, signed) where it is beyond the allowance, else 0
 qStatistic   = 0.0;
 cpiAlarm     = false;
 solveFault   = false;
@@ -103,6 +117,9 @@ for idx = 1:windowLength
                 % Eq. 29, with the deadband of B metres on the position-domain innovation
                 xiNormalised = max(abs(gammaProjection) / sqrt(sigma2Projection) ...
                     - nominalBias * sqrt(sigma2Projection), 0.0);
+                if (xiNormalised > 0.0)
+                    readingBeyond(idx) = gammaProjection / sigma2Projection;   % beyond the allowance: the reading itself, m
+                end % ELSE: within the allowance
             end % ELSE is trivial
         else
             solveFault = true;
@@ -116,6 +133,48 @@ end
 if (qStatistic > cpiThreshold)    % alarm rule (section 2 under Eq. 4)
     cpiAlarm = true;
 end % ELSE is trivial
+
+% the creep read: the epochs beyond the allowance on the side that holds
+% more of them (the side of the latest one where the two hold as many), and
+% the mean size of the reading over the earlier and the later half of them
+plusCount  = 0.0;
+minusCount = 0.0;
+creepSide  = 0.0;
+for idx = 1:windowLength
+    if (readingBeyond(idx) > 0.0)
+        plusCount = plusCount + 1.0;
+        creepSide = 1.0;
+    elseif (readingBeyond(idx) < 0.0)
+        minusCount = minusCount + 1.0;
+        creepSide  = -1.0;
+    end % ELSE: within the allowance, or no reading: the side stands
+end
+if (plusCount > minusCount)
+    creepSide  = 1.0;
+    creepCount = plusCount;
+elseif (minusCount > plusCount)
+    creepSide  = -1.0;
+    creepCount = minusCount;
+else
+    creepCount = plusCount;       % as many on either side, or none: the side of the latest one
+end
+halfCount  = max(floor(creepCount / 2.0), 1.0);
+creepEarly = 0.0;
+creepLate  = 0.0;
+seenCount  = 0.0;
+for idx = 1:windowLength
+    if (creepSide * readingBeyond(idx) > 0.0)
+        seenCount = seenCount + 1.0;
+        if (seenCount <= halfCount)
+            creepEarly = creepEarly + abs(readingBeyond(idx));
+        end % ELSE: past the earlier half
+        if (seenCount > creepCount - halfCount)
+            creepLate = creepLate + abs(readingBeyond(idx));
+        end % ELSE: before the later half
+    end % ELSE: within the allowance, on the other side, or no reading
+end
+creepEarly = creepEarly / halfCount;
+creepLate  = creepLate / halfCount;
 
 end
 

@@ -275,7 +275,8 @@ classdef STRUCT_SPF
                 maxProtectionLevel, ssAlarm, cpiAlarm, cleanCloseFound, ...
                 cleanCloseSeparation, cleanCloseCovar, solveFault, ssRatio, cpiRatio, ssSeparation, ssSigma, ...
                 ssAnchorFound, ssAnchorAge, ssAnchorSeparation, ssAnchorCovar, ...
-                cpiAnchorFound, cpiAnchorSeparation, cpiAnchorCovar)
+                cpiAnchorFound, cpiAnchorSeparation, cpiAnchorCovar, ...
+                cpiAlarmPerAxis, cleanCloseCrept, cpiCreepCount, cpiCreepEarly, cpiCreepLate)
 
             % Define structure
             report = struct( ...
@@ -299,7 +300,15 @@ classdef STRUCT_SPF
                 'cpiAnchorFound',       logical(cpiAnchorFound), ... % the separation window of the age the caller asked for is open
                 'cpiAnchorSeparation',  cpiAnchorSeparation, ...     % [n x 1] its separation: the coast that started before the
                                                                  ... % window the CPI alarms on (CPI_ANCHOR_BEFORE)
-                'cpiAnchorCovar',       cpiAnchorCovar);             % [n x n] its coast covariance
+                'cpiAnchorCovar',       cpiAnchorCovar, ...          % [n x n] its coast covariance
+                'cpiAlarmPerAxis',      logical(cpiAlarmPerAxis), ... % [1x3] the axes the CPI alarmed on, the separation's left out
+                'cleanCloseCrept',      logical(cleanCloseCrept), ... % [1x3] with cleanCloseFound: the mark of that window per axis,
+                                                                 ... % crept: the reading beyond the allowance on one side on all
+                                                                 ... % its epochs but one at most and larger late than early
+                'cpiCreepCount',        cpiCreepCount, ...           % [1x3] of the window closed this epoch: its epochs beyond the
+                                                                 ... % allowance on the side that holds more of them
+                'cpiCreepEarly',        cpiCreepEarly, ...           % [1x3] m: the mean size of the reading over the earlier half of them
+                'cpiCreepLate',         cpiCreepLate);               % [1x3] m: and over the later half
         end
 
         function [report] = zeroMonitorReport
@@ -313,7 +322,8 @@ classdef STRUCT_SPF
 
             report = STRUCT_SPF.setMonitorReport(axisAlarm, alarm, ...
                 scalar, alarm, alarm, alarm, zeroState, zeroCovar, alarm, zeros(1, 3), zeros(1, 3), zeros(1, 3), zeros(1, 3), ...
-                alarm, scalar, zeroState, zeroCovar, alarm, zeroState, zeroCovar);
+                alarm, scalar, zeroState, zeroCovar, alarm, zeroState, zeroCovar, ...
+                axisAlarm, axisAlarm, zeros(1, 3), zeros(1, 3), zeros(1, 3));
         end
 
         function [poolOut] = closeAllWindows(poolIn)
@@ -433,14 +443,18 @@ classdef STRUCT_SPF
         function [anchor] = setAnchor(valid, separation, covariance, epoch)
             % Certified-clean coast, kept live: separation = (host solution
             % now) - (anchor coast now), accumulated increments since the
-            % anchor window opened; covariance = that coast's P_C.
+            % anchor window opened; covariance = that coast's P_C. crept is
+            % the mark of the clean close the anchor came from, per
+            % monitored axis (SPF_monitorPool); an anchor set here, a seed,
+            % carries none, and the caller that refreshes it sets the mark.
 
             % Define structure
             anchor = struct( ...
                 'valid',      logical(valid), ...
                 'separation', separation, ...
                 'covariance', covariance, ...
-                'epoch',      uint32(epoch));
+                'epoch',      uint32(epoch), ...
+                'crept',      false(1, 3));
         end
 
         function [anchor] = zeroAnchor
@@ -548,7 +562,7 @@ classdef STRUCT_SPF
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
                 returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor, ...
-                eventAnchorBefore)
+                eventAnchorBefore, anchorCrept, cpiCreepCount, cpiCreepEarly, cpiCreepLate)
 
             % Define structure
             info = struct( ...
@@ -594,9 +608,19 @@ classdef STRUCT_SPF
                 'eventOwnAnchor',        logical(eventOwnAnchor), ... % with eventLatched: the fall-back was on the alarming separation
                                                         ... % window's own coast, not on the anchor; eventAnchorEpoch is then the
                                                         ... % epoch that window opened, where for the anchor it is its last refresh
-                'eventAnchorBefore',     logical(eventAnchorBefore)); % with eventLatched: the CPI alarmed and the fall-back was on the
-                                                            % coast that started before its alarming window (CPI_ANCHOR_BEFORE);
-                                                            % eventAnchorEpoch is then the epoch that coast started
+                'eventAnchorBefore',     logical(eventAnchorBefore), ... % with eventLatched: the CPI alarmed after a clean close
+                                                        ... % marked crept and the fall-back was on the coast that started before
+                                                        ... % its alarming window (CPI_ANCHOR_BEFORE); eventAnchorEpoch is then
+                                                        ... % the epoch that coast started
+                'anchorCrept',           logical(anchorCrept), ... % [1x3] the mark the anchor carries after this epoch, per monitored
+                                                        ... % axis: its window read as a drag creeping up; on a latch epoch
+                                                        ... % the mark the choice of the coast was made on
+                'cpiCreepCount',         cpiCreepCount, ... % [1x3] of the CPI window closed this epoch: its epochs with the reading
+                                                        ... % beyond the allowance on the side that holds more of them
+                'cpiCreepEarly',         cpiCreepEarly, ... % [1x3] m: the mean size of the reading over the earlier half of them
+                'cpiCreepLate',          cpiCreepLate);     % [1x3] m: and over the later half; crept is all but one epoch at
+                                                            % most and the later above the earlier. The read behind the mark an
+                                                            % anchor carries is that of the epoch the anchor was refreshed on
         end
 
         function [info] = zeroInfo
@@ -638,6 +662,10 @@ classdef STRUCT_SPF
             ssSigma               = zeros(1, 3);
             eventOwnAnchor        = false;
             eventAnchorBefore     = false;
+            anchorCrept           = false(1, 3);
+            cpiCreepCount         = zeros(1, 3);
+            cpiCreepEarly         = zeros(1, 3);
+            cpiCreepLate          = zeros(1, 3);
 
             % Define structure
             info = STRUCT_SPF.setInfo(mode, ssAlarm, cpiAlarm, ...
@@ -647,7 +675,7 @@ classdef STRUCT_SPF
                 inputFault, numMeasClamped, solveFault, ssRatio, cpiRatio, armed, ...
                 resetInhibit, coastBudgetExceeded, eventReturn, returnChecked, returnWander, returnLanding, ...
                 returnYardstick, handbackUncertified, longSeparation, longSigma, longAge, ssSeparation, ssSigma, eventOwnAnchor, ...
-                eventAnchorBefore);
+                eventAnchorBefore, anchorCrept, cpiCreepCount, cpiCreepEarly, cpiCreepLate);
         end
 
         function [command] = setCommand(startTrial)

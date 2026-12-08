@@ -10,7 +10,10 @@
 %      coast, the anchor it becomes if it closes clean (E28, E31)
 %   2. at full length: CPI via SPF_cpiMonitor once per monitored axis
 %      (Eq. 33/35), then free the slot. A window whose CPI raised no alarm
-%      is reported as the anchor candidate.
+%      is reported as the anchor candidate, with its mark per axis: crept,
+%      where the reading stayed beyond the allowance on one side on all
+%      its epochs but one at most and was larger over the later half of
+%      those epochs than over the earlier half.
 %
 % The solution-separation bank, CST_spfParam.SS_WINDOW_LENGTH long. For
 % every OPEN window:
@@ -93,9 +96,10 @@ for wIdx = 1:windowLength
         %  2. window complete: CPI verdict per axis, then close
         % ------------------------------------------------------------------
         if (age >= windowLength)
+            windowCrept = false(1, 3);
             for idx = 1:numAxes
                 axisIdx = monitoredAxes(idx);  % actual state index
-                [cpiAlarm, qStatistic, ~, cpiFault] = SPF_cpiMonitor( ...
+                [cpiAlarm, qStatistic, ~, cpiFault, creepCount, creepEarly, creepLate] = SPF_cpiMonitor( ...
                     poolOut.innovationBuffer(:, 1:windowLength, wIdx), ...
                     poolOut.innovationCovBuffer(:, :, 1:windowLength, wIdx), ...
                     poolOut.obsMatrixBuffer(:, :, 1:windowLength, wIdx), ...
@@ -115,7 +119,29 @@ for wIdx = 1:windowLength
                     report.anyAlarm                = true;
                     poolOut.hadAlarm(wIdx)         = true;
                     report.alarmPerAxis(idx)       = true;   % monitored-axis index (as SPF_ssMonitor)
+                    report.cpiAlarmPerAxis(idx)    = true;   % the CPI's own, the separation's left out
                 end % ELSE is trivial
+
+                % the creep read of the window, and its mark: crept, where
+                % the reading stayed beyond the allowance on one side on all
+                % the window's epochs but one at most, and its mean over the
+                % later half of those epochs is above its mean over the
+                % earlier half. A drag on its way to the alarm reads so. A
+                % jump of the reading that the filter then follows, which
+                % clean data has when the set of range rows changes, falls
+                % from its first epoch on: where it holds the window it reads
+                % smaller late than early, and where it changes side it does
+                % not hold the window. The two halves and not the two end
+                % epochs: one small reading before the jump would make the
+                % ends read as growth. All but one and not all, for the one
+                % epoch a drag's reading may miss (no rows, the row set
+                % changing under it)
+                report.cpiCreepCount(idx) = creepCount;
+                report.cpiCreepEarly(idx) = creepEarly;
+                report.cpiCreepLate(idx)  = creepLate;
+                if (creepCount >= double(windowLength) - 1.0) && (creepLate > creepEarly)
+                    windowCrept(idx) = true;
+                end % ELSE: too few epochs beyond the allowance on one side, or the reading no larger late than early
             end
 
             if (~poolOut.hadAlarm(wIdx))
@@ -125,6 +151,7 @@ for wIdx = 1:windowLength
                 report.cleanCloseFound      = true;
                 report.cleanCloseSeparation = poolOut.separation(:, wIdx);
                 report.cleanCloseCovar      = poolOut.coastCovariance(:, :, wIdx);
+                report.cleanCloseCrept      = windowCrept;
             end % ELSE is trivial
 
             poolOut.active(wIdx) = false;        % free the slot

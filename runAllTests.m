@@ -27,8 +27,9 @@ function runAllTests()
 %  23. tests/test_spoofInjectSol  the scenario's offsets in the receiver's own solution, against the ranges of spoofInject (tools/spoofInjectSol)
 %  24. tests/test_ssOwnWindow    the gate with a separation window of its own, 40 and 3 epochs beside a CPI window of 10, on a copy of the
 %                                constants in a temporary folder: a drag latched by the longer window, the log against tools/ssReplay
-%  25. tests/test_cpiAnchorBefore  the coast a latch with the CPI alarming falls back on with CPI_ANCHOR_BEFORE: a drag latched later than a
-%                                window after its onset, the arming and the hand-back, the other coasts kept, the latch against tools/latchReplay
+%  25. tests/test_cpiAnchorBefore  the coast a latch with the CPI alarming falls back on with CPI_ANCHOR_BEFORE: the older coast where the
+%                                alarm crept up and the anchor where it did not, the arming and the hand-back, the other coasts kept, the
+%                                latch against tools/latchReplay
 %  26. tests/test_matlabSyntax   every .m file read as text for what Octave accepts and MATLAB refuses: a comment-only or blank line
 %                                inside a statement continued with three dots, and the operators and keywords of Octave alone
 %

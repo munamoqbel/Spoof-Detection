@@ -116,12 +116,18 @@ raw innovation against.
   repository): the windows slide by one epoch, so the window that closed
   clean on the epoch before the alarm shares all but one of its innovations
   with the window that alarms. A drag that takes longer than one window to
-  alarm has already moved that coast. The gate then falls back on the coast
-  that started before the alarming window opened, `2 * WINDOW_LENGTH - 1`
-  increments back: the separation bank's window of that age, so the bank is
-  at least `2 * WINDOW_LENGTH` long, and the window opened in armed NOMINAL
-  since the arming or the hand-back. A return, and a latch by the separation
-  alone, keep their own coasts (docs/HOST_DECISIONS.md section 20).
+  alarm has already moved that coast. Where the alarm crept up the gate then
+  falls back on the coast that started before the alarming window opened,
+  `2 * WINDOW_LENGTH - 1` increments back: the separation bank's window of
+  that age, so the bank is at least `2 * WINDOW_LENGTH` long, and the window
+  opened in armed NOMINAL since the arming or the hand-back. Crept up: the
+  CPI alarms on an axis the anchor carries the mark on. Each clean close
+  marks its window per axis, crept where the position-domain innovation was
+  beyond the allowance on one side on all the window's epochs but one at
+  most and larger over the later half of them than over the earlier, and the
+  mark stays with the anchor that close makes. A jump keeps the anchor, the
+  better coast for it. A return, and a latch by the separation alone, keep their own
+  coasts (docs/HOST_DECISIONS.md section 20).
 - **Warm-up** (unarmed): re-seeded every epoch with separation zero,
   covariance `P+`, stamp now (lines 87 to 91).
 - **Commit** after probation: separation zero, covariance the trial's `P+`,

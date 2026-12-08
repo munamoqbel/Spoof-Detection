@@ -80,7 +80,24 @@ txtB = evalc('matrixRow(LB, tKf, [], scn, ''on the coast from before'');');
 okCoast = ~isempty(strfind(txtA, 'an onset, latched on the anchor')) ...
     && ~isempty(strfind(txtO, 'latched on the alarming separation window''s own coast')) && isempty(strfind(txtO, 'latched on the anchor')) ...
     && ~isempty(strfind(txtB, 'latched on the coast from before the CPI''s alarming window')) && isempty(strfind(txtB, 'latched on the anchor'));
-fprintf('the coast of the latch named from the log, the anchor, the window''s own and the one from before the CPI''s window: %s\n', pf(okCoast));
+% the read behind the choice of the coast, printed at a latch with the CPI alarming: a drag that crept up on east, a jump,
+% a log an older gate filled, which holds no read, and a latch on the epoch after a hand-back, whose anchor is a seed
+LK = LB;  LK.cpiAlarm(206) = true;  LK.cpiRatio(206, 2) = 1.6;  LK.anchorCrept(206, 2) = true;
+LK.creepCount(205, :) = [0 10 2];  LK.creepEarly(205, :) = [0 13.4 9.5];  LK.creepLate(205, :) = [0 21.0 9.1];
+LJ = LA;  LJ.cpiAlarm(206) = true;  LJ.cpiRatio(206, 1) = 30;
+LN = LJ;                                                                    % the read left as SPF_logInit made it: not given
+LJ.creepCount(205, :) = 0;  LJ.creepEarly(205, :) = 0;  LJ.creepLate(205, :) = 0;
+LS = LJ;  LS.mode(205) = 3;                                                 % the epoch before the latch a probation's last: the hand-back
+txtK = evalc('matrixRow(LK, tKf, [], scn, ''crept up'');');
+txtJ = evalc('matrixRow(LJ, tKf, [], scn, ''a jump'');');
+txtN = evalc('matrixRow(LN, tKf, [], scn, ''an older gate'');');
+txtS = evalc('matrixRow(LS, tKf, [], scn, ''a seed'');');
+okCoast = okCoast && ~isempty(strfind(txtK, 'E 10, 13.4 m on average over the earlier half and 21.0 m over the later')) && ~isempty(strfind(txtK, 'N none')) ...
+    && ~isempty(strfind(txtK, 'D 2, 9.5 m on average over the earlier half and 9.1 m over the later')) && ~isempty(strfind(txtK, 'The CPI''s alarm crept up, on E')) ...
+    && ~isempty(strfind(txtJ, 'N none; E none; D none. The CPI''s alarm did not creep up')) && isempty(strfind(txtA, 'creep up')) ...   % no CPI alarm at that latch: no read printed
+    && isempty(strfind(txtJ, 'crept up, on')) && isempty(strfind(txtN, 'creep up')) && isempty(strfind(txtN, 'the anchor''s window')) ...
+    && ~isempty(strfind(txtS, 'the one seeded at the arming or the hand-back')) && isempty(strfind(txtS, 'the anchor''s window'));
+fprintf('the coast of the latch named from the log, the anchor, the window''s own and the one from before the CPI''s window, and the read behind the choice: %s\n', pf(okCoast));
 % the record read to tEnd only: the input fault at 149.5 s is beyond a cut at 145 s and is not counted; a cut before
 % tOff is refused
 fprintf('--- the record cut at 145 s ---\n');

@@ -29,13 +29,17 @@
 %   followed drag hold, and a false separation alarm on an older window
 %   a hold to COAST_BUDGET_EPOCHS: the reference copy has both sides.
 %   false here, and without effect while the two lengths are equal.
-% - CPI_ANCHOR_BEFORE true: a latch with the CPI alarming falls back on
-%   the coast that started before the alarming window, 2 * WINDOW_LENGTH
-%   - 1 increments back, instead of the anchor, WINDOW_LENGTH back: a
-%   drag that takes longer than a window to alarm has already moved
-%   the anchor. It needs SS_WINDOW_LENGTH of at least 2 * WINDOW_LENGTH:
-%   the coast is the separation bank's. false here, the design as
-%   published.
+% - CPI_ANCHOR_BEFORE true: a latch with the CPI alarming, where its
+%   alarm crept up, falls back on the coast that started before the
+%   alarming window, 2 * WINDOW_LENGTH - 1 increments back, instead of
+%   the anchor, WINDOW_LENGTH back: a drag that takes longer than a
+%   window to alarm has already moved the anchor. Crept up: the CPI
+%   alarms on an axis whose reading, in the anchor's own window, was
+%   beyond NOMINAL_BIAS on one side on all its epochs but one at most
+%   and larger over the later half of them than over the earlier half.
+%   A jump keeps the anchor, the better coast for it. It needs
+%   SS_WINDOW_LENGTH of at least 2 * WINDOW_LENGTH: the coast is the
+%   separation bank's. false here, the design as published.
 % - REVAL_THRESHOLD_TABLE must cover CST_gnssHybrid.MAX_MEASURES rows;
 %   SPF_revalidation clamps the index to the table length.
 % - NOMINAL_BIAS 0 is the design as published; the host sets per NED
@@ -65,7 +69,7 @@ classdef CST_spfParam
         NOMINAL_BIAS = [0.0 0.0 0.0];                     % B per NED axis (m): the CPI's deadband and the return path's
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % B per NED axis (m) of the solution separation: SS gate + B, PL + B
         SS_ANCHOR_OWN = false;                            % a latch by the separation alone falls back on the alarming window's own coast
-        CPI_ANCHOR_BEFORE = false;                        % a latch with the CPI alarming falls back on the coast from before its alarming window
+        CPI_ANCHOR_BEFORE = false;                        % a latch with the CPI alarming, its alarm crept up, falls back on the coast from before its alarming window
         COAST_BUDGET_EPOCHS = uint32(1200);               % the hold limit: the gate re-admits past it, flagged, and raises coastBudgetExceeded
         REVAL_THRESHOLD = 39.252354790768472;             % chi-square gate, m = 16 (reference only)
         REVAL_THRESHOLD_TABLE = [ ...                     % chi2inv(1 - 1e-3, m), m = 1..60 (Guide Sec. 5)

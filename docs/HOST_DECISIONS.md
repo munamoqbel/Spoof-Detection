@@ -121,7 +121,7 @@ case 6).
 |---|---|---|---|---|---|---|
 | NOMINAL, warm-up (`info.armed = false`) | operational KF, updated normally | none: the monitors arm after `ARM_EPOCHS` (10) consecutive epochs with `numMeas >= REVAL_MIN_MEAS` and `K_MISSED_DETECTION * sigma_pos(P+) < ARM_PL_MAX` (100 m); a PL above the limit restarts the count, a row dropout with the PL inside pauses it, and an alarm of the monitors, run in shadow meanwhile, restarts it as well (section 10); armed until a PL above `ARM_PL_MAX` returns the monitors to shadow (section 15) or the gate is re-initialised | | | | no windows, no alarms, no latch; the anchor follows the current solution so it is fresh when the monitors start |
 | NOMINAL | operational KF, updated normally | SS, every open window of its bank (`SS_WINDOW_LENGTH`, section 19), every monitored axis, every epoch | window separation (increments since the window opened) | that window's INS-only coast | `abs(d_axis) > K_FALSE_ALERT * sqrt(P_C - P_KF) + SS_NOMINAL_BIAS(axis)` (the allowance is 0 in the repository; the host sets the nominal GNSS excursion it tolerates) | any alarm: LATCH to the anchor, or with `SS_ANCHOR_OWN` to the alarming window's own coast when the separation alone alarms on an older window (section 19), or to the long coast when the return check passes (section 12) |
-| NOMINAL | same | CPI, when a window of its bank reaches N = `WINDOW_LENGTH` = 10 | normalised innovation projections on the axis beyond the allowance, `xi = max(abs(f'S^-1 y) / sqrt(f'S^-1 f) - NOMINAL_BIAS(axis) * sqrt(f'S^-1 f), 0)` | N(0,1) under no attack | `sum(xi^2) > CPI_THRESHOLD` (Gamma, 45.64) | any alarm: LATCH to the anchor, or with `CPI_ANCHOR_BEFORE` to the coast that started before the alarming window (section 20); a window alarm-free for its whole life refreshes the anchor |
+| NOMINAL | same | CPI, when a window of its bank reaches N = `WINDOW_LENGTH` = 10 | normalised innovation projections on the axis beyond the allowance, `xi = max(abs(f'S^-1 y) / sqrt(f'S^-1 f) - NOMINAL_BIAS(axis) * sqrt(f'S^-1 f), 0)` | N(0,1) under no attack | `sum(xi^2) > CPI_THRESHOLD` (Gamma, 45.64) | any alarm: LATCH to the anchor, or with `CPI_ANCHOR_BEFORE`, where the alarm crept up, to the coast that started before the alarming window (section 20); a window alarm-free for its whole life refreshes the anchor and marks it, per axis, crept or not |
 | COAST | operational KF **not** updated (scratch update feeds `y, H, R` only) | re-validation, every epoch | raw innovation `y` (all rows) | the INS-only coast (the operational KF's own prior) with its covariance bounded by `COAST_SIGMA_MAX` on the `COAST_BOUND_STATES`, never below the coast's sigma at the latch (section 9); past the hold limit `COAST_BUDGET_EPOCHS` the coast covariance itself | `y' (H P_bound H' + R)^-1 y < chi2inv(1 - 1e-3, numMeas)` and `numMeas >= REVAL_MIN_MEAS` (4); baro-only epochs cannot pass | with the row below: 10 consecutive epochs on which both pass: PROBATION; a fail of either resets the dwell; an epoch with fewer than `REVAL_MIN_MEAS` rows (no GNSS, baro only, a repeated message the host dropped) holds it |
 | COAST | same | CPI against the coast, the windows of the CPI bank over the last N epochs; the separation has no update to read and does not run | the same innovations, projected per axis beyond the allowance | N(0,1) under no attack, with `S = H P_bound H' + R` | `sum(xi^2) > CPI_THRESHOLD` fails the epoch: GNSS the monitors would latch on is not re-admitted; not a condition past the hold limit | as above; the margin is logged as `cpiRatio` through the coast. No alarm and no latch in this mode. The return check of section 12 is read on every epoch with rows |
 | PROBATION | trial KF, updated | SS and CPI on the trial, same as NOMINAL | trial increments | the coast: the first window opens on the coast itself, separation zero and the coast covariance bounded by `COAST_SIGMA_MAX`, so the trial's first update counts in it (section 9); the later ones on the trial's own solution. Past the hold limit they open on the coast's own covariance | as NOMINAL | any alarm: VETO to COAST (dwell reset); 18 quiet epochs: COMMIT, flagged `handbackUncertified` when the probation opened past the hold limit |
@@ -141,14 +141,14 @@ the estimate having no information, not a sign that the attack ended.
 |---|---|---|---|---|
 | Latch | `applyCorrection`, `eventLatched`, `eventAnchorEpoch` | operational `xPost - anchor.separation` | `anchor.covariance` | none |
 | Latch by the separation alone on an older window, `SS_ANCHOR_OWN` (section 19) | `applyCorrection`, `eventLatched`, `eventOwnAnchor`, `eventAnchorEpoch` (the epoch that window opened) | operational `xPost` minus that window's separation | that window's coast covariance | none |
-| Latch with the CPI alarming, `CPI_ANCHOR_BEFORE` (section 20) | `applyCorrection`, `eventLatched`, `eventAnchorBefore`, `eventAnchorEpoch` (the epoch that coast started, `2 * WINDOW_LENGTH - 1` epochs back) | operational `xPost` minus the separation of the coast that started before the alarming window | that coast's covariance | none |
+| Latch with the CPI alarming on an axis the anchor's window is marked crept on, `CPI_ANCHOR_BEFORE` (section 20) | `applyCorrection`, `eventLatched`, `eventAnchorBefore`, `eventAnchorEpoch` (the epoch that coast started, `2 * WINDOW_LENGTH - 1` epochs back) | operational `xPost` minus the separation of the coast that started before the alarming window | that coast's covariance | none |
 | Return at a latch | `applyCorrection`, `eventLatched`, `eventReturn`, `eventAnchorEpoch` (the long coast's start) | operational `xPost - longCoast.separation` | the long coast's covariance | none |
 | Return in COAST | `applyCorrection`, `eventReturn`, `eventAnchorEpoch` (the long coast's start) | coasting `xPrior - longCoast.separation` | the long coast's covariance | none; the mode stays COAST, the dwell restarts |
 | Probation opens | `eventProbationStarted` | none | none | `startTrial = true` |
 | Veto | `eventProbationVetoed` | none | none | none |
 | Commit | `applyCorrection`, `eventHandback`, `handbackUncertified` (the probation opened past the hold limit `COAST_BUDGET_EPOCHS`: re-admitted on the coast's own covariance, integrity not assured across it) | trial `xPost` | trial `PPost` | none |
 | Alarm without usable anchor | `eventLatched`, `anchorMissing` | none | none | none; mode still COAST |
-| Every epoch | `mode`, `ssAlarm`, `cpiAlarm`, `alarmPerAxis`, `maxProtectionLevel`, `qReval`, `dwellCount`, `coastEpochs`, `ssRatio` (SS margin per axis, alarm > 1), `ssSeparation` and `ssSigma` (the separation `d` and its `sigma_SS` per axis of the window with the largest SS margin; the margin is `|d| / (K_FALSE_ALERT sigma_SS + B)` with B the separation's `SS_NOMINAL_BIAS`, so the largest clean `|d|` of a run is the `B` the host sets), `cpiRatio` (CPI margin per axis, alarm > 1), `longSeparation`, `longSigma` and `longAge` (the oldest long INS coast: nav minus coast on N and E, its sigma, its age in epochs; while the GNSS is trusted the separation is the INS's own wander over the last 80 to 120 s as the GNSS corrected it), `armed` (monitors active; false during the warm-up after init), `resetInhibit` (the gate is armed, which it stays through COAST and PROBATION: the host must not apply its protective reset on the GNSS-vs-INS discrepancy; false in the warm-up and in shadow after a long gap, where the gate cannot judge), `coastBudgetExceeded` (`COAST_BUDGET_EPOCHS` of COAST and PROBATION have passed, the hold limit: the host may reset, integrity not assured; the limit alone raises it, the coast's own PL is in `nav.sigmaPosition` and frees nothing) | | `coastCov` (diagnostic) | |
+| Every epoch | `mode`, `ssAlarm`, `cpiAlarm`, `alarmPerAxis`, `maxProtectionLevel`, `qReval`, `dwellCount`, `coastEpochs`, `ssRatio` (SS margin per axis, alarm > 1), `ssSeparation` and `ssSigma` (the separation `d` and its `sigma_SS` per axis of the window with the largest SS margin; the margin is `|d| / (K_FALSE_ALERT sigma_SS + B)` with B the separation's `SS_NOMINAL_BIAS`, so the largest clean `|d|` of a run is the `B` the host sets), `cpiRatio` (CPI margin per axis, alarm > 1), `cpiCreepCount`, `cpiCreepEarly` and `cpiCreepLate` (of the CPI window closed on that epoch, per axis: its epochs with the reading beyond the allowance on the side that holds more of them, and the mean size of the reading over the earlier and the later half of them, m) and `anchorCrept` (the mark the anchor carries, per axis; on a latch epoch the one the coast was chosen on, section 20), `longSeparation`, `longSigma` and `longAge` (the oldest long INS coast: nav minus coast on N and E, its sigma, its age in epochs; while the GNSS is trusted the separation is the INS's own wander over the last 80 to 120 s as the GNSS corrected it), `armed` (monitors active; false during the warm-up after init), `resetInhibit` (the gate is armed, which it stays through COAST and PROBATION: the host must not apply its protective reset on the GNSS-vs-INS discrepancy; false in the warm-up and in shadow after a long gap, where the gate cannot judge), `coastBudgetExceeded` (`COAST_BUDGET_EPOCHS` of COAST and PROBATION have passed, the hold limit: the host may reset, integrity not assured; the limit alone raises it, the coast's own PL is in `nav.sigmaPosition` and frees nothing) | | `coastCov` (diagnostic) | |
 | Fault telemetry | `inputFault` (non-finite input: epoch dropped, gate re-initialises on the next good epoch), `numMeasClamped` (host passed more than `MAX_MEAS` rows), `solveFault` (an S or residual covariance was not positive definite: that CPI epoch counts `xi = 0`, re-validation cannot pass) | | | |
 
 After a commit the anchor is the committed solution (separation zero,
@@ -502,9 +502,9 @@ Measured on the clean run (`tools/cpiReplay` with the floors as its
 ninth argument): the two windows read 0.81 and 0.00 against 1.42 and
 1.84, no other window rises, the sigma of the reading goes from 2.84,
 2.31, 2.26 m to 3.92, 3.37, 5.47 m on N, E, D, and the offset one window
-latches on from 14.1, 12.9, 14.8 m to 16.4, 15.2, 21.7 m: 2 m on the
-horizontal axes, 7 m on the vertical, where the clock and the altitude
-share a signature and the SS and the baro row keep the vertical. The
+latches on rises with it: by 2 m on the horizontal axes and 7 m on the
+vertical, where the clock and the altitude share a signature and the SS
+and the baro row keep the vertical. The
 repository leaves the clock states empty and the sigma at 0, and the
 floor lists empty, so the references stand; `test_floorInnovCov` checks
 the matrix against its formula and the two CPI readings, a clock jump
@@ -1057,7 +1057,7 @@ it, as on a return, when three things hold:
 
 | condition | why |
 |---|---|
-| the CPI does not alarm on that epoch | with the CPI alarming the event is in the last innovations and the coast for it is the anchor, or with `CPI_ANCHOR_BEFORE` the one from before the CPI's window (section 20); at the step back of a followed drag the older coasts ride the drag |
+| the CPI does not alarm on that epoch | with the CPI alarming the event is in the last innovations and the coast for it is the anchor, or with `CPI_ANCHOR_BEFORE`, where that alarm crept up, the one from before the CPI's window (section 20); at the step back of a followed drag the older coasts ride the drag |
 | the window opened before the anchor's, more than `WINDOW_LENGTH` increments back | otherwise the anchor is the older coast |
 | the window opened in armed NOMINAL, from the arming or the hand-back epoch on | a window of the warm-up is a filter still converging, a window of a probation a trial or the coast of the hold just left: both are watched, neither is an anchor. The host's largest clean separations sit on warm-up windows just after an arming |
 
@@ -1162,12 +1162,13 @@ refused to the hold limit, and the flagged hand-back came 526 s after
 the drag with the nav 330 m off.
 
 With `CPI_ANCHOR_BEFORE` a latch with the CPI alarming falls back
-instead on the coast that started before the alarming window: the coast
-of the last window that closed before the alarming one opened,
-`2 * WINDOW_LENGTH - 1` increments back, 9.5 s. That window shares no
-innovation with the one that alarms: it is the article's order, a clean
-batch and then the batch that alarms. Every state goes back with it, as
-on the anchor.
+instead on the coast that started before the alarming window, where the
+alarm crept up: the coast of the last window that closed before the
+alarming one opened, `2 * WINDOW_LENGTH - 1` increments back, 9.5 s.
+That window shares no innovation with the one that alarms: it is the
+article's order, a clean batch and then the batch that alarms. Every
+state goes back with it, as on the anchor. Where the alarm did not
+creep up the anchor serves, as without the switch.
 
 The separation's bank already holds that coast: a separation window
 starts on the same solution as the CPI window opened on the same epoch
@@ -1177,13 +1178,68 @@ open counted. So the switch adds no state, and it needs
 `SS_WINDOW_LENGTH` of at least `2 * WINDOW_LENGTH`; below that it has no
 effect.
 
+Which alarm crept up. The older coast is right for a drag and wrong
+for a jump. For a jump both coasts start before it, and the older one
+lacks the filter's corrections of the 4.5 s between the two starts;
+what those are worth grows through the hold, 5 to 8 m at the end of a
+100 s hold on the vehicle, measured below. So the gate has to tell the
+two apart, and the anchor's own window does.
+
+At each clean close of a CPI window the gate marks the window, per
+axis. Crept: the reading of that axis, the position-domain innovation
+`f'S^-1 y / f'S^-1 f` in metres, was beyond the allowance
+`NOMINAL_BIAS`, on one side, on all the window's epochs but one at
+most, and was larger on average over the later half of those epochs
+than over the earlier half. The side is the one that holds more of the
+epochs beyond the allowance; of an odd count the middle epoch is in
+neither half. The mark stays with the anchor that close makes; an
+anchor seeded at the arming or at a hand-back carries none. At a latch
+the alarm crept up when the CPI alarms on an axis the anchor is marked
+crept on.
+
+| the window before the alarm reads | the mark | the coast |
+|---|---|---|
+| beyond the allowance on one side on all its epochs, or all but one, and larger late than early | crept | the one from before the alarming window |
+| quiet | none | the anchor |
+| a jump beyond the allowance and then a fall | none | the anchor |
+| beyond the allowance on fewer of its epochs, or changing side | none | the anchor |
+
+The measured basis, on the vehicle's clean long run and its 3 m/s drag.
+In the drag the reading through the anchor's window was beyond the
+allowance on all ten epochs and grew from one to the next, nearly
+doubling. On the clean
+record the CPI is off zero on a sixth of the armed epochs, in 23
+spells, and the sixteen long ones have one shape. The reading jumps
+beyond the allowance within one epoch, where the set of range rows the
+host hands over changes, and then falls back over the next ten to
+twenty epochs as the filter catches up; or it changes side from epoch
+to epoch while two row sets alternate. None stays beyond the allowance
+and grows. A mark without the growth, a window with no quiet close
+among its last ones, would have sent a jump to the older coast on 7.9 %
+of the clean epochs. Read off the replay of the reading
+(`tools/cpiReplay`), the mark with the growth is set on none of them:
+a handful of windows of the record hold nine or ten epochs beyond the
+allowance on one side, all in one spell, and each reads 2 to 4 m
+smaller over its later half than over its earlier. That replay holds
+the clocks at the host's covariance where the gate carries them free,
+so the gate's own count is the one `tools/latchReplay` prints.
+
+All but one, and not all: a drag's reading can miss an epoch, with no
+rows or with the row set changing under it, and did on that drag. The
+two halves, and not the window's two end epochs: a jump the filter
+then follows starts on its largest reading and falls, but a window
+that opens one epoch before the jump starts on a small reading, and by
+its ends alone it would read as growing. That window is in the clean
+record, once. One side: a reading that changes side is two row sets
+alternating, not a drag.
+
 Which coast a latch takes, in this order:
 
 | the latch | the coast | flag |
 |---|---|---|
 | the return check passes (section 12) | the long coast | `eventReturn` |
 | the separation alone alarms, on a window older than the anchor's, with `SS_ANCHOR_OWN` (section 19) | that window's own coast | `eventOwnAnchor` |
-| the CPI alarms, with `CPI_ANCHOR_BEFORE`, and the window `2 * WINDOW_LENGTH` epochs old opened in armed NOMINAL | the coast that started before the alarming window | `eventAnchorBefore` |
+| the CPI alarms on an axis the anchor is marked crept on, with `CPI_ANCHOR_BEFORE`, and the window `2 * WINDOW_LENGTH` epochs old opened in armed NOMINAL | the coast that started before the alarming window | `eventAnchorBefore` |
 | any other alarm | the anchor | none |
 | no usable anchor | none, the solution frozen as it stands | `anchorMissing` |
 
@@ -1194,7 +1250,9 @@ For the first 18 epochs after an arming or a hand-back the anchor
 serves as before.
 
 On the harness, `tests/test_cpiAnchorBefore.m`: a drag the CPI latched
-14 epochs after its onset, the nav 1.47 m and 0.120 m/s off by then.
+14 epochs after its onset, the nav 1.47 m and 0.120 m/s off by then. The
+anchor's window read it beyond the allowance on all ten epochs, 0.78 m
+on average over the earlier half and 0.98 m over the later: crept.
 
 | fall-back on | the coast started | left in the nav at the latch | the nav when the drag ended |
 |---|---|---|---|
@@ -1202,20 +1260,40 @@ On the harness, `tests/test_cpiAnchorBefore.m`: a drag the CPI latched
 | the coast from before the window | 5 epochs before the onset | under a millimetre | under a millimetre |
 
 The same test sets every latch of its runs against the rule, the
-windows recomputed one by one from their own opens: a separation window
-of 19 epochs, where the switch changes nothing; a step 18 and 19 epochs
-after the arming and after a hand-back, where the coast changes from
-the anchor to the one that started on the arming or the hand-back
-epoch; a step both detectors see, where the gate takes the coast from
-before the CPI's window and not the oldest separation window over its
-threshold; a latch by the separation alone, which keeps the alarming
-window's own coast, and with `SS_ANCHOR_OWN` off the anchor, the coast
-from before the window needing the CPI's alarm; and a return, which
-keeps the long coast. The long coasts of the return path move with the
-correction of a latch on either coast.
+windows recomputed one by one from their own opens, and the mark and
+the read the gate logged against the anchor's window read again from
+the records in plain code. What it runs, the readings set epoch by
+epoch where the case needs it:
+
+| the case | the gate takes |
+|---|---|
+| a separation window of 19 epochs | the anchor: the switch changes nothing, the whole log is the log without it |
+| a creep that alarms 18 epochs after the arming or after a hand-back | the anchor, mark or no mark: no window of that age opened while armed |
+| the same 19 epochs after | the coast that started on the arming or the hand-back epoch |
+| a step out of quiet data, both detectors alarming, both switches on | the anchor, neither the older coast nor the oldest separation window over its threshold |
+| a jump of the reading that falls through the window, then a step | the anchor: nine of ten epochs beyond the allowance, smaller late than early |
+| the same behind a small reading beyond the allowance, the window's ends alone reading as growth | the anchor |
+| a creep with one epoch inside the allowance, or one on the other side, in its middle or as its last | the older coast |
+| a creep with two epochs inside the allowance | the anchor |
+| a creep on the minus side | the older coast |
+| a creep that stops, and a step ten epochs after it, the filter coming back in between | the anchor: the mark went with its window |
+| a creep on north and a jump on east, the separation silent or alarming on north | the anchor: the mark answers to the CPI's alarm on its own axis |
+| a latch by the separation alone | the alarming window's own coast, and with `SS_ANCHOR_OWN` off the anchor: the older coast needs the CPI's alarm |
+| the step back of a followed drag, the reading inside the allowance through the drag | the anchor |
+| a return, the anchor marked or not | the long coast |
+
+Not run there: another `WINDOW_LENGTH`, other monitored axes, and
+allowances that differ from axis to axis.
+
+The long coasts of the return path move with the correction of a latch
+on either coast.
 
 On the vehicle data, the 3 m/s drag again with the switch on,
-everything else as in the run above. First without a run:
+everything else as in the run above. The run was made with the switch
+as first built, every latch by the CPI on the older coast, before the
+mark; with the mark the coast of this latch is the same where the
+gate's own reading marks the window, which the replay of the run's
+records tells. First without a run:
 `tools/latchReplay.m` over the saved records of that run gave its latch
 back with the logged margins and read what the filter had taken between
 the two coasts' starts, 1.5 m and 0.065 m/s east, which the anchor had
@@ -1239,13 +1317,13 @@ north on the two rows held on clean coasts over the same stretch, and
 some 2 m more that the first 1.8 s of the drag left in the new coast.
 No false alarm on the record.
 
-What the switch costs and what it does not do, the host's to weigh:
+Why the mark, and what the older coast costs where it is taken:
 
-- Every latch by the CPI goes back 9.5 s where it went back 5 s: 4.5 s
-  more of INS-only extrapolation on every state, at a false alarm as at
-  a real one, and the filter's own corrections of those 4.5 s are left
-  out with it. On the vehicle's far step, replayed from its records, the
-  two coasts stood 0.3 to 0.5 m and 0.02 m/s apart at the latch, both
+- As first built the switch sent every latch by the CPI back 9.5 s
+  where it went back 5 s: 4.5 s more of INS-only extrapolation on every
+  state, and the filter's own corrections of those 4.5 s left out with
+  it. On the vehicle's far step, replayed from its records, the two
+  coasts stood 0.3 to 0.5 m and 0.02 m/s apart at the latch, both
   started before the step. Carried through the hold by the logged Phi,
   every state acting, that is 5.6 m north and 5.0 m east when the step
   ended and 7.9 and 6.9 m at the hand-back: on the older coast the row
@@ -1254,29 +1332,63 @@ What the switch costs and what it does not do, the host's to weigh:
   vetoed at. The carry is checked on the drag above, where a run on
   each coast exists: it gives their difference when the drag ended,
   N +5.56 E -14.16 m, where the two runs stood N +5.4 E -13.5 m apart.
-  So the switch as built is right for an alarm that crept up and costs
-  a sudden one the filter's last good corrections. The coast's sigma at
-  the latch, the floor of the bound of section 9, is that older coast's.
-- At a false alarm the GNSS sits where the filter's last 19 increments
-  have put the nav from that coast, where it was 10. On a converged
-  filter both are inside the bound and the blip is as before. Where the
-  filter still moves, after a re-acquisition, the 19 are the larger.
+  So the older coast is right for an alarm that crept up and costs a
+  sudden one the filter's last good corrections: the mark keeps it to
+  the first.
+- Where the older coast is taken, the coast's sigma at the latch, the
+  floor of the bound of section 9, is that older coast's, and the GNSS
+  sits where the filter's last 19 increments have put the nav from that
+  coast, where it was 10.
+
+What the switch does not do, the host's to weigh:
+
+- A drag whose reading is inside the allowance, or on the other side,
+  on two or more of the window's epochs reads as a jump and keeps the
+  anchor, as without the switch. So does one whose reading has levelled
+  before the alarm, the filter following at a steady lag: the later
+  half is then above the earlier by chance alone.
+- A jump on the epoch after a clean close that is marked goes to the
+  older coast as a drag does, and pays the cost above. How often clean
+  data carries the mark is the count `tools/latchReplay` prints for the
+  armed epochs before a latch.
+- With a zero allowance every epoch with a reading counts on its side
+  and the mark is left to the noise. White noise marks about one clean
+  close in a hundred per axis: two in a hundred have nine of ten epochs
+  on one side, and half of those read larger late than early. The
+  harness, whose readings change side more often than white noise,
+  marked one close in 11 000 per axis over eight clean runs.
 - A drag that takes longer than 9.5 s to alarm: the coast from before
   started inside it as well, 4.5 s earlier than the anchor. On the
   vehicle drag above it starts 1.8 s into the drag.
 - The step back at the end of a drag the nav followed to its end: both
   coasts started inside the drag and ride it, so the nav is left on the
-  drag's track by either. On the harness, a drag followed to 3.05 m: 3.09 m
-  on the coast from before, 3.10 m on the anchor. The return check of
-  section 12 is the remedy there, where the wander is large enough.
+  drag's track by either. On the harness, a drag followed to 3.05 m,
+  the reading inside the allowance through it: no mark, the anchor,
+  3.10 m, where the coast from before would leave 3.09 m. The return
+  check of section 12 is the remedy there, where the wander is large
+  enough.
 
-`info.eventAnchorBefore` marks a latch that used the switch,
-`eventAnchorEpoch` is then the epoch that coast started, the log lists
-such latches in `evAnchorBefore`, and `matrixRow` names the coast.
+`info.eventAnchorBefore` marks a latch that took the older coast,
+`eventAnchorEpoch` is then the epoch that coast started, and the log
+lists such latches in `evAnchorBefore`. `info.anchorCrept` is the mark
+the anchor carries, per axis, and `info.cpiCreepCount`, `cpiCreepEarly`
+and `cpiCreepLate` the read of the window closed on that epoch, so the
+read behind the mark of a latch is the one of the epoch before it; the
+log keeps them as `anchorCrept`, `creepCount`, `creepEarly` and
+`creepLate`. `matrixRow` names the coast of a latch and, where the CPI
+alarmed, prints the read of the anchor's window and whether the alarm
+crept up.
 
 `tools/latchReplay.m` replays the gate over the saved records of a run
 up to its first latch and prints which coast the gate falls back on and
 what each of the two takes out of the nav, recomputed from the records.
+With the CPI alarming it prints the read the choice is made on, per
+axis: on how many epochs of the anchor's window the reading was beyond
+the allowance on one side, its mean size over the earlier and the
+later half of them, the mark, and whether the CPI alarms on that axis.
+And it counts the epochs from the arming to the latch on which the
+anchor carried the mark, with their times: the gate's own measure of
+how often clean data reads as a drag creeping up.
 Up to its first latch a gate hands the host no correction and takes no
 update from it, and the switch acts on the latch epoch alone: the
 records of a run made with the switch off replay the latch with it on.

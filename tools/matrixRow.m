@@ -25,6 +25,12 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %   (latches outside the window and the hand-back);
 %   faults (inputFault, solveFault, clamped, and the epochs past the hold limit, where coastBudgetExceeded lets the host
 %   reset; a log written while that flag also rose with the coast's protection level counts those epochs too).
+%   At a latch with the CPI alarming, a gate that logs it: the read the choice between the anchor and the coast from
+%   before the alarming window is made on (CST_spfParam.CPI_ANCHOR_BEFORE). Per axis, on how many of the epochs of the
+%   anchor's own window, the CPI's clean close of the epoch before the latch, the reading was beyond the allowance on
+%   one side, its mean size over the earlier and over the later half of them, and whether the alarm crept up: the CPI
+%   alarming on an axis that window is marked crept on. Where the epoch before the latch is the arming or a hand-back
+%   the anchor is the one seeded there, and the printout says that in place of a read.
 %   After a latch, the re-validation through the coast: per
 %   epoch the rows the host handed over, the chi-square q against its threshold, pass or not and the dwell, with the
 %   first pass and whether the probation opened while the spoof was still on (a hand-back into the spoof: the
@@ -170,6 +176,9 @@ else
         else
             fprintf(': an onset, latched on the anchor\n');
         end
+    end
+    if isfield(spfLog, 'anchorCrept') && isfield(spfLog, 'creepCount') && spfLog.cpiAlarm(kL) && (kL > 2) && all(isfinite(spfLog.creepCount(kL - 1, :)))
+        fprintf('   %s\n', creepText(spfLog, kL, armed, mode));
     end
     fprintf('   timeline (mode and the time it starts): %s\n', timeline);
 end
@@ -364,4 +373,32 @@ end
 end
 function [s] = num2(x)
 if isnan(x), s = '-'; else, s = sprintf('%.1f', x); end
+end
+
+function [txt] = creepText(spfLog, kL, armed, mode)
+% the read behind the choice of the coast at a latch by the CPI: the anchor's own window, the CPI's clean close of the
+% epoch before the latch, per axis, and whether the alarm crept up on an axis the CPI alarmed on. The anchor is that
+% close where the two epochs before the latch were armed NOMINAL ones; otherwise the epoch before the latch is the
+% arming or a hand-back and the anchor is the one seeded there
+names = 'NED';
+crept = logical(spfLog.anchorCrept(kL, :));  alarmed = spfLog.cpiRatio(kL, :) > 1;
+if ~(armed(kL - 1) && armed(kL - 2) && mode(kL - 1) == 1 && mode(kL - 2) == 1)
+    txt = 'the anchor at this latch is the one seeded at the arming or the hand-back, no window behind it: no mark, the CPI''s alarm did not creep up';
+else
+    txt = 'the anchor''s window, the epochs before the latch with the reading beyond the allowance on one side:';
+    for a = 1:3
+        c = spfLog.creepCount(kL - 1, a);
+        if c > 0
+            txt = [txt sprintf(' %s %d, %.1f m on average over the earlier half and %.1f m over the later', names(a), c, spfLog.creepEarly(kL - 1, a), spfLog.creepLate(kL - 1, a))]; %#ok<AGROW>
+        else
+            txt = [txt sprintf(' %s none', names(a))]; %#ok<AGROW>
+        end
+        if a < 3, txt = [txt ';']; end %#ok<AGROW>
+    end
+    if any(crept & alarmed)
+        txt = [txt sprintf('. The CPI''s alarm crept up, on %s', names(crept & alarmed))];
+    else
+        txt = [txt '. The CPI''s alarm did not creep up'];
+    end
+end
 end

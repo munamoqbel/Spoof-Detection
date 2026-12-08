@@ -21,6 +21,13 @@
 %   - xiHistory    [N x 1] the normalised projections (diagnostics)
 %   - solveFault   true when matrixInv flagged the S of an epoch
 %                  unusable; that epoch counts xi = 0
+%   - creepCount   the epochs of the window whose position-domain
+%                  innovation is beyond B on one side: the side that
+%                  holds more of them, the latest one's on a tie
+%   - creepEarly, creepLate   its mean size (m) over the earlier and
+%                  the later half of them: beyond B on one side and
+%                  larger late than early is a drag creeping up, the
+%                  mark SPF_monitorPool forms
 %
 % ASSUMPTIONS AND LIMITATIONS:
 % An epoch without rows contributes xi = 0. Everything runs on the full
@@ -40,13 +47,14 @@
 %   Eq. 35  alarm when q > T_N
 %***************************************************************************
 %#codegen
-function [cpiAlarm, qStatistic, xiHistory, solveFault] = SPF_cpiMonitor...
+function [cpiAlarm, qStatistic, xiHistory, solveFault, creepCount, creepEarly, creepLate] = SPF_cpiMonitor...
     (innovationBuffer, innovationCovBuffer, obsMatrixBuffer, numMeasBuffer, axisIdx, nominalBias)
 
 windowLength = CST_spfParam.WINDOW_LENGTH;
 cpiThreshold = CST_spfParam.CPI_THRESHOLD;
 maxMeas      = uint8(size(innovationBuffer, 1));
 xiHistory    = zeros(windowLength, 1);
+readingBeyond = zeros(windowLength, 1);   % the position-domain innovation (m, signed) where it is beyond B, else 0
 qStatistic   = 0.0;
 cpiAlarm     = false;
 solveFault   = false;
@@ -88,6 +96,9 @@ for idx = 1:windowLength
             if (sigma2Projection > 0.0) && isfinite(sigma2Projection) && isfinite(gammaProjection)
                 xiNormalised = max(abs(gammaProjection) / sqrt(sigma2Projection) ...
                     - nominalBias * sqrt(sigma2Projection), 0.0);
+                if (xiNormalised > 0.0)
+                    readingBeyond(idx) = gammaProjection / sigma2Projection;   % beyond the allowance: the reading itself, m
+                end
             end
         else
             solveFault = true;
@@ -101,6 +112,48 @@ end
 if (qStatistic > cpiThreshold)                                     % Eq. 35
     cpiAlarm = true;
 end
+
+% the creep read: the epochs beyond the allowance on the side that holds
+% more of them (the side of the latest one where the two hold as many), and
+% the mean size of the reading over the earlier and the later half of them
+plusCount  = 0.0;
+minusCount = 0.0;
+creepSide  = 0.0;
+for idx = 1:windowLength
+    if (readingBeyond(idx) > 0.0)
+        plusCount = plusCount + 1.0;
+        creepSide = 1.0;
+    elseif (readingBeyond(idx) < 0.0)
+        minusCount = minusCount + 1.0;
+        creepSide  = -1.0;
+    end
+end
+if (plusCount > minusCount)
+    creepSide  = 1.0;
+    creepCount = plusCount;
+elseif (minusCount > plusCount)
+    creepSide  = -1.0;
+    creepCount = minusCount;
+else
+    creepCount = plusCount;       % as many on either side, or none: the side of the latest one
+end
+halfCount  = max(floor(creepCount / 2.0), 1.0);
+creepEarly = 0.0;
+creepLate  = 0.0;
+seenCount  = 0.0;
+for idx = 1:windowLength
+    if (creepSide * readingBeyond(idx) > 0.0)
+        seenCount = seenCount + 1.0;
+        if (seenCount <= halfCount)
+            creepEarly = creepEarly + abs(readingBeyond(idx));
+        end
+        if (seenCount > creepCount - halfCount)
+            creepLate = creepLate + abs(readingBeyond(idx));
+        end
+    end
+end
+creepEarly = creepEarly / halfCount;
+creepLate  = creepLate / halfCount;
 
 end
 %------------------------------------------------------------------------

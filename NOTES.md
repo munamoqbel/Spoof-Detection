@@ -4,9 +4,9 @@ Read this first in a new session, then `README.md` (what the gate is and
 what each file does), `docs/HOST_DECISIONS.md` (every host decision and the
 measurement behind it) and `deploy/README.md` (what the host receives).
 The standing rules of the work are in `CLAUDE.md`. Last update: the session
-that settled the host's reset on row 12, reran row 10 and built the CPI's
-anchor from before its alarming window: sections 1, 2 and step 6 of
-section 8. Sections 8 to 11 come from the session that planned the
+that settled the host's reset on row 12, reran row 10, built the CPI's
+anchor from before its alarming window and narrowed it to the alarms that
+crept up: sections 1, 2, 4, 6 and step 6 of section 8. Sections 8 to 11 come from the session that planned the
 two-detector split, built the SS replay and the altitude cross-check and
 studied the hold limit.
 
@@ -32,9 +32,9 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's word on building the rule with the trend, put to the user after the reading of the sixteen clean spells: section 8. Row 3 is held | on a yes: `SPF_cpiMonitor` gives, with a window's sum, the count of its epochs off the allowance and the reading at its first and last epoch; a clean close is marked crept on an axis where all but one of its epochs were off the allowance and the reading ended above where it started; the mark is kept with the anchor; a latch with the CPI alarming on that axis takes the coast from before the window, any other the anchor. The test reworked with drags that creep in place of steps at the arming and the hand-back, a step out of quiet data, a step after a clean spell that shrinks, a drag with one dip and with two; the suite, the deploy copies; the replays of rows 10 and 12; row 3 |
+| the user's replays of rows 10 and 12 with `latchReplay`, no run, on the host's files of the commit that narrowed the switch: the four gate files of `deploy/` that changed, `SPF_cpiMonitor.m`, `SPF_monitorPool.m`, `SPF_protectedNav.m` and `STRUCT_SPF.m`, and the tools `latchReplay.m`, `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m`; the host's own constants file stays as it is, no constant is new. And the user's word on keeping the rule: it was built on the sixteen lines the user posted, which had been asked for together with the leave to build, not on a yes in words. Row 3 is held until the replays are read | expected: row 10 marked crept on E and sent to the older coast, row 12 not marked and on the anchor; and for each, the count of armed epochs before the latch on which the anchor carried the mark, the gate's own measure on twenty minutes of clean data, none by the replay of the reading. If the gate's own reading does not mark row 10's window, or marks many clean epochs, the rule is looked at again before any run: section 8. Then row 3 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
-| the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
+| the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
 | after the matrix, by the user's decision: a far step kept for 1200 s, 10 km. Nothing is changed in the gate or on the host before it; the user leaves the host's reset as the rerun of row 12 showed it | the reset question closed by a run, the receiver's own solution moved for the host's fast side: the gate's part the same as in the first run to the digit; the host's request for a reset raised on every epoch from the latch to the end of the countdown, none before the latch and none after the countdown, every one refused and none let through; `resetInhibit` equal to `armed` over the whole run, up at 76.06 s, down in the outage at 2571.43 s, up again at 2939.41 s; `coastBudgetExceeded` never up; no re-initialisation in the host's modes. The log is one value per cycle of the fast side, as long as the host's own time. What it adds, confirmed by the user from the host's lines: the request is not raised on every fix with a gap, only while a position or velocity feedback is being applied, which in a hold is the latch epoch and the countdown. Before the latch the host's own check had refused the GNSS and no request came. So past the hold limit `coastBudgetExceeded` frees a reset that is not asked for: on this host a hold is ended by the gate alone, a GNSS within the coast's own covariance re-admitted flagged, one outside it refused until that covariance has grown to cover it or the attack ends. The example given to the user, a reset at the limit on a far spoof, was wrong for this host and is taken back. Asked by the user next: what the host gets at the flagged hand-back that ends a hold of twenty minutes, the INS kilometres off by then, expecting its reset to act. As the gate stands the trial's solution is delivered at that commit like at any other and the host's feedback takes the nav onto the GNSS; and the reset, asked for on the epochs after it, is refused, the gate being armed straight after the commit. That refusal came with `resetInhibit` on the armed state: before it the flag was down at a hand-back. Proposed first: a flagged hand-back sends the monitors back to shadow, as a long gap does, which frees the reset. Withdrawn on the user's weighing: the reset wipes what the host has learnt, the bias estimates among them, and the user does not want it after an attack, least of all after repeated ones. So nothing changes: after a flagged hand-back the gate stays armed, the reset stays refused, and the host's feedback takes the trial's correction into the nav at its usual share per epoch. Said to the user with it: a reset can only be in question when the INS has drifted beyond the host's reset distance within one hold, which takes a hold of many minutes, whatever the size of the spoof and however often it comes back; the time of that correction is arithmetic on the feedback's share and not measured; and the arming straight after a flagged hand-back has no measured false alarm against it, the rows that ended flagged having taken corrections of 0.3 to 1.25 km. The user's counter before re-arming stays the remedy if a run shows one. What would measure all of it: a far step kept for 1200 s |
 | later, by the user's word: `handbackUncertified` kept in mind as the hook for a cross-check of the nav after a flagged hand-back | nothing designed |
@@ -179,7 +179,7 @@ isequal(Lr.mode(1:n), spfLogInj7.mode(1:n)) && isequal(Lr.armed(1:n), spfLogInj7
 | hold limit | `COAST_BUDGET_EPOCHS` 1200, 600 s, one limit for the gate, by the user's decision, and kept there by a second one: no longer limit is chased, so that the rules stop moving. The user holds it against the host's own drift figures, which are not written here. Priced so far by rows 6, 7 and 10 at 818, 918 and 307 m |
 | the host's reset | measured on row 12: asked for and refused through a hold on a far step. Inhibited whenever the gate is armed, `resetInhibit`, in NOMINAL as through a hold: an armed gate judges every discrepancy itself. A state and not an event, so the order of the host's two rates and a row screen that holds jumping rows out change nothing, and the host needs no flag of its own. Free in the warm-up and in shadow after a long gap, where a spoof still goes through it, and past the hold limit: `coastBudgetExceeded` is raised by `COAST_BUDGET_EPOCHS` alone. The coast's protection level against `ARM_PL_MAX` was part of that flag and was taken out: it rose 30 to 50 s into a hold and freed the reset onto the receiver's solution. Both by the user's word; the host's condition is unchanged and the host's reset distance stays as it is |
 | two detectors | SS and CPI with their own parameters under one hold, one recovery and one hold limit, agreed; section 8 |
-| the CPI's anchor | `CPI_ANCHOR_BEFORE`, built on the user's word after the rerun of row 10: a latch with the CPI alarming falls back on the coast that started before its alarming window, 9.5 s back for 5. False in the repository, true on the host for the rerun of row 10, which it took from a hold stranded to the limit to a hand-back 18.5 s after the spoof. On for the rest of the matrix, by the user's word |
+| the CPI's anchor | `CPI_ANCHOR_BEFORE`, built on the user's word after the rerun of row 10 and narrowed after the replay of row 12: a latch with the CPI alarming falls back on the coast that started before its alarming window, 9.5 s back for 5, where the alarm crept up, the reading of the alarming axis beyond the allowance on one side on all but one at most of the ten epochs before it and larger over the later half of them than over the earlier; a jump keeps the anchor. False in the repository, true on the host. As first built, every latch by the CPI, it took row 10 from a hold stranded to the limit to a hand-back 18.5 s after the spoof, and by the replay of row 12 would have cost a step 5 to 8 m by the end of its hold. On for the rest of the matrix, by the user's word |
 | PL budget | reports only; a PL-driven recovery was built and withdrawn |
 | design rule | as close to the article as it benefits the gate; no mechanism without a measured need; constants never fitted to a trajectory; one change per run |
 
@@ -496,6 +496,41 @@ Host-side, for the user:
   computes its reading over the window and the minute before it. The
   range of a tool's output is read from its header before a picture is
   asked for.
+- The rule with the trend was written into these notes with the claim
+  that it misread no step of the clean record, before it had been run
+  over the record's numbers. Run over them, it marked one close: a
+  window whose first epoch is the quiet one before a jump reads as
+  growing while the jump falls. A rule is run over the data it is
+  claimed on, number by number, before the claim is written, and its
+  weak case is looked for on purpose.
+- A deploy file with its own header, `deploy/SPF_cpiMonitor.m`, was
+  overwritten with the root copy through the sed line, and caught
+  because the files were set against the commit at once. `CLAUDE.md`
+  named two copies and one distinct file; seven are distinct, and it
+  says so now. Before a deploy file is regenerated, the committed one
+  is set against the sed copy of the committed root file.
+- The notes of the session before gave the reading of one epoch, its
+  sigma and its xi side by side, which is the allowance by one
+  subtraction; they gave the time at which a drag of known speed passes
+  the allowance, the two ends of an even fall with the count of its
+  epochs beyond the allowance, and the readings of a spell with the
+  count of them beyond it, each the same or close to it by another sum;
+  and an older passage of the decisions document gave the offsets a
+  window latches on beside the sigmas of the reading. All five reworded
+  forward. A reading stands alone or with its margin; its sigma, its xi
+  and the allowance's crossing do not stand beside it.
+- The rule as first built took its side from the latest epoch beyond
+  the allowance and its growth from two epochs, the first and the last
+  of them. An independent reading found both before the commit: "all
+  but one" did not hold when the one stood last, and one small reading
+  ahead of a jump made the two ends read as growth. A rule stated in
+  words is tried against its own words with the odd epoch at every
+  position, and a trend is not read from two samples.
+- The first test of the rule passed with four faults put into the gate
+  on purpose: the mark on one axis answering to an alarm on another,
+  the mark never dropped, and a return giving way to the older coast.
+  Each needed a run the test did not have. A test of a rule is run
+  against the rule broken, one fault at a time, before it is trusted.
 
 ## 7. The session's environment
 
@@ -1415,15 +1450,14 @@ the satellites whose range rate the drag moved past its limit, the ones
 that see the drag best, at the drag's first epoch, for 10.5 s. On the
 rows left the projection read 12.7 to 15.3 m while their own fit with
 the clocks free put the shift at 24 to 31 m, the true offset. When the
-16 rows came back the reading went to 23 m at a sigma of 2.4 m, xi 6.3,
-and the CPI alarmed on the second such epoch. The climb of the CPI over
+16 rows came back the reading went to 23 m at the sigma it had before
+the drag, and the CPI alarmed on the second such epoch. The climb of the CPI over
 8.5 s read above as a creep of the drag was the gate half blind; the
 tenfold jump of the term not looked into above was the rows' return.
 
 So the latch 11.4 s into this drag is the rows' absence, and the anchor
 inside the drag follows from it. With every row from the first epoch
-the estimate is an alarm some 6 s into the drag, the reading passing
-the allowance at 3 s and the terms summing to T_N three seconds on, and
+the estimate is an alarm some 6 s into the drag and
 an anchor that starts about 1 s into it: as clean as the older coast
 was on the rerun, with no switch. Row 7's rows were complete: 1 m/s
 stays inside the filter's limit.
@@ -1458,7 +1492,7 @@ the busiest axis, epoch by epoch, as `cpiReplay` reads it.
 | 663, 678, 820, 1235 s | E | a jump to 9 to 11 in one epoch, then falling evenly to zero over 10 to 15 epochs |
 | 798, 939, 967, 1254 s | E | 12 to 13 flipping with 3 to 5 of the other sign for 1 to 6 s, then falling evenly |
 | 1163 s | E | single epochs at 12 to 15 every few epochs, 1 to 3 between them, no fall |
-| 1179 s | E | the same for 23 s, then 14 held and falling evenly to 5 over 20 epochs: 13 epochs in a row beyond the allowance, the longest of the record |
+| 1179 s | E | the same for 23 s, then held on one side and falling evenly over 20 epochs: 13 epochs in a row beyond the allowance, the longest of the record |
 
 Every one is a jump of 9 to 17 m within one epoch, flipping or not, and
 then a fall as the filter catches up. `cpiReplay`'s detail of the last
@@ -1470,34 +1504,100 @@ receiver's rows on clean data, the host's; it is also what the
 allowance of the CPI is paying for.
 
 None climbs the way the drag did. The two that rise at all are the
-start transients on D, over two and four epochs, and they are off the
-allowance for seven epochs and four. So the user's idea holds on the
+start transients on D, over two and four epochs, and they are beyond
+the allowance for less than a window. So the user's idea holds on the
 whole clean record: beyond the allowance epoch after epoch and still
 rising is what a drag does and nothing clean here does.
 
-The rule put to the user, in place of the quiet close. At each clean
-close of a CPI window, per axis: crept, where all but one of the
-window's epochs were off the allowance and the reading at its last
-epoch is above the one at its first. The mark stays with the anchor
-that close makes. At a latch with the CPI alarming on an axis the
-anchor is marked crept on, the coast from before the window; else the
-anchor.
+The rule, in place of the quiet close, as first written here and as
+built. First written: crept, where all but one of the window's epochs
+were off the allowance and the reading at its last epoch is above the
+one at its first, with the claim that on this record it misreads no
+step. Run over the sixteen lines number by number before the build,
+that rule marks one close of the record: in the spell of 1179 s the
+window that opens one epoch before the long run of epochs beyond the
+allowance has a small first reading and nine large ones after it, and
+reads as growing while the run itself falls. The claim was written
+before the check: section 6. As built:
+
+- At each clean close of a CPI window, per axis: crept, where the
+  reading was beyond the allowance on one side on all the window's
+  epochs but one at most, and larger on average over the later half of
+  those epochs than over the earlier half. The side is the one that
+  holds more of the epochs beyond the allowance; of an odd count the
+  middle epoch is in neither half.
+- The mark stays with the anchor that close makes; a seed, at the
+  arming or at a hand-back, carries none.
+- At a latch with the CPI alarming on an axis the anchor is marked
+  crept on, the coast from before the window; else the anchor.
 
 | case | the ten epochs before the alarm | the fall-back |
 |---|---|---|
-| row 10 | off the allowance on all ten, 11 m rising to 23 m | 9.5 s back |
+| row 10 | beyond the allowance on all ten and growing from one to the next, nearly doubling | 9.5 s back |
 | row 12 | quiet | the anchor |
-| a step after a clean spell | flipping, or falling: the one run of 13 epochs off the allowance falls | the anchor |
+| a step after a clean spell | changing side, or falling: the windows that the one run of 13 epochs beyond the allowance fills read 2 to 4 m smaller late than early | the anchor |
 
-On this record it misreads no step, where the quiet close misread on
-7.9 % of the clean time; read from `cpiReplay`'s reading, which holds
-the clocks at the host's P where the gate carries them free, so the
-gate's own count is still to be seen on the replay of the built rule.
-All but one and not all, for the one epoch at zero inside row 10's
-creep. What it gives up: a drag whose reading dips twice inside the
-window is read as sudden and falls back on the anchor, as before the
-switch. With a zero allowance every epoch is off it and the mark is the
-rise alone. Nothing built: the user's word asked.
+Read off the sixteen lines it marks no close, where the quiet close
+would have sent a step the longer way on 7.9 % of the clean time. The
+lines are `cpiReplay`'s reading, printed to the metre, which holds the
+clocks at the host's P where the gate carries them free: the gate's own
+count is the one `latchReplay` prints now, the epochs from the arming
+to the latch on which the anchor carried the mark. One side, because
+with the repository's zero allowance every epoch counts, and the mark
+without the side would be the growth alone, one close in two; with it
+white noise marks about one close in a hundred per axis, and the
+harness, whose readings change side more often than white noise, one in
+11 000 over eight clean runs. All but one and not all, for the one
+epoch at zero inside row 10's creep. What it gives up: a drag whose
+reading is inside the allowance or on the other side on two epochs of
+the window, and one whose reading has levelled before the alarm, read
+as sudden and keep the anchor, as before the switch.
+
+Two forms were built and dropped on the way, both on an independent
+reading of the change before its commit. The side was first that of the
+latest epoch beyond the allowance: a creep whose last epoch sat on the
+other side then counted one epoch and went unmarked, where the same odd
+epoch in the middle left it marked, against the rule's own "all but
+one". The side is the one with more epochs now. And the growth was
+first read from the first and the last of the epochs beyond the
+allowance: a jump that falls, behind one small reading beyond the
+allowance, then reads as growth, 0.51 m at the first epoch and 0.54 m
+at the last on the harness while the fall between them runs from 1.1 m
+down. The two halves read it as it is, 0.85 m early and 0.66 m late.
+The same reading found the comments claiming more than the code did,
+four cases no assertion of the test would have caught, each shown by
+running the test against the fault put in on purpose, and two wrong
+printouts of `latchReplay`; all corrected, and the faults run again
+against the corrected test, which passes on the gate as it is and
+fails on each:
+
+| the fault put into the gate | where the test fails |
+|---|---|
+| the mark on any axis answers to a CPI alarm on any axis | part 5, the creep on north and the jump on east |
+| the mixed alarm flags in place of the CPI's own | part 5, the same with the separation alarming on north |
+| the mark never dropped | part 5, the creep that stops |
+| a return gives way to the older coast where the anchor is marked | part 7, the return with the anchor marked |
+| the side of the latest epoch in place of the side with more epochs | parts 0 and 5 |
+| the two end epochs in place of the two halves | parts 0, 1, 3, 4, 5 and 7 |
+| all but two epochs in place of all but one | part 5 |
+| the mark not cleared at the hand-back | parts 1 and 4 |
+
+Not run by the test: another `WINDOW_LENGTH`, other monitored axes,
+allowances that differ from axis to axis.
+
+Built in this form. `SPF_cpiMonitor` returns the count and the two
+means with a window's sum; `SPF_monitorPool` forms the mark at the
+close and reports the CPI's own alarm per axis; the gate keeps the mark
+in `sys.anchor.crept` and reads it in the latch branch; `info` and the
+log carry the mark and the read behind it; `latchReplay` and
+`matrixRow` print them. `tests/test_cpiAnchorBefore.m` is reworked: the
+steps of its boundary cases became creeps, the reading set epoch by
+epoch, since a step keeps the anchor now, and the mark and the read the
+gate logs are set against a second reading of the records in plain
+code; section 20 of `docs/HOST_DECISIONS.md` has the table of its
+cases. Built on the user's posting of the sixteen lines, which had been
+asked for together with the leave to build, and not on a yes in words:
+said to the user with the result.
 
 The user's answer on the second way: the host has a RAIM ahead of the
 spike filter, the ranges and range rates are built after it, and the

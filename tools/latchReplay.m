@@ -28,7 +28,17 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart, tCarry
 %   replay does not latch on the logged record, start it later with kStart, some minutes before the logged latch.
 %   A later latch of the run is read the same way, kStart after the hand-back before it.
 %   What is printed. The latch of the replay: its record and time, which detector alarmed and on which axis, and the
-%   coast the gate fell back on. Then a table read from the records alone, at the logged latch when a log is given
+%   coast the gate fell back on. With the CPI alarming, the read the choice between the anchor and the older coast is
+%   made on (CST_spfParam.CPI_ANCHOR_BEFORE): per axis, how many of the epochs of the anchor's own window, the CPI's
+%   last clean close, had the reading beyond the allowance on one side, the mean size of the reading over the earlier
+%   half of them and over the later half, and the mark that follows, crept with all but one epoch at most and the
+%   later above the earlier; the older coast is taken where the CPI alarms on an axis marked so. Where the replay was
+%   armed on the epoch before its latch only, the anchor is the one seeded at the arming, no window behind it, and
+%   the printout says so. And over the epochs of the replay from its arming to the latch, on how many the anchor
+%   carried the mark on each axis: with the switch on, a jump of the GNSS on the epoch after one of them, alarming on
+%   that axis, is sent back to the older coast as a drag is, where the separation holds a window of that age. These
+%   are the gate's own readings, the clocks carried as the gate carries them.
+%   Then a table read from the records alone, at the logged latch when a log is given
 %   and at the replay's otherwise: what a fall-back on each of the two coasts of a latch by the CPI takes out of the
 %   solution on the monitored position states and their velocity states. The anchor, the coast of the CPI's last clean
 %   close, WINDOW_LENGTH increments back; and the coast that started before the alarming window, 2 * WINDOW_LENGTH - 1
@@ -48,8 +58,13 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart, tCarry
 %   in the filter's last corrections. On a host whose output moves by the negative of a state increment the row reads
 %   as the older coast's nav minus the anchor coast's nav.
 %   res: latched, k and t (the record and time of the replay's first latch, NaN without), ssAlarm, cpiAlarm,
-%   alarmPerAxis, coast ('return', 'own', 'before', 'anchor', 'none'), anchorEpoch (the gate's stamp), correction
-%   [n x 1] (the gate's), armedSince (the record the replay was armed from at its latch), logLatch and logArmedSince
+%   alarmPerAxis, cpiAlarmPerAxis, coast ('return', 'own', 'before', 'anchor', 'none'), anchorEpoch (the gate's stamp),
+%   crept [1 x axes] (the mark the anchor carried at the latch), creepCount, creepEarly and creepLate [1 x axes] (the
+%   read of the anchor's window behind the mark, NaN where the anchor is a seed), armedEpochs (the epochs of the
+%   replay from its arming to the latch, the arming's own and the latch's left out) and markedEpochs [1 x axes] (those
+%   on which the anchor carried the mark), correction [n x 1] (the gate's), armedSince (the record the replay was
+%   armed from at its latch),
+%   logLatch and logArmedSince
 %   (the same of the logged run, NaN without a log or without a logged latch from kStart on), sameMargins (the
 %   replay's margins at the latch are the logged ones), kRead (the record the table is read at), kAnchor and kBefore
 %   (the records the two coasts start on), takesAnchor and takesBefore [n x 1] (NaN where the records do not give it),
@@ -101,29 +116,39 @@ if isfinite(logLatch), kStop = min(K, logLatch); end
 
 % the gate over the records
 sys = STRUCT_SPF.zeroSys;  started = false;  armedSince = NaN;
-latched = false;  kL = NaN;  tel = [];
+latched = false;  kL = NaN;  tel = [];  telPrev = [];
+markAt = false(K, numel(axes));  armedAt = false(K, 1);       % the mark the anchor carried after each epoch from the arming to the latch
 for k = kStart:kStop
     r = recAt(spfMeasLog, k);  pt = recAt(propTelLog, k);
     if ~recordUsable(r, pt)
-        started = false;  armedSince = NaN;
+        started = false;  armedSince = NaN;  tel = [];
+        markAt(:) = false;  armedAt(:) = false;               % the gate starts again: the count with it
         continue
     end
     if ~started
         sys = STRUCT_SPF.zeroSys;  sys.coastCov = r.postCov;  started = true;
     end
+    telPrev = tel;
     [sys, tel] = SPF_protectedNav(sys, r, pt, k);
+    armedNow = false;
     if tel.info.armed
-        if ~isfinite(armedSince), armedSince = k; end
+        if ~isfinite(armedSince), armedSince = k;  armedNow = true; end
     else
         armedSince = NaN;
+        markAt(:) = false;  armedAt(:) = false;               % back in the warm-up: the count starts again with the arming
     end
     if tel.info.eventLatched
         latched = true;  kL = k;
         break
     end
+    if tel.info.armed && ~armedNow && (double(tel.info.mode) == double(CST_spfMode.NOMINAL)) && isfield(tel.info, 'anchorCrept')
+        armedAt(k) = true;  markAt(k, :) = logical(tel.info.anchorCrept(1:numel(axes)));   % the arming epoch itself seeds the anchor: left out
+    end
 end
 
 res = struct('latched', latched, 'k', kL, 't', NaN, 'ssAlarm', false, 'cpiAlarm', false, 'alarmPerAxis', false(1, numel(axes)), ...
+    'cpiAlarmPerAxis', false(1, numel(axes)), 'crept', false(1, numel(axes)), 'creepCount', NaN(1, numel(axes)), ...
+    'creepEarly', NaN(1, numel(axes)), 'creepLate', NaN(1, numel(axes)), 'armedEpochs', sum(armedAt), 'markedEpochs', sum(markAt, 1), ...
     'coast', 'none', 'anchorEpoch', NaN, 'correction', NaN(n, 1), 'armedSince', armedSince, 'logLatch', logLatch, ...
     'logArmedSince', logArmedSince, 'sameMargins', false, 'kRead', NaN, 'kAnchor', NaN, 'kBefore', NaN, ...
     'takesAnchor', NaN(n, 1), 'takesBefore', NaN(n, 1), 'anchorKeeps', NaN(n, 1), ...
@@ -150,7 +175,64 @@ if latched
     fprintf('   first latch on record %d, %.2f s, armed since record %d: the separation alarmed %d, the CPI alarmed %d, on the axes%s\n', ...
         kL, res.t, armedSince, res.ssAlarm, res.cpiAlarm, axisList(res.alarmPerAxis));
     fprintf('   margins there, alarm above 1: separation%s, CPI%s\n', sprintf(' %.2f', info.ssRatio), sprintf(' %.2f', info.cpiRatio));
+    if res.cpiAlarm && isfield(info, 'anchorCrept')
+        % the read the choice between the anchor and the older coast is made on: the anchor's own window
+        res.cpiAlarmPerAxis = double(info.cpiRatio(1:numel(axes))) > 1;  res.cpiAlarmPerAxis = res.cpiAlarmPerAxis(:)';
+        res.crept = logical(info.anchorCrept(1:numel(axes)));  res.crept = res.crept(:)';
+        % the anchor is a clean close of the epoch before the latch where the replay was armed before that epoch; armed on
+        % that epoch only, it is the seed of the arming
+        fromClose = ~isempty(telPrev) && isfield(telPrev.info, 'cpiCreepCount') && isfinite(armedSince) && (armedSince < kL - 1);
+        if fromClose
+            res.creepCount = double(telPrev.info.cpiCreepCount(1:numel(axes)));  res.creepCount = res.creepCount(:)';
+            res.creepEarly = double(telPrev.info.cpiCreepEarly(1:numel(axes)));  res.creepEarly = res.creepEarly(:)';
+            res.creepLate  = double(telPrev.info.cpiCreepLate(1:numel(axes)));   res.creepLate  = res.creepLate(:)';
+            fprintf('   did the CPI''s alarm creep up? The %d epochs before the latch, the window of the anchor, the gate''s own reading:\n', nCpi);
+        else
+            fprintf('   did the CPI''s alarm creep up? The anchor at this latch is the one seeded at the arming, no window behind it:\n');
+        end
+        for a = 1:numel(axes)
+            if res.crept(a), markText = 'crept'; else, markText = 'not crept'; end
+            if res.cpiAlarmPerAxis(a), alarmText = 'the CPI alarms on it'; else, alarmText = 'no CPI alarm on it'; end
+            if ~isfinite(res.creepCount(a))
+                fprintf('      %s: no read; %s; %s\n', axisName(a), markText, alarmText);
+            elseif res.creepCount(a) < 0.5
+                fprintf('      %s: beyond the allowance on none of them; %s; %s\n', axisName(a), markText, alarmText);
+            else
+                fprintf('      %s: beyond the allowance, on one side, on %d of them, %.1f m on average over the earlier half and %.1f m over the later; %s; %s\n', ...
+                    axisName(a), res.creepCount(a), res.creepEarly(a), res.creepLate(a), markText, alarmText);
+            end
+        end
+        if double(CST_spfParam.CPI_ANCHOR_BEFORE)
+            if any(res.crept & res.cpiAlarmPerAxis)
+                fprintf('      it crept up: the older coast is the one to take, where the separation holds a window of that age opened while armed\n');
+            else
+                fprintf('      it did not creep up: the anchor is the one to take\n');
+            end
+        else
+            fprintf('      CPI_ANCHOR_BEFORE is off: the anchor whatever the read\n');
+        end
+    end
     fprintf('   the gate fell back on %s\n', coastText);
+    if strcmp(res.coast, 'anchor') && double(CST_spfParam.CPI_ANCHOR_BEFORE) && any(res.crept & res.cpiAlarmPerAxis)
+        fprintf('   the alarm crept up and the anchor served all the same: armed %d epochs before the latch, the replay holds no window\n', kL - armedSince);
+        fprintf('   %d epochs old that opened while armed, or the separation''s bank is shorter than that\n', 2 * nCpi);
+    end
+    if isfield(info, 'anchorCrept')
+        fprintf('   over the %d epochs of the replay from its arming to the latch the anchor carried the mark on%s\n', res.armedEpochs, markList(res.markedEpochs));
+        for a = 1:numel(axes)
+            if res.markedEpochs(a) > 0
+                fprintf('      %s, the epochs marked: %s\n', axisName(a), runList(markAt(:, a), tKf));
+            end
+        end
+        if any(res.markedEpochs > 0)
+            if double(CST_spfParam.CPI_ANCHOR_BEFORE)
+                fprintf('      a jump of the GNSS on the epoch after one of them, alarming on that axis, is sent back to the older coast as a drag\n');
+                fprintf('      is, where the separation holds a window of that age opened while armed\n');
+            else
+                fprintf('      CPI_ANCHOR_BEFORE is off: the mark changes nothing\n');
+            end
+        end
+    end
     if sameLatch
         if isfield(spfLog, 'ssRatio') && isfield(spfLog, 'cpiRatio')
             res.sameMargins = max(abs([double(spfLog.ssRatio(kL, :)) - double(info.ssRatio(:))', double(spfLog.cpiRatio(kL, :)) - double(info.cpiRatio(:))'])) < 1e-6;
@@ -267,6 +349,31 @@ else
     end
     if ok, sep = acc; end
 end
+end
+
+function [txt] = axisName(i)
+% the name of monitored axis i
+names = {'N', 'E', 'D'};
+if i <= numel(names), txt = names{i}; else, txt = sprintf('%d', i); end
+end
+
+function [txt] = markList(counts)
+% the count of marked epochs per axis, by name
+txt = '';
+for i = 1:numel(counts)
+    txt = [txt sprintf(' %s %d', axisName(i), counts(i))]; %#ok<AGROW>
+    if i < numel(counts), txt = [txt ',']; end %#ok<AGROW>
+end
+end
+
+function [txt] = runList(flags, tKf)
+% the runs of marked epochs: the time of the first epoch of each and its length in epochs, twelve at the most
+d = diff([false; flags(:); false]);  first = find(d > 0);  len = find(d < 0) - first;
+txt = '';
+for i = 1:min(numel(first), 12)
+    txt = [txt sprintf(' %.2f s (%d)', tKf(first(i)), len(i))]; %#ok<AGROW>
+end
+if numel(first) > 12, txt = [txt sprintf(' and %d more', numel(first) - 12)]; end
 end
 
 function [txt] = axisList(flags)

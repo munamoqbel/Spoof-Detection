@@ -9,8 +9,9 @@
 %              on the anchor or, with CST_spfParam.SS_ANCHOR_OWN, when the
 %              separation alone alarms on a window that opened before the
 %              anchor's, on that window's own coast, or, with
-%              CST_spfParam.CPI_ANCHOR_BEFORE, when the CPI alarms, on the
-%              coast that started before its alarming window.
+%              CST_spfParam.CPI_ANCHOR_BEFORE, when the CPI alarms on an
+%              axis its last clean close is marked crept on, on the coast
+%              that started before its alarming window.
 %   COAST      host does NOT update its operational KF (100 Hz extrapolation
 %              makes it the INS-only coast); the update is still computed
 %              on a scratch copy to feed y, S here; re-validation counts
@@ -120,6 +121,9 @@ switch sys.mode
             info.ssSeparation       = report.ssSeparation;
             info.ssSigma            = report.ssSigma;
             info.cpiRatio           = report.cpiRatio;
+            info.cpiCreepCount      = report.cpiCreepCount;
+            info.cpiCreepEarly      = report.cpiCreepEarly;
+            info.cpiCreepLate       = report.cpiCreepLate;
             info.solveFault         = report.solveFault;
             if (report.anyAlarm)
                 sys.armCount = 0;                     % a shadow alarm: restart
@@ -160,11 +164,11 @@ switch sys.mode
                 ssAnchorMaxAge = min(sys.nominalRun + 1.0, double(CST_spfParam.MAX_ANCHOR_AGE) + 1.0);
             end % ELSE: the anchor alone
             %         The coast a latch with the CPI alarming may fall back on
-            %         (CST_spfParam.CPI_ANCHOR_BEFORE): the separation window that
-            %         opened when the last CPI window that closed before the
-            %         alarming one opened, 2 * WINDOW_LENGTH epochs old with its
-            %         open counted, under the same condition: opened on a solution
-            %         the armed monitors were watching
+            %         when its alarm crept up (CST_spfParam.CPI_ANCHOR_BEFORE):
+            %         the separation window that opened when the last CPI window
+            %         that closed before the alarming one opened, 2 * WINDOW_LENGTH
+            %         epochs old with its open counted, under the same condition:
+            %         opened on a solution the armed monitors were watching
             cpiAnchorAge = 0.0;
             if (CST_spfParam.CPI_ANCHOR_BEFORE)
                 beforeAge = 2.0 * double(CST_spfParam.WINDOW_LENGTH);
@@ -195,15 +199,20 @@ switch sys.mode
             info.ssSeparation       = report.ssSeparation;
             info.ssSigma            = report.ssSigma;
             info.cpiRatio           = report.cpiRatio;
+            info.cpiCreepCount      = report.cpiCreepCount;
+            info.cpiCreepEarly      = report.cpiCreepEarly;
+            info.cpiCreepLate       = report.cpiCreepLate;
 
             % ---- 3. refresh anchor (only on alarm-free epochs, so the
-            %         anchor always ends strictly before detection) ----
+            %         anchor always ends strictly before detection); the
+            %         mark of its window goes with it ----
             if (report.cleanCloseFound) && (~report.anyAlarm)
                 sys.anchor.valid      = true;
                 sys.anchor.separation = report.cleanCloseSeparation;   % already at 'now'
                 sys.anchor.covariance = report.cleanCloseCovar;
                 sys.anchor.epoch      = uint32(epoch);
-            end
+                sys.anchor.crept      = report.cleanCloseCrept;
+            end % ELSE: no window closed clean on this epoch, or an alarm: the anchor and its mark stand
 
             % ---- 4. latch on any alarm, else open the next window ----
             if (report.anyAlarm)
@@ -223,6 +232,14 @@ switch sys.mode
                     refSep = kfIncrement;                          % no anchor: the nav before this update
                 end
                 [isReturn, jLong, info] = SPF_returnCheck(sys.longCoast, kfMeas, kfIncrement, refSep, info);
+                % did the CPI's alarm creep up? It alarms on an axis the
+                % anchor's own window, its last clean close, is marked crept on
+                creptOnAlarm = false;
+                for idx = 1:numel(CST_spfParam.MONITORED_AXES)
+                    if (sys.anchor.crept(idx)) && (report.cpiAlarmPerAxis(idx))
+                        creptOnAlarm = true;
+                    end % ELSE: no CPI alarm on that axis, or its window did not creep
+                end
 
                 if (isReturn)
                     % back to the long coast, velocity included (the ramp's
@@ -249,10 +266,11 @@ switch sys.mode
                     % the alarming window held). Every state goes back with it,
                     % as on a return. With the CPI alarming too the event is in
                     % the last innovations and the coast for it is the anchor,
-                    % or the one from before the CPI's window in the branch
-                    % below: at the end of a followed drag the older coasts ride
-                    % the drag. With the separation's window no longer than the
-                    % CPI's no window is old enough and the branch is never taken
+                    % or, where that alarm crept up, the one from before the
+                    % CPI's window in the branch below: at the end of a followed
+                    % drag the older coasts ride the drag. With the separation's
+                    % window no longer than the CPI's no window is old enough
+                    % and the branch is never taken
                     applyCorrection       = true;
                     correction            = -report.ssAnchorSeparation;
                     navState              = kfMeas.postState + correction;   % operational x+ - separation
@@ -260,22 +278,31 @@ switch sys.mode
                     info.eventAnchorEpoch = uint32(epoch) - uint32(report.ssAnchorAge - 1.0);   % the epoch the window opened
                     info.eventOwnAnchor   = true;
                     sys.longCoast         = SPF_longCoastShift(sys.longCoast, correction);
-                elseif (report.cpiAlarm) && (report.cpiAnchorFound)
-                    % a latch with the CPI alarming: fall back on the coast that
-                    % started before the alarming window (CST_spfParam.CPI_ANCHOR_BEFORE).
-                    % The windows slide by one epoch, so the anchor, the CPI's
-                    % last clean close, shares all but one of its innovations
-                    % with the window that alarms. For a jump it started before
-                    % the jump all the same. For a drag that takes longer than a
-                    % window to alarm it started inside the drag and has
-                    % inherited a part of the drag's velocity, which the hold
-                    % then keeps (measured: a 3 m/s drag latched after 11.4 s,
-                    % the anchor 6.4 s inside it, the nav 22 m off when the drag
-                    % ended and the clean GNSS refused to the hold limit). The
-                    % coast taken here is the one of the last window that closed
-                    % before the alarming one opened: it shares no innovation
-                    % with it, the article's clean batch before the batch that
-                    % alarms. Every state goes back with it
+                elseif (report.cpiAlarm) && (report.cpiAnchorFound) && (creptOnAlarm)
+                    % a latch with the CPI alarming where its alarm crept up:
+                    % fall back on the coast that started before the alarming
+                    % window (CST_spfParam.CPI_ANCHOR_BEFORE). The windows slide
+                    % by one epoch, so the anchor, the CPI's last clean close,
+                    % shares all but one of its innovations with the window
+                    % that alarms. For a jump it started before the jump all
+                    % the same, and it is the better coast of the two: the
+                    % older one lacks the filter's last corrections, and what
+                    % they are worth grows through the hold (measured on a
+                    % step: 5 to 8 m at the end of a 100 s hold). For a drag
+                    % that takes longer than a window to alarm the anchor
+                    % started inside the drag and has inherited a part of the
+                    % drag's velocity, which the hold then keeps (measured: a
+                    % 3 m/s drag latched after 11.4 s, the anchor 6.4 s inside
+                    % it, the nav 22 m off when the drag ended and the clean
+                    % GNSS refused to the hold limit). The mark tells the two
+                    % apart: the anchor's own window read the drag on its way,
+                    % the reading beyond the allowance on one side on all its
+                    % epochs but one at most and larger late than early
+                    % (SPF_monitorPool). The coast taken here is the one of the
+                    % last window that closed before the alarming one opened:
+                    % it shares no innovation with it, the article's clean
+                    % batch before the batch that alarms. Every state goes
+                    % back with it
                     applyCorrection        = true;
                     correction             = -report.cpiAnchorSeparation;
                     navState               = kfMeas.postState + correction;   % operational x+ - separation
@@ -405,6 +432,9 @@ switch sys.mode
         [sys.pool, report] = SPF_monitorPool(sys.pool, kfMeasCoast, propTel, 0.0, 0.0);
         sys.pool = STRUCT_SPF.openCpiWindow(sys.pool, kfMeasCoast);
         info.cpiRatio   = report.cpiRatio;             % the CPI against the coast, logged through the coast
+        info.cpiCreepCount = report.cpiCreepCount;     % and its creep read, the reading being the GNSS against the coast
+        info.cpiCreepEarly = report.cpiCreepEarly;
+        info.cpiCreepLate  = report.cpiCreepLate;
         info.solveFault = info.solveFault || report.solveFault;
         quiet = (~report.cpiAlarm) || holdExpired;     % past the hold limit the paper's chi-square alone decides
 
@@ -475,6 +505,9 @@ switch sys.mode
         info.ssSeparation       = report.ssSeparation;
         info.ssSigma            = report.ssSigma;
         info.cpiRatio           = report.cpiRatio;
+        info.cpiCreepCount      = report.cpiCreepCount;
+        info.cpiCreepEarly      = report.cpiCreepEarly;
+        info.cpiCreepLate       = report.cpiCreepLate;
         % probation windows never refresh the anchor: the trial is not
         % yet trusted, so report.cleanClose* is deliberately ignored.
 
@@ -514,6 +547,7 @@ switch sys.mode
                 sys.anchor.separation = zeros(numStates, 1);
                 sys.anchor.covariance = kfMeas.postCov;
                 sys.anchor.epoch      = uint32(epoch);
+                sys.anchor.crept      = false(1, 3);       % a seed: no window behind it
                 sys.longCoast         = STRUCT_SPF.zeroLongCoast;
                 sys.sigmaLatch        = zeros(numStates, 1);
 
@@ -546,6 +580,7 @@ info.coastEpochs    = sys.coastCount;    % time-in-coast (COAST + PROBATION), ep
 info.numMeasClamped = kfMeas.numMeasClamped;
 [info.longSeparation, info.longSigma, info.longAge] = SPF_longCoastRead(sys.longCoast, uint32(epoch));   % the oldest long coast as telemetry
 info.armed          = sys.armed;
+info.anchorCrept    = sys.anchor.crept;  % the mark the anchor carries; on a latch epoch the one the coast was chosen on
 % protective-reset arbitration: while the gate is armed, a GNSS-vs-INS
 % discrepancy is the gate's to judge, it alarms and holds or there is none,
 % and the host must not reset on it. Armed, and not only holding or alarming

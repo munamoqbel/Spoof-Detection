@@ -17,6 +17,13 @@ spfLog.ssRatio     = zeros(numEpochs, 3);        % |d| / (k_FA sigma_SS), alarm 
 spfLog.ssSep       = zeros(numEpochs, 3);        % d of the window with the largest SS margin per axis [m]
 spfLog.ssSig       = zeros(numEpochs, 3);        % its sigma_SS [m]: a clean run's largest |d| is the host's B (NOMINAL_BIAS)
 spfLog.cpiRatio    = zeros(numEpochs, 3);        % q / T_N of windows closed this epoch, alarm at > 1
+spfLog.creepCount  = NaN(numEpochs, 3);          % of the CPI window closed this epoch: its epochs with the reading beyond the allowance
+                                                 % on the side that holds more of them; NaN where the gate gave no such read
+spfLog.creepEarly  = NaN(numEpochs, 3);          % m: the mean size of the reading over the earlier half of them
+spfLog.creepLate   = NaN(numEpochs, 3);          % m: and over the later half; the window is marked crept with all but one epoch
+                                                 % at most and the later above the earlier
+spfLog.anchorCrept = false(numEpochs, 3);        % the mark the anchor carries after this epoch; on a latch epoch the one the coast
+                                                 % was chosen on (CST_spfParam.CPI_ANCHOR_BEFORE)
 spfLog.pl          = zeros(numEpochs, 1);        % max protection level [m]
 spfLog.sigmaPos    = zeros(numEpochs, 3);        % sqrt(P+) on MONITORED_AXES [m] (host covariance honesty check)
 spfLog.qReval      = zeros(numEpochs, 1);

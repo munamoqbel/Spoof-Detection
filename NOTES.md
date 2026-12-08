@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's printout of the reading through every long clean spell, `cpiReplay` over 100 to 1290 s and one line per spell from the log, and the user's word on the build: section 8. Row 3 is held | read whether the clean spells shrink or wander where the drag grew. Then the rule built at the gate, the quiet close, with the user's trend if the spells bear it out: one stamp, or the stamp and the last readings; its test, the suite, the deploy copies; the replays of rows 10 and 12, which name the coast without a run; row 3. The other way, the dropped rows handed to the gate, is set aside on the user's answer: section 8 |
+| the user's word on building the rule with the trend, put to the user after the reading of the sixteen clean spells: section 8. Row 3 is held | on a yes: `SPF_cpiMonitor` gives, with a window's sum, the count of its epochs off the allowance and the reading at its first and last epoch; a clean close is marked crept on an axis where all but one of its epochs were off the allowance and the reading ended above where it started; the mark is kept with the anchor; a latch with the CPI alarming on that axis takes the coast from before the window, any other the anchor. The test reworked with drags that creep in place of steps at the arming and the hand-back, a step out of quiet data, a step after a clean spell that shrinks, a drag with one dip and with two; the suite, the deploy copies; the replays of rows 10 and 12; row 3 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -1444,6 +1444,60 @@ sooner, and the published anchor serves. Its risk is the spikes the
 filter is there for, which would reach the gate: a clean run says, and
 `SPF_rowScreen` exists for it. It is the host's code and the user's
 call; asked first whether such a row can be built there at all.
+
+The sixteen long clean spells, from the user's printout: the reading on
+the busiest axis, epoch by epoch, as `cpiReplay` reads it.
+
+| spell | axis | the reading, sizes in m |
+|---|---|---|
+| 82 s | D | 3, 11, 16, 17, 16, 18, 17, then 9, 5, 0: a rise over two epochs, a flat top, a fall. Six seconds after the arming |
+| 104 s | D | 3.5, 7, 9, 13, then 10, 7, 4, 1: a rise over four epochs and a fall |
+| 221 s | D | 5, 4, 3, 3, 2: a jump and a fall |
+| 470 s, 486 s | N, D | signs flipping from epoch to epoch, 6 to 17 m, then quiet |
+| 556 s | N | one epoch at 14, quiet, then 13, 12 with flips, then 9 falling to 3 over 17 epochs |
+| 663, 678, 820, 1235 s | E | a jump to 9 to 11 in one epoch, then falling evenly to zero over 10 to 15 epochs |
+| 798, 939, 967, 1254 s | E | 12 to 13 flipping with 3 to 5 of the other sign for 1 to 6 s, then falling evenly |
+| 1163 s | E | single epochs at 12 to 15 every few epochs, 1 to 3 between them, no fall |
+| 1179 s | E | the same for 23 s, then 14 held and falling evenly to 5 over 20 epochs: 13 epochs in a row beyond the allowance, the longest of the record |
+
+Every one is a jump of 9 to 17 m within one epoch, flipping or not, and
+then a fall as the filter catches up. `cpiReplay`'s detail of the last
+one shows where the jump comes from: the set of range rows alternates
+between seven and six per system and eight and five, and the reading on
+E is 14 m on the one set and 5 m of the other sign on the other. One
+satellite coming and going moves the reading by 19 m. A matter of the
+receiver's rows on clean data, the host's; it is also what the
+allowance of the CPI is paying for.
+
+None climbs the way the drag did. The two that rise at all are the
+start transients on D, over two and four epochs, and they are off the
+allowance for seven epochs and four. So the user's idea holds on the
+whole clean record: beyond the allowance epoch after epoch and still
+rising is what a drag does and nothing clean here does.
+
+The rule put to the user, in place of the quiet close. At each clean
+close of a CPI window, per axis: crept, where all but one of the
+window's epochs were off the allowance and the reading at its last
+epoch is above the one at its first. The mark stays with the anchor
+that close makes. At a latch with the CPI alarming on an axis the
+anchor is marked crept on, the coast from before the window; else the
+anchor.
+
+| case | the ten epochs before the alarm | the fall-back |
+|---|---|---|
+| row 10 | off the allowance on all ten, 11 m rising to 23 m | 9.5 s back |
+| row 12 | quiet | the anchor |
+| a step after a clean spell | flipping, or falling: the one run of 13 epochs off the allowance falls | the anchor |
+
+On this record it misreads no step, where the quiet close misread on
+7.9 % of the clean time; read from `cpiReplay`'s reading, which holds
+the clocks at the host's P where the gate carries them free, so the
+gate's own count is still to be seen on the replay of the built rule.
+All but one and not all, for the one epoch at zero inside row 10's
+creep. What it gives up: a drag whose reading dips twice inside the
+window is read as sudden and falls back on the anchor, as before the
+switch. With a zero allowance every epoch is off it and the mark is the
+rise alone. Nothing built: the user's word asked.
 
 The user's answer on the second way: the host has a RAIM ahead of the
 spike filter, the ranges and range rates are built after it, and the

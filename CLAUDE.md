@@ -47,3 +47,10 @@ end of each session. Keep it current when a session ends.
   em-dashes. One change per run. No mechanism without a measured need.
   Constants are never fitted to a trajectory. Follow the article where it
   benefits the gate. Say plainly when an earlier reading was wrong.
+- Nothing is built on a proposal before the user says yes in words. A
+  question left unanswered is not a yes, and neither is data the user
+  sends in reply: the user talks an idea through before time goes into
+  building it. What the user asks for directly is done.
+- A tool prints sections of short lines and tables that the eye can
+  follow in the command window, not paragraphs. Explanations go into the
+  tool's help text.

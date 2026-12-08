@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's replays of rows 10 and 12 with `latchReplay`, no run, on the host's files of the commit that narrowed the switch: the four gate files of `deploy/` that changed, `SPF_cpiMonitor.m`, `SPF_monitorPool.m`, `SPF_protectedNav.m` and `STRUCT_SPF.m`, and the tools `latchReplay.m`, `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m`; the host's own constants file stays as it is, no constant is new. And the user's word on keeping the rule: it was built on the sixteen lines the user posted, which had been asked for together with the leave to build, not on a yes in words. Row 3 is held until the replays are read | expected: row 10 marked crept on E and sent to the older coast, row 12 not marked and on the anchor; and for each, the count of armed epochs before the latch on which the anchor carried the mark, the gate's own measure on twenty minutes of clean data, none by the replay of the reading. If the gate's own reading does not mark row 10's window, or marks many clean epochs, the rule is looked at again before any run: section 8. Then row 3 |
+| the user's discussion of the rule with the trend. It was built without the user's yes: the user had posted the sixteen lines and wanted to talk the idea through first, with thoughts and questions that the build ran ahead of. The rule stands in the branch as the commit that narrowed the switch; it is changed or taken out as that discussion ends, and nothing more is built on it meanwhile. Standing rule since, in `CLAUDE.md`: nothing is built on a proposal before a yes in words. Row 3 is held | the user's thoughts and questions first. Then, if the rule stays, the replays of rows 10 and 12 with `latchReplay`, no run, on the host's files of that commit: the four gate files of `deploy/` that changed, `SPF_cpiMonitor.m`, `SPF_monitorPool.m`, `SPF_protectedNav.m` and `STRUCT_SPF.m`, and the tools `latchReplay.m`, `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m`; the host's own constants file stays as it is, no constant is new. Expected: row 10 marked crept on E and sent to the older coast, row 12 not marked and on the anchor; and for each, the count of epochs from the arming to the latch on which the anchor carried the mark, the gate's own measure on twenty minutes of clean data, none by the replay of the reading. If the gate's own reading does not mark row 10's window, or marks many clean epochs, the rule is looked at again before any run: section 8. Then row 3 |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Row 12 ran on the anchor; its replay is in section 8, and whether it is run again waits on the carry | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -531,6 +531,17 @@ Host-side, for the user:
   the mark never dropped, and a return giving way to the older coast.
   Each needed a run the test did not have. A test of a rule is run
   against the rule broken, one fault at a time, before it is trusted.
+- The rule was built on the user's posting of data that had been asked
+  for in the same message as the leave to build. The user had not said
+  yes and wanted to talk the idea through first; with the build done,
+  their thoughts and questions had lost their place. The user's word:
+  wait for the confirmation. A proposal is built on a yes in words; a
+  question left unanswered, or answered with data, is not one. It is in
+  `CLAUDE.md` now.
+- `latchReplay` printed its result as paragraphs, and the user could
+  not read it in the command window. A tool prints sections of short
+  lines and tables; what explains them goes into its help text. Also in
+  `CLAUDE.md`.
 
 ## 7. The session's environment
 
@@ -1597,7 +1608,13 @@ gate logs are set against a second reading of the records in plain
 code; section 20 of `docs/HOST_DECISIONS.md` has the table of its
 cases. Built on the user's posting of the sixteen lines, which had been
 asked for together with the leave to build, and not on a yes in words:
-said to the user with the result.
+said to the user with the result. The user's answer: no yes had been
+given, and the idea was to be talked through before any building; the
+thoughts and questions the user had are still to come. The build stands
+in the branch for that discussion and nothing more goes onto it before
+it. `latchReplay` prints sections of short lines and tables since, on
+the user's word that its paragraphs were hard to read in the command
+window; what explains the tables is in its help.
 
 The user's answer on the second way: the host has a RAIM ahead of the
 spike filter, the ranges and range rates are built after it, and the

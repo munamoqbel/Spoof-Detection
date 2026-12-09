@@ -9,8 +9,9 @@ function test_matrixRow()
 % in COAST up to the hold limit: the latch epoch, the trial's and a veto epoch left out, the epoch a probation opens
 % on read, on the synthetic log and on the gate's own. And the printout itself: a head for every section in its
 % order, the heads of the columns, the numbers of the run in the lines and the columns of the tables, the course by
-% the mode each line was run in, no line longer than 120 characters. Run from the repo root (MATLAB, or Octave with
-% tools/octave_shim).
+% the mode each line was run in, no line longer than 120 characters. The re-latches, each with the hold it started:
+% the spoof's end after a hand-back into the spoof, a latch inside the spoof, a hold still open, a return, and more
+% than the three printed. Run from the repo root (MATLAB, or Octave with tools/octave_shim).
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));
 K = 400;  tKf = 0.5 * (0:K-1)';
@@ -260,6 +261,48 @@ okShape = okShape && has(txtZ, 'verdict\s+latched at the spoof''s end, no hold w
     && has(txtD, '- land: where the GNSS lands from the long INS coast, m\n') ...
     && longest(txtZ) <= 120 && longest(txtY) <= 120;
 fprintf('the printout in sections of short lines and tables, the numbers of the run in them, no line over %d characters: %s\n', longest(txt7), pf(okShape));
+% the re-latches, each with the hold it started. A second latch at 162.5 s with its probation at 170 s and its
+% hand-back at 179 s, on a nav that stays on the spoofed position until then. With the spoof ending at 160 s the first
+% hand-back, 139 s, was into the spoof and the re-latch 2.5 s after tOff is the spoof's end; with the spoof on to 170 s
+% it is a latch inside the spoof and no such line is printed; cut at 173 s its hold is still open, the veto of 174.5 s
+% beyond the cut; read by the gate as a return it takes the long INS coast. Four re-latches print three and name the
+% fourth. No re-latch, no section
+LQ = L;  LQ.evReturn = [];  LQ.evLatch = [100 206 326];  LQ.mode(326:340) = 2;  LQ.mode(341:358) = 3;
+LQ.evProbStart = [106 261 341];  LQ.evHandback = [110 279 359];  LQ.evVeto = [240 350];
+LQ.cpiAlarm(326) = true;  LQ.alarmAxis(326, 1) = true;  LQ.cpiRatio(326, :) = [1.12 0.2 0.3];
+errQ = 2 + 20 * min(max((t - 100) / 3, 0), 1) .* (t < 179);                 % on the spoofed position to the second hand-back
+runQ = run;  runQ.navPos(:, 1) = lat0 + errQ / (Rm + h0);
+scn5 = struct('kind', 'step', 'tOn', 100, 'tOff', 170, 'size', 20, 'dirNed', [1 0 0]);
+LT = LQ;  LT.evReturn = 326;  LT.returnWander(326) = 25;  LT.returnLanding(326) = 2;  LT.returnYardstick(326) = 15;
+LM = L;  LM.evReturn = [];  LM.evLatch = [100 206 300 310 320 330];
+rQ = [];
+txtQ1 = evalc('rQ = matrixRow(LQ, tKf, runQ, scn3, ''the spoof''''s end'');');  fprintf('%s', txtQ1);
+txtQ2 = evalc('matrixRow(LQ, tKf, runQ, scn5, ''a latch inside the spoof'');');
+txtQ3 = evalc('matrixRow(LQ, tKf, runQ, scn3, ''a re-latch still open'', 173);');
+txtQ4 = evalc('matrixRow(LT, tKf, [], scn3, ''a re-latch read as a return'');');
+txtQ5 = evalc('matrixRow(LM, tKf, [], scn, ''four re-latches'');');
+iRe = strfind(txtQ1, sprintf('\nTHE RE-LATCHES'));  iNav = strfind(txtQ1, sprintf('\nTHE NAV ERROR'));  iFa = strfind(txtQ1, sprintf('\nFALSE ALARMS AND FAULTS'));
+okRe = numel(iRe) == 1 && numel(iNav) == 1 && numel(iFa) == 1 && iNav < iRe && iRe < iFa ...   % one section, between the nav error and the false alarms
+    && rQ.nRelatch == 1 && rQ.falseAlarms == 1 && abs(rQ.handbackDelay - (139 - 160)) < 1e-9 ...
+    && has(txtQ1, 're-latches\s+1, at 162\.50 s\n') ...
+    && has(txtQ1, 'THE RE-LATCHES[^\n]*\n\s+time\s+162\.50 s, 2\.5 s after tOff\n\s+hold before it\s+handed back at 139\.00 s, 21\.0 s BEFORE tOff\n') ...
+    && has(txtQ1, 'what it is\s+the spoof''s end: the GNSS stepped back while the nav stood on the spoofed position\n\s+alarmed\s+CPI on N, at ratio 1\.12\n') ...
+    && has(txtQ1, 'ratio 1\.12\n\s+coast taken\s+the anchor\n\s+first probation\s+170\.00 s, 10\.0 s after tOff\n\s+vetoes\s+1\n') ...   % no return check there: no reading
+    && has(txtQ1, 'vetoes\s+1\n\s+hand-back\s+179\.00 s, 19\.0 s after tOff\n\s+latch to hand-back\s+16\.5 s\n') ...
+    && has(txtQ1, 'nav error at the latch\s+\+20\.0\s+0\.0\s+0\.0\n\s+nav error at hand-back\s+\+19\.8\s+0\.0\s+0\.0\n') ...
+    && has(txtQ1, 'THE HOLD\n\s+latch to hand-back\s+36\.5 s\n[^\n]*\n\s+vetoes\s+1\n') ...        % the first hold keeps its own veto, the one at 120 s
+    && has(txtQ2, 'time\s+162\.50 s, 7\.5 s BEFORE tOff\n\s+hold before it\s+handed back at 139\.00 s, 31\.0 s BEFORE tOff\n\s+alarmed') ...
+    && ~has(txtQ2, 'what it is') && has(txtQ2, 'hand-back\s+179\.00 s, 9\.0 s after tOff\n\s+latch to hand-back\s+16\.5 s\n') ...
+    && has(txtQ3, 'first probation\s+170\.00 s, 10\.0 s after tOff\n\s+vetoes\s+0\n\s+hand-back\s+none by the end of the records, 13\.0 s after tOff\n') ...
+    && has(txtQ3, 'latch to the end\s+10\.5 s, the hold still open\n\s+N\s+E\s+D\n\s+nav error at the latch\s+\+20\.0\s+0\.0\s+0\.0\n\nFALSE') ...
+    && has(txtQ4, 'alarmed\s+CPI on N, at ratio 1\.12\n\s+read as\s+a return\n\s+coast taken\s+the long INS coast: the nav corrected back to it\n') ...
+    && ~has(txtQ4, 'nav error at') ...                                                  % no run given
+    && has(txtQ5, 're-latches\s+4, at 149\.50 s 154\.50 s 159\.50 s 164\.50 s\n') && numel(strfind(txtQ5, 'hold before it')) == 3 ...
+    && has(txtQ5, 'time\s+159\.50 s, 29\.5 s after tOff\n[^\n]*\n\s+alarmed[^\n]*\n\s+coast taken[^\n]*\n\s+first probation\s+none\n') ...
+    && has(txtQ5, '- and 1 more, at 164\.50 s\n') && ~has(txtQ5, 'what it is') ...     % the hold before them ended after tOff
+    && ~has(txt7, 'THE RE-LATCHES') && has(txt7, 're-latches\s+none\n') ...
+    && longest(txtQ1) <= 120 && longest(txtQ2) <= 120 && longest(txtQ3) <= 120 && longest(txtQ4) <= 120 && longest(txtQ5) <= 120;
+fprintf('the re-latches, each with its own hold: the spoof''s end after a hand-back into the spoof, a latch inside it, an open hold, a return, four of them: %s\n', pf(okRe));
 % the same from the gate itself: every epoch through SPF_gate and SPF_logAppend. The CPI against the coast is set
 % against the log read here; the step is off on the epoch of tOff, where the coast still has 8 s to run
 fprintf('--- the gate''s own log ---\n');
@@ -291,8 +334,8 @@ okG = numel(G.evLatch) == 1 && kL >= 100 && kL <= 102 && numel(G.evHandback) == 
     && cpiG(kP) <= 1 && G.dwell(kP) == 0 && G.dwell(kP - 1) == double(CST_spfParam.REVAL_DWELL_REQUIRED) - 1;   % the opening's line: run in COAST
 fprintf('latch at epoch %d, hand-back at %d; coast sigma N %.2f m at the latch, %.2f m at its last epoch (the trial''s %.2f m); coast PL %.1f m, monitors'' %.1f m: %s\n', ...
     kL, kH, G.coastSig(kL, 1), G.coastSig(kH - 1, 1), G.sigmaPos(kH - 1, 1), rG.plAtHandback, G.pl(kH), pf(okG));
-if ok1 && ok2 && ok3 && okC && okCoast && okCpi && okCut && okPl && okShape && okG, fprintf('=== test_matrixRow PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCpi %d okCut %d okPl %d okShape %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCpi, okCut, okPl, okShape, okG); end
+if ok1 && ok2 && ok3 && okC && okCoast && okCpi && okCut && okPl && okShape && okRe && okG, fprintf('=== test_matrixRow PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCpi %d okCut %d okPl %d okShape %d okRe %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCpi, okCut, okPl, okShape, okRe, okG); end
 end
 
 function [L, tKf, run, navSig] = gateLog()

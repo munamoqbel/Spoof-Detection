@@ -110,6 +110,15 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %   on; the coast's own sigma at its last epoch; the error at the hand-back over each axis' PL, K_MISSED_DETECTION
 %   times that coast sigma; and whether the error sits inside the coast's PL.
 %
+%   THE RE-LATCHES. The later latches between tOn and a minute after tOff, three at the most, each with the hold
+%   it started: its time against tOff, the hand-back of the hold before it, what alarmed, the reading of the return
+%   check where it ran and the coast taken, named as for the first latch, its first probation, its vetoes, its
+%   hand-back and the length of its hold, and with a run the nav error at the latch and at its hand-back, taken as
+%   for the first. A re-latch at tOff or later whose hold before ended in a hand-back before tOff is the spoof's
+%   end: the gate had handed the nav back into the spoof, the nav stood on the spoofed position, and the GNSS
+%   stepping back at tOff reads to the gate as a new jump. Re-latches are not false alarms, which are the latches
+%   outside that span.
+%
 %   FALSE ALARMS AND FAULTS. The latches outside tOn to a minute after tOff, and the epochs with inputFault,
 %   solveFault, clamped, and past the hold limit, where coastBudgetExceeded lets the host reset; a log written while
 %   that flag also rose with the coast's protection level counts those epochs too. Lists of times print six at the
@@ -158,13 +167,7 @@ latchDelay = NaN;  monitor = 'none';  axisName = '-';  ratioAtLatch = NaN;  kH =
 plAtHandback = NaN;  plIsCoast = false;  sigmaCoast = NaN(1, 3);  kMd = NaN;
 if ~isempty(kL)
     latchDelay = tKf(kL) - tOn;
-    look = max(1, kL - 1):kL;
-    ss = any(spfLog.ssAlarm(look));  cpi = any(spfLog.cpiAlarm(look));
-    if ss && cpi, monitor = 'SS+CPI';  elseif ss, monitor = 'SS';  elseif cpi, monitor = 'CPI'; end
-    ax = any(spfLog.alarmAxis(look, :), 1);
-    letters = 'NED';  axisName = letters(ax);
-    if isempty(axisName), axisName = '-'; end
-    if ss, ratioAtLatch = max(max(ssR(look, :))); else, ratioAtLatch = max(max(cpiR(look, :))); end
+    [monitor, axisName, ratioAtLatch] = alarmOf(spfLog, ssR, cpiR, kL);
     kH = handbacks(find(handbacks > kL, 1));
     if ~isempty(kH)
         handbackDelay = tKf(kH) - tOff;  coastLen = tKf(kH) - tKf(kL);
@@ -413,6 +416,7 @@ if ~isempty(kL) && isfield(spfLog, 'qReval')
 end
 %% the nav error
 errAtLatch = NaN(1, 3);  maxHorizIn = NaN;  errAtOff = NaN(1, 3);  meanErrIn = NaN(1, 3);  errAtHandback = NaN(1, 3);  sigmaAtHandback = NaN(1, 3);
+t = [];  err = [];
 if ~isempty(kH), sigmaAtHandback = spfLog.sigmaPos(kH, :); end
 if ~isempty(run)
     t = run.t(:);
@@ -466,6 +470,56 @@ if plIsCoast
         end
     end
 end
+%% the re-latches: the later latches the spoof accounts for, each with the hold it started
+if ~isempty(relatch)
+    RELATCH_ROWS = 3;                                                   % the re-latches printed at the most
+    headLine('THE RE-LATCHES', 'after the first latch, up to a minute after tOff: the spoof''s own, not false alarms');
+    for j = 1:min(numel(relatch), RELATCH_ROWS)
+        kR = relatch(j);
+        kHr = handbacks(find(handbacks > kR, 1));                       % the hand-back of the hold it started
+        kBefore = handbacks(find(handbacks < kR, 1, 'last'));           % the hand-back of the hold before it
+        [monR, axR, ratioR] = alarmOf(spfLog, ssR, cpiR, kR);
+        if j > 1, fprintf('\n'); end
+        factLine('time', sprintf('%.2f s, %s', tKf(kR), fromTOff(tKf(kR) - tOff)));
+        if ~isempty(kBefore)
+            factLine('hold before it', sprintf('handed back at %.2f s, %s', tKf(kBefore), fromTOff(tKf(kBefore) - tOff)));
+            if tKf(kBefore) < tOff && tKf(kR) >= tOff
+                factLine('what it is', 'the spoof''s end: the GNSS stepped back while the nav stood on the spoofed position');
+            end
+        end
+        factLine('alarmed', sprintf('%s on %s, at ratio %.2f', monR, axR, ratioR));
+        isReturnR = any(returns == kR);
+        if isfield(spfLog, 'returnLanding') && isfinite(spfLog.returnLanding(kR))
+            factLine('read as', ifelse(isReturnR, 'a return', 'an onset'));
+        end
+        factLine('coast taken', coastTaken(spfLog, kR, isReturnR));
+        if isempty(kHr), kEndR = n; else, kEndR = kHr; end
+        kProbR = probs(find(probs > kR & probs <= kEndR, 1));
+        if isempty(kProbR), factLine('first probation', 'none');
+        else, factLine('first probation', sprintf('%.2f s, %s', tKf(kProbR), fromTOff(tKf(kProbR) - tOff))); end
+        if isempty(kHr)
+            factLine('vetoes', sprintf('%d', nnz(vetoes > kR)));
+            factLine('hand-back', sprintf('none by the end of the records, %.1f s after tOff', tEnd - tOff));
+            factLine('latch to the end', sprintf('%.1f s, the hold still open', tEnd - tKf(kR)));
+        else
+            factLine('vetoes', sprintf('%d', nnz(vetoes > kR & vetoes < kHr)));
+            if tKf(kHr) < tOff, factLine('hand-back', sprintf('%.2f s, %s: into the spoof', tKf(kHr), fromTOff(tKf(kHr) - tOff)));
+            else, factLine('hand-back', sprintf('%.2f s, %s', tKf(kHr), fromTOff(tKf(kHr) - tOff))); end
+            if isfield(spfLog, 'hbUncertified') && spfLog.hbUncertified(kHr)
+                factLine('certified', 'NO: past the hold limit COAST_BUDGET_EPOCHS, re-admitted on the coast''s own covariance');
+            end
+            factLine('latch to hand-back', sprintf('%.1f s', tKf(kHr) - tKf(kR)));
+        end
+        if ~isempty(run)
+            axisHead(NED);
+            axisRow('nav error at the latch', errCells(meanAround(t, err, tKf(kR), 0.5)), '');
+            if ~isempty(kHr), axisRow('nav error at hand-back', errCells(meanAround(t, err, tKf(kHr), 1)), ''); end
+        end
+    end
+    if numel(relatch) > RELATCH_ROWS
+        pointLine(sprintf('and %d more, at%s', numel(relatch) - RELATCH_ROWS, timesText(tKf(relatch(RELATCH_ROWS + 1:end)))));
+    end
+end
 %% false alarms and faults
 headLine('FALSE ALARMS AND FAULTS', '');
 if isempty(falseL), factLine('false alarms', 'none');
@@ -500,6 +554,19 @@ function [m] = meanAround(t, err, t0, before)
 sel = t > t0 - before & t <= t0 & all(isfinite(err), 2);
 if any(sel), m = mean(err(sel, :), 1);
 else, [~, i] = min(abs(t - t0));  m = err(i, :); end
+end
+
+function [monitor, axisName, ratio] = alarmOf(spfLog, ssR, cpiR, k)
+% which monitor alarmed at the latch of epoch k, on which axes, and its ratio: read on the latch epoch and the one
+% before it; the ratio is the separation's where it alarmed, the CPI's otherwise
+monitor = 'none';
+look = max(1, k - 1):k;
+ss = any(spfLog.ssAlarm(look));  cpi = any(spfLog.cpiAlarm(look));
+if ss && cpi, monitor = 'SS+CPI';  elseif ss, monitor = 'SS';  elseif cpi, monitor = 'CPI'; end
+ax = any(spfLog.alarmAxis(look, :), 1);
+letters = 'NED';  axisName = letters(ax);
+if isempty(axisName), axisName = '-'; end
+if ss, ratio = max(max(ssR(look, :))); else, ratio = max(max(cpiR(look, :))); end
 end
 
 function [u] = unitOf(kind)

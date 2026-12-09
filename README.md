@@ -473,7 +473,8 @@ on a full row set (S carrying an R the host scaled up). The printout is
 sections of short lines and tables, one head a section: the run, the
 latch, the creep read, the hold, the modes, the returns, the margins,
 the CPI against the coast, the re-validation, the course of the hold,
-the nav error, the false alarms and faults; `help matrixRow` says what
+the nav error, the re-latches each with the hold it started, the false
+alarms and faults; `help matrixRow` says what
 each line means. The log holds the mode after an epoch, and the ratios an
 epoch carries are those of the mode it was run in, the mode logged on the
 epoch before. So the CPI against the coast is read on the epochs run in

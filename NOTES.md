@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's run of row 6, the 0.3 m/s ramp east, on the host as it now is, and the user's word on an offer made with row 9: a section of `matrixRow` for a re-latch, its time against tOff, what alarmed, its hand-back and the nav at each, since the printout names a re-latch in one line and the user took row 9's for a false alarm. Not built: an offer. Row 9 is run and read, section 2: it broke again as expected, the probation 53.6 s into the hold and the hand-back 34.7 s before the spoof ended, because the coast had drifted 26 m in 63 s, north onto the spoofed position; both tests passed on the full row set; the re-latch 2.5 s after tOff is the step back, and the second hold took the clean GNSS back after some 26 s. Rows 3 and 4 are run and read, section 2: the 20 m and the 30 m step latched 3.8 and 1.3 s in on the anchor, no mark, held through the spoof by the CPI against the coast, handed back 18.0 and 18.5 s after it, the nav 16.8 and 16.9 m off at the most, the INS's own drift, the size of the step not in it. Rows 10 and 12 stand as run, the replays with the rule taking the coasts they ran on, section 8. The radius stays as it is, the user's word after row 4, section 4. A row already run can be read again with the new `matrixRow` from its saved log without a run | row 6, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
+| the user's run of row 6, the 0.3 m/s ramp east, on the host as it now is, started by the user. `matrixRow` has a section for the re-latches since, built on the user's yes after row 9, where the user had taken the re-latch at the step back for a false alarm: each later latch with the hold it started, and the line that names the spoof's end where the hold before it was handed back into the spoof. The host needs `tools/matrixRow.m` of that commit; row 9's saved log read again with it shows the section. Row 9 is run and read, section 2: it broke again as expected, the probation 53.6 s into the hold and the hand-back 34.7 s before the spoof ended, because the coast had drifted 26 m in 63 s, north onto the spoofed position; both tests passed on the full row set; the re-latch 2.5 s after tOff is the step back, and the second hold took the clean GNSS back after some 26 s. Rows 3 and 4 are run and read, section 2: the 20 m and the 30 m step latched 3.8 and 1.3 s in on the anchor, no mark, held through the spoof by the CPI against the coast, handed back 18.0 and 18.5 s after it, the nav 16.8 and 16.9 m off at the most, the INS's own drift, the size of the step not in it. Rows 10 and 12 stand as run, the replays with the rule taking the coasts they ran on, section 8. The radius stays as it is, the user's word after row 4, section 4. A row already run can be read again with the new `matrixRow` from its saved log without a run | row 6, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: the followed ones for their step back next, 6 and 7, then 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, were also the measurement for the user's question on the re-admission radius, section 5, since decided. Rows 3, 4, 9, 10, 11 and 12 are done: section 2. Rows 10 and 12 stand under the rule with the trend: replayed with it, row 10 takes the older coast its rerun ran on and row 12 the anchor it ran on, section 8 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -110,6 +110,43 @@ of metres by the limit on that stretch by the earlier long holds; the
 INS's own, from its error state at the start of the coast and the
 vehicle's motion, and chance against the spoof's; rows 3 and 4 drift
 alike to a tenth of a metre on steps of 20 and 30 m.
+
+A second round, on the words "no cure", which the user would not take
+for the whole field, and rightly. Searched, the papers themselves out
+of reach of the session, section 7, so from abstracts and summaries.
+For a gate that compares the GNSS position with the INS coast and has
+nothing else, the limit stands and the literature bounds it instead
+of removing it: the work the article extends finds spoofing detected
+with high integrity unless the spoofer tracks the vehicle almost
+perfectly, the rest a computed risk; the article sets its monitor for
+a required probability of missed detection and gives a protection
+level; an industry paper of 2025 takes GNSS back when the end of the
+spoofing is detected, within the linear range of its error model, and
+names the limits of the assumed sensor error model; the standard for
+GNSS-aided inertial systems has an appendix on documenting detection,
+and the one that is to cover detection and mitigation of spoofing is
+in work for 2028. No certified rule was found for when to take GNSS
+back. With a third source of information there are cures, since none
+of them asks the INS: signed signals, the direction of arrival on two
+or more antennas, monitors of the signal itself, another position
+sensor, and a better IMU for a longer good coast. Of these the host
+has the pressure altitude.
+The user's reasoning on the down axis, and it is right: the height of
+the coast is held by the pressure altitude, 2 m in 100 s on rows 3, 4
+and 9 and a third of a metre over the ten minutes of row 10, so the
+coast cannot drift onto a spoof there, and a spoof that moves the
+height leaves its gap for as long as it lasts. Two limits given: the
+gate reads height through the ranges from some 33 m only, row 5, and
+a spoof that keeps the height true shows nothing there, rows 3, 4 and
+9. `SPF_altCheck`, section 11, is the tool for the first.
+Whether a spoofer attacks one axis or all: it sends a whole set of
+false signals for one false position and time, so the receiver's
+north, east, height and clock all come from it; the attacker chooses
+the offset. Aircraft in service report false position, altitude and
+time together; the published tests moved the height of a drone and
+the course of a yacht. A small push on one axis needs the antenna's
+true position to metres, so the single-axis rows of the matrix are
+the hardest case and the common real one is nearer row 12.
 
 Row 8, what was put to the user before its rerun, asked what a clock
 spoof should show when the clock is no monitored axis. No latch, the
@@ -667,6 +704,20 @@ Host-side, for the user:
   tool before the rewrite, on the 33 calls of the test: equal but for
   the two numbers of the CPI against the coast. The words of a printout
   are reviewed as the code is, and the commit waits for the reading.
+- "There is no cure for it", said of the coast drifting onto the
+  spoof, read to the user as a statement about the whole field, and
+  the user asked whether no article had one. It holds for a gate
+  with two inputs, the GNSS position and the coast, and not once a
+  third source of information is there. A limit is stated with the
+  inputs it holds for.
+- The re-latch of row 9 had one line in the printout, a time, and the
+  user took it for a false alarm and could not find it in the host's
+  mode plot. A printout that names an event says what the event is.
+  The section for the re-latches was built on the user's yes, its test
+  run against 55 faults put into the tool, 14 of them in the new
+  section, each caught, and the rows set against the tool before the
+  rewrite on the 38 calls of the test: equal but for the two numbers
+  of the CPI against the coast.
 
 ## 7. The session's environment
 
@@ -686,6 +737,17 @@ the session signs them; `filter-branch` would drop the signatures. Then
 the final tree set against the old tip, every rebuilt commit searched
 for the lines, and `git push --force-with-lease=<branch>:<old tip>`. The
 user's clone then needs `git fetch` and `git reset --hard origin/<branch>`.
+
+A restart of the container in the middle of a suite run: the working
+tree with its uncommitted files, Octave and the scratchpad were still
+there, the background run was gone and was started again. Uncommitted
+work is not safe on that alone; a patch of it in the scratchpad costs
+nothing while a suite runs.
+
+Literature: the session can search the web, and the pages of the
+publishers, the universities and the trade press are outside its
+allowed network, so a paper is read from the abstract and the summary
+the search returns and no further. An answer from them says so.
 
 Studies with several agents: this machine runs two agents of a workflow at
 a time and each takes half an hour or more when it runs Octave, so a

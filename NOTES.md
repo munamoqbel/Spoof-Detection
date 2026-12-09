@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's run of row 3 on the host with the rule with the trend, the four gate files of the commit that narrowed the switch copied and the tools `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m` to copy before it. The rule stays by the user's yes in words, and the replays of rows 10 and 12 with it read as expected, section 8: row 10's window marked crept on E and the older coast taken, as its rerun ran; row 12's not marked and the anchor taken, as it ran; no clean close marked on either record. Neither row is run again. Open with the user: the section of `latchReplay` that counts the marked epochs is headed as clean data and counts to the latch, a spoof's last seconds with it; a rename asked | row 3, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
+| the user's run of row 3 on the host with the rule with the trend, the four gate files of the commit that narrowed the switch copied and the tools `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m` to copy before it. The rule stays by the user's yes in words, and the replays of rows 10 and 12 with it read as expected, section 8: row 10's window marked crept on E and the older coast taken, as its rerun ran; row 12's not marked and the anchor taken, as it ran; no clean close marked on either record. Neither row is run again. The section of `latchReplay` that counts the marked epochs was headed as clean data while it counts to the latch, a spoof's last seconds with it; renamed on the user's yes to EPOCHS MARKED BEFORE THE LATCH. Asked by the user while waiting: what row 8, the clock step, should show; the answer given is under the table of section 2 | row 3, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Rows 10 and 12 stand under the rule with the trend: replayed with it, row 10 takes the older coast its rerun ran on and row 12 the anchor it ran on, section 8 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -71,6 +71,22 @@ table with `matrixTable(rows)`.
 | 11 | ramp 1.5 m/s E | on the gate at 10 epochs: followed for its 100 s, E +146.9 m at tOff, no alarm, largest SS ratio 0.42; latch at the step back, 10.9 s after tOff, CPI on E; the clean GNSS refused to the hold limit, hand-back flagged at 2026.7 s, N +489 E +1149 m, 1250 m. Replayed with `ssReplay`: the separation alarms 19.8 s into the drag at 40 epochs and 20.9 s at 80, never at 10 and 20. The row an SS window of its own latches and the gate of today does not. With the separation on 80 epochs, `SS_ANCHOR_OWN` and the host delivering the latch correction, run d of section 8: latch 20.9 s into the drag, SS on E, the nav 23.1 m east; held through the spoof on the window's own coast, N -9.1 E -0.5 m at tOff; hand-back 18.5 s after tOff, N -15.1 E -1.7 m, inside the coast's PL; no second latch; largest horizontal 23.3 m, at the latch. On the final constants, the separation's horizontal allowance a metre higher, the row of the table: latch 21.9 s into the drag, SS on E at 1.01, the nav E +24.6 m; 96.6 s of coast on the window's own coast; N -9.1 E -0.5 D +1.8 m at tOff; probation 9.4 s after tOff, no veto; hand-back 18.5 s after tOff, N -15.1 E -1.6 D +1.6 m, inside the coast's PL; largest horizontal 24.8 m, at the latch; no false alarm |
 | 12 | step 10 km N, the far step, run twice: first with the ranges moved alone, then with the receiver's own solution moved as well for the host's reset test. The gate's part is the same in both | on the gate with the reset inhibited while armed: latch 2.8 s after tOn, SS and CPI on N, E and D, on 3 rows of which two carried the step past the host's spike filter; 121.7 s of coast; one row for some 12 s, then 27 to 29 rows with q at 1e5 times its threshold and the GNSS landing 10.2 to 10.5 km from the long coast; first pass at 1410.89 s, probation 15.5 s after tOff, no veto, hand-back 24.5 s after tOff; nav N -9.1 E -0.1 D +1.9 m at tOff, N -16.7 E -2.1 D +1.7 m at the hand-back, inside the coast's PL; largest horizontal 17.0 m, the INS's own drift; no false alarm, no fault; the host's output went aided, inertial, aided with no re-initialisation in between. Run on the gate file of that change, checked by the user: the log's `resetInhibit` equals `armed`. Resaved by the user under the workspace names of run 12. Run on the anchor; replayed with the rule with the trend the latch takes the anchor, so the row stands |
 | optional | step 40 m D | the vertical floor from above |
+
+Row 8, what was put to the user before its rerun, asked what a clock
+spoof should show when the clock is no monitored axis. No latch, the
+mode NOMINAL throughout: the gate watches position, and a shift common
+to every range is a clock. The CPI's margins near zero, the clocks
+carried free in its S; the separation's rising a little, on D most,
+by what the host's filter lets into position while its clock states
+catch up, at the onset and again at the step back. Not known ahead of
+the run: how many metres leak, which the earlier run did not leave in
+these notes, and what the host's row screen does with a jump common to
+every satellite. If the leak passes the separation's allowance the
+gate latches, rightly, and the hold then lasts to the step back: the
+re-validation keeps the clock bounded and refuses rows 60 m off in
+clock. To read in the run: the D error in the seconds after each step,
+the largest separation margin on D, the rows handed to the gate on the
+first epochs after each step.
 
 Run 10 against what was expected. The latch came 11.4 s after the onset
 and the anchor is the window opened 5 s before the latch, so the coast
@@ -1663,7 +1679,7 @@ Row 10's count of marked epochs reads six on E, from 1308.38 s: the
 drag's own closes, the last 3 s before its alarm, not clean data. The
 section of the printout that holds the count is headed as clean data
 and counts to the latch: misleading where a spoof is on before the
-latch, and a rename is put to the user. The gate's own reading of the
+latch; renamed on the user's yes. The gate's own reading of the
 drag is larger than `cpiReplay`'s, which holds the clocks at the host's
 P: the gate carries them free, as that tool's free-clock column read
 it. So both rows stand as run and neither is run again. The rule's

@@ -28,7 +28,8 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart, tCarry
 %   replay does not latch on the logged record, start it later with kStart, some minutes before the logged latch.
 %   A later latch of the run is read the same way, kStart after the hand-back before it.
 %   What is printed, in sections of short lines and tables: THE REPLAY, THE LATCH, DID THE CPI'S ALARM CREEP UP?,
-%   THE COAST THE GATE TOOK, CLEAN DATA MARKED, WHAT EACH COAST TAKES OUT OF THE SOLUTION and HOW TO READ THE TABLE.
+%   THE COAST THE GATE TOOK, EPOCHS MARKED BEFORE THE LATCH, WHAT EACH COAST TAKES OUT OF THE SOLUTION and HOW TO READ
+%   THE TABLE.
 %   What they hold. The latch of the replay: its record and time, which detector alarmed and on which axis, and the
 %   coast the gate fell back on. With the CPI alarming, the read the choice between the anchor and the older coast is
 %   made on (CST_spfParam.CPI_ANCHOR_BEFORE): per axis, how many of the epochs of the anchor's own window, the CPI's
@@ -38,8 +39,10 @@ function [res] = latchReplay(spfMeasLog, propTelLog, tKf, spfLog, kStart, tCarry
 %   armed on the epoch before its latch only, the anchor is the one seeded at the arming, no window behind it, and
 %   the printout says so. And over the epochs of the replay from its arming to the latch, on how many the anchor
 %   carried the mark on each axis: with the switch on, a jump of the GNSS on the epoch after one of them, alarming on
-%   that axis, is sent back to the older coast as a drag is, where the separation holds a window of that age. These
-%   are the gate's own readings, the clocks carried as the gate carries them.
+%   that axis, is sent back to the older coast as a drag is, where the separation holds a window of that age. The
+%   count runs to the latch, so the last epochs of a spoof that was on before its alarm are in it, a drag's creep
+%   among them: the clean part of a record ends where its scenario starts. These are the gate's own readings, the
+%   clocks carried as the gate carries them.
 %   Then a table read from the records alone, at the logged latch when a log is given
 %   and at the replay's otherwise: what a fall-back on each of the two coasts of a latch by the CPI takes out of the
 %   solution on the monitored position states and their velocity states. The anchor, the coast of the CPI's last clean
@@ -239,7 +242,7 @@ if latched
         factLine(' ', 'or the separation''s bank is shorter than that');
     end
     if isfield(info, 'anchorCrept')
-        headLine('CLEAN DATA MARKED', sprintf('the %d epochs from the arming to the latch', res.armedEpochs));
+        headLine('EPOCHS MARKED BEFORE THE LATCH', sprintf('the %d epochs from the arming to the latch', res.armedEpochs));
         axisHead(names);
         axisRow('epochs marked', countCells(res.markedEpochs), '');
         for a = 1:numel(axes)

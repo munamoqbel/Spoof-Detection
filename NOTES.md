@@ -91,6 +91,26 @@ after the latch has run out, which this second hold outlasted by some
 seconds. Explained with a timeline; a section of `matrixRow` for a
 re-latch offered, not built.
 
+Asked by the user after it, and answered, nothing built or changed.
+What onto and away mean and how the direction is known: the gap the
+gate tests is the spoof minus the coast's drift, both from the truth;
+the sign of the drift is in the nav error of the printout, which the
+simulation has and the gate never does; the wander and the landing of
+the return check are distances from the long INS coast and carry no
+direction, though the wander at the latch of a step is the size of the
+INS's drift on the stretch, 6.2 m on row 4 and 32.1 m on row 9. Whether
+the hold limit keeps a hold when the coast meets the spoof: no, nothing
+does; a hold ends when the GNSS is near the coast, true or spoofed,
+which the gate cannot tell apart, or at the limit, which ends holds
+and keeps none. Which rows had it: row 9 alone. Rows 3 and 4 with a
+longer spoof: the gap grows, the hold lasts to the limit, and the
+error is the INS's own, 10 m at 98 s and 17 m at 117 s, some hundreds
+of metres by the limit on that stretch by the earlier long holds; the
+1200 s step run measures it. Why the direction differed: it is the
+INS's own, from its error state at the start of the coast and the
+vehicle's motion, and chance against the spoof's; rows 3 and 4 drift
+alike to a tenth of a metre on steps of 20 and 30 m.
+
 Row 8, what was put to the user before its rerun, asked what a clock
 spoof should show when the clock is no monitored axis. No latch, the
 mode NOMINAL throughout: the gate watches position, and a shift common

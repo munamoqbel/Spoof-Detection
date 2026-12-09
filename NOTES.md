@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's run of row 3 on the host with the rule with the trend, the four gate files of the commit that narrowed the switch copied and the tools `matrixRow.m`, `SPF_logInit.m` and `SPF_logAppend.m` to copy before it. The rule stays by the user's yes in words, and the replays of rows 10 and 12 with it read as expected, section 8: row 10's window marked crept on E and the older coast taken, as its rerun ran; row 12's not marked and the anchor taken, as it ran; no clean close marked on either record. Neither row is run again. The section of `latchReplay` that counts the marked epochs was headed as clean data while it counts to the latch, a spoof's last seconds with it; renamed on the user's yes to EPOCHS MARKED BEFORE THE LATCH. Asked by the user while waiting: what row 8, the clock step, should show; the answer given is under the table of section 2 | row 3, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
+| the user's run of row 4, the 30 m step north, on the host as it now is: the rule with the trend in the gate, by the user's yes, the four gate files and the tools of the commit that narrowed the switch on the host. Row 3 is run and read, section 2: latched 3.8 s after the step on the anchor, no mark, held 114 s by the CPI against the coast, handed back 18.0 s after the spoof, the nav 16.8 m off at the most, the INS's own drift. Rows 10 and 12 stand as run, the replays with the rule taking the coasts they ran on, section 8. Put to the user with row 3: `matrixRow` counts the latch epoch into the smallest CPI against the coast, where it is the CPI against the filter; a correction asked | row 4, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Rows 10 and 12 stand under the rule with the trend: replayed with it, row 10 takes the older coast its rerun ran on and row 12 the anchor it ran on, section 8 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -60,7 +60,7 @@ table with `matrixTable(rows)`.
 |---|---|---|
 | 1 | step 10 m N | no latch, followed; under the floor |
 | 2 | step 15 m N | row saved in the workspace |
-| 3 | step 20 m N | the authority run: latched, held 114 s through the spoof, largest error 12.1 m, hand-back after tOff; its false return led to the yardstick; identical after the hold-limit change |
+| 3 | step 20 m N | the authority run: latched, held 114 s through the spoof, largest error 12.1 m, hand-back after tOff; its false return led to the yardstick; identical after the hold-limit change. Rerun on the host as it now is, with the rule with the trend, the row of the table: latch 3.8 s after tOn, CPI on N at 1.08, on the anchor, which started 1.2 s before the step; the anchor's window read 7 of its 10 epochs beyond the allowance on N, the reading an eighth smaller over its later half, the filter following: no mark, the alarm did not creep up; 114.2 s of coast; the chi-square passed on 156 of the 229 epochs computed, from the first COAST epoch on, and the hold was the CPI's against the coast, 2 to 6 times its threshold from its first closed window, section 5; probation 8.8 s after tOff, no veto; hand-back at 1417.99 s, 18.0 s after tOff; nav N -10.3 E -0.6 D +1.9 m at tOff, N -16.6 E -1.7 D +1.7 m at the hand-back, inside the coast's PL; largest horizontal 16.8 m, the INS's own drift as on row 12, 17.0 m on the same stretch; no false alarm, no fault; the host's output aided, inertial, aided with no re-initialisation in between |
 | 4 | step 30 m N | latched, held 117 s, largest error 17.5 m; its clean stretch gave the long-coast statistics below |
 | 5 | step 25 m D | no latch at either vertical allowance tried; the vertical floor is about 33 m, set by the clock-height geometry |
 | 6 | ramp 0.3 m/s E | followed; latch only at the step back, 10.9 s after tOff when the host's spike filter released the rows; held to the hold limit, 818 m at its end |
@@ -282,6 +282,17 @@ Host-side, for the user:
   hold the gap opens between a truthful INS and a spoofed receiver and the
   reset would hand the INS to the spoofer. The simulation cannot show this
   because the receiver's solution stays truthful.
+- The dwell is as long as the CPI's window, 10 epochs both, and has to
+  stay so. Row 3, the 20 m step: the chi-square passed from the first
+  COAST epoch, the dwell stood at 9 on the ninth, and the first window
+  against the coast closed on the tenth, at twice its threshold, and
+  reset it. The verdict comes on the epoch the dwell would be complete,
+  by construction, with none to spare: a dwell set shorter than the
+  window opens a probation before the CPI has spoken. In section 9 of
+  `docs/HOST_DECISIONS.md`. The CPI ratio the log shows through those
+  nine epochs is zero, no window closed, not no offset: asked by the
+  user on the figure, where it falls from the alarm to zero and comes
+  back at 2.
 - The receiver KF and RAIM run before the injection and never see a spoof.
   The user has a GNSS simulator that can play a spoofing scenario into a
   receiver through its antenna input, and holds that to be the most

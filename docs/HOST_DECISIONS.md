@@ -290,6 +290,21 @@ beyond that the gate stays in COAST until the hold limit, then re-admits as abov
 The CPI margin is logged through the coast (cpiRatio), so the plots show
 how far the coast is from re-admission.
 
+The dwell and the CPI's window have one length, `REVAL_DWELL_REQUIRED`
+and `WINDOW_LENGTH` both 10, and the dwell must not be set shorter. At a
+latch the gate closes every window. The first window against the coast
+opens on the first COAST epoch and closes on the tenth, the epoch on
+which a dwell that passed from the start would be complete: its verdict
+comes in time, with no epoch to spare, and a shorter dwell would open a
+probation before the CPI has spoken. Through those nine epochs the
+logged CPI margin is zero, which says that no window closed, not that
+the GNSS agrees with the coast. Measured on the 20 m north step of the
+matrix: the chi-square passed from the first COAST epoch and on two
+epochs of three through the hold, the dwell stood at 9 on the ninth
+epoch, the first window closed on the tenth at twice T_N and reset it,
+and the CPI against the coast held the step at 2 to 6 times T_N to its
+end.
+
 ## 10. Arming on the monitors' silence
 
 On every vehicle run the gate latched at 83.1 s, 7 s after it armed, on

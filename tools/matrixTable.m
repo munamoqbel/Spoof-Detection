@@ -3,7 +3,8 @@ function matrixTable(rows)
 %   matrixTable(rows)   rows a struct array (or cell) of matrixRow results, one line per run
 %   Columns: the run, the scenario, the latch delay from tOn (s) and the monitor and axis that fired with its ratio,
 %   the largest SS and CPI ratio from tOn to the hand-back and on the clean epochs, the nav error at the latch
-%   (N E, m), the smallest CPI against the coast while the spoof was on (a gate that logs it; the dwell holds above 1),
+%   (N E, m), the smallest CPI against the coast while the spoof was on, over the epochs the gate ran in COAST up to
+%   the hold limit (a gate that logs it; the dwell holds above 1),
 %   the largest horizontal error from tOn to the hand-back, the error at tOff (N E), the hand-back delay
 %   from tOff (s), the coast length (s), the return (the time from tOff at which the gate read the GNSS as back on
 %   the long INS coast and corrected the nav to it, s; a dash without one), the vetoes, the false alarms. A dash is a

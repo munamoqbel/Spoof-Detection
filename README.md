@@ -474,10 +474,15 @@ sections of short lines and tables, one head a section: the run, the
 latch, the creep read, the hold, the modes, the returns, the margins,
 the CPI against the coast, the re-validation, the course of the hold,
 the nav error, the false alarms and faults; `help matrixRow` says what
-each line means. The CPI against the coast is read on the epochs the gate
-ran in COAST: a latch epoch and a veto epoch are logged in that mode too
-but carry the ratio of the monitors that sent the gate there, and are
-left out. matrixTable prints the rows as one table, a dash where a run
+each line means. The log holds the mode after an epoch, and the ratios an
+epoch carries are those of the mode it was run in, the mode logged on the
+epoch before. So the CPI against the coast is read on the epochs run in
+COAST, while the spoof was on and up to the hold limit: a latch epoch and
+a veto epoch are logged COAST and carry the ratio of the monitors that
+sent the gate there, the epoch a probation opens on is logged PROBATION
+and carries the coast's, and past the hold limit the ratio no longer
+holds the dwell. The course of the hold names each line by the mode it
+was run in. matrixTable prints the rows as one table, a dash where a run
 has no such number.
 
 The re-admission tests of the gate, the re-validation in COAST and the

@@ -8,99 +8,122 @@ function [row] = matrixRow(spfLog, tKf, run, scn, name, tEnd)
 %                                                 to the end of the record, and an outage or a re-acquisition there lands in
 %                                                 the largest error, the budget and the clean maxima; [] for the whole record
 %   Prints the reading of the run in sections of short lines and tables and returns its numbers; matrixTable(rows)
-%   prints several rows as one table. The sections and what each holds:
+%   prints several rows as one table.
+%
+%   The log holds the mode of the gate after each epoch. The mode an epoch was run in is read as the mode logged on
+%   the epoch before: a latch epoch is run in NOMINAL and logged COAST, the epoch a probation opens on is run in COAST
+%   and logged PROBATION, a veto epoch is run in PROBATION and logged COAST, a hand-back epoch is run in PROBATION and
+%   logged NOMINAL. The ratios an epoch carries are those of the mode it was run in: the monitors on the host's filter
+%   in NOMINAL; the CPI against the coast in COAST, where the separation has no reading; the monitors on the trial
+%   filter in PROBATION.
+%
+%   The sections and what each holds:
 %
 %   THE RUN. The scenario, the end of the records read and the time the gate was armed from.
 %
 %   THE LATCH. The first latch between tOn and a minute after tOff (the step back at tOff latches too): its time, its
 %   delay from tOn, the monitor and the axis that fired with its ratio, and the margins of the two monitors per axis
-%   on the latch epoch. Later latches there are re-latches, latches elsewhere are false alarms. Where the gate logged
-%   its return check at the latch: how far the nav had wandered from the long INS coast, where the GNSS landed from
-%   it, and the yardstick of the check (K_MD times the horizontal sigma of the long coast plus B, the two radii
-%   CST_spfParam.RETURN_RADIUS and RETURN_WANDER never below it). The latch reads as a return when the GNSS lands
-%   within the yardstick while the nav had wandered at least the yardstick, as an onset otherwise. The coast the gate
-%   fell back on is named from the log: the long INS coast at a return, the alarming separation window's own coast
-%   (evOwnAnchor), the older coast from before the CPI's alarming window (evAnchorBefore), or the anchor, the CPI's
-%   last clean close.
+%   on the latch epoch. Later latches there are re-latches, latches elsewhere are false alarms. Where the gate ran its
+%   return check at the latch, which needs a long INS coast and rows enough to read a position from: how far the nav
+%   had wandered from that coast, where the GNSS landed from it, the yardstick of the check (K_MD times the horizontal
+%   sigma of the long coast plus B), and the reading. A return: the GNSS lands within the larger of the yardstick and
+%   CST_spfParam.RETURN_RADIUS while the nav had wandered at least the larger of the yardstick and RETURN_WANDER; an
+%   onset otherwise. Without the check the section gives no reading. The coast the gate fell back on is named from
+%   the log's events: the long INS coast at a return (evReturn), the alarming separation window's own coast
+%   (evOwnAnchor), the older coast from before the CPI's alarming window (evAnchorBefore), none where no anchor was
+%   usable and the solution was frozen as it stood (evNoAnchor), the anchor otherwise.
 %
 %   DID THE CPI'S ALARM CREEP UP? At a latch with the CPI alarming, a gate that logs it: the read the choice between
 %   the anchor and the older coast is made on (CST_spfParam.CPI_ANCHOR_BEFORE). Per axis, on how many of the epochs of
 %   the anchor's own window, the CPI's clean close of the epoch before the latch, the reading was beyond the allowance
 %   on one side, its mean size over the earlier and over the later half of them, the mark that follows, crept with
 %   all but one epoch at most and the later above the earlier, and whether the alarm crept up: the CPI alarming on an
-%   axis that window is marked crept on. Where the epoch before the latch is the arming or a hand-back the anchor is
-%   the one seeded there, and the section says that in place of a read.
+%   axis that window is marked crept on. The window's length in the notes is CST_spfParam.WINDOW_LENGTH of the file
+%   on the path. Where the epoch before the latch is the arming or a hand-back the anchor is the one seeded there,
+%   and the section says that in place of a read.
 %
-%   THE HOLD. The coast length (latch to hand-back, or to the end of the records), the first probation after the
-%   latch, the vetoes, the hand-back with its delay from tOff (BEFORE tOff: into the spoof), whether it came past the
-%   hold limit COAST_BUDGET_EPOCHS (re-admitted on the coast's own covariance, the paper's recovery, not certified),
-%   the coast's own protection level just before the hand-back, and the re-latches. The protection level is the log's
-%   coastSig, the sigma of the protected solution, at the last epoch of the coast, times K_MISSED_DETECTION, on the
-%   largest axis; a log without coastSig gives the monitors' PL of the hand-back epoch, which is the trial's windows'
-%   and not the coast's, and the line says so.
+%   THE HOLD. Its length, latch to hand-back or to the end of the records, COAST and PROBATION together; the first
+%   probation after the latch; the vetoes; the hand-back with its delay from tOff (BEFORE tOff: into the spoof);
+%   whether it came past the hold limit COAST_BUDGET_EPOCHS (re-admitted on the coast's own covariance, the paper's
+%   recovery, not certified); the coast's own protection level just before the hand-back; and the re-latches. The
+%   protection level is the log's coastSig, the sigma of the protected solution, at the last epoch of the coast,
+%   times K_MISSED_DETECTION, on the largest axis; a log without coastSig gives the monitors' PL of the hand-back
+%   epoch, which is the trial's windows' and not the coast's, and the line says so.
 %
-%   THE MODES. The gate mode from 10 s before tOn to 10 s after the hand-back (or tOff): the time each mode starts and
-%   how long it lasts. The first and the last line are cut by that span and carry no length.
+%   THE MODES. The gate mode as logged from 10 s before tOn to 10 s after the hand-back (or tOff): the time each mode
+%   starts and how long it lasts. The first and the last line are cut by that span and carry no length.
 %
-%   THE RETURNS. Each epoch on which the gate read the GNSS as back on the long INS coast: the nav was corrected back
-%   to that coast, velocity included, and the re-validation loosened to that coast's own uncertainty.
+%   THE RETURNS. Each epoch from tOn to the hand-back (to the end of the records with a latch still open, to a minute
+%   after tOff without a latch) on which the gate read the GNSS as back on the long INS coast: the nav was corrected
+%   back to that coast, velocity included, and the re-validation loosened to that coast's own uncertainty. A return
+%   after that hand-back is not listed.
 %
 %   THE MARGINS. The largest SS and CPI ratio from tOn to the later of tOff and the hand-back (to the end of the
 %   records with a latch still open, to a minute after tOff without a latch), with the axis it is on, and the largest
 %   on the clean armed epochs: before tOn, and from a minute after the later of tOff and the last hand-back the window
-%   accounts for. Both are taken on the NOMINAL epochs and the latch epochs, the monitors on the host's filter.
+%   accounts for. Both are taken on the epochs logged NOMINAL and on the latch epochs: the monitors on the host's
+%   filter, and with them the hand-back epochs, which are logged NOMINAL and carry the trial's ratios, not above 1.
 %
 %   THE CPI AGAINST THE COAST. A gate that logs it: the CPI of the innovations against the coast while the spoof was
-%   on, its smallest value with its time and its median; the dwell holds while it is above 1. The epochs read are
-%   those the gate ran in COAST, the mode COAST on the epoch and on the one before it. A latch epoch and a veto epoch
-%   are logged in the mode COAST as well, but the ratio they carry is that of the monitors that sent the gate into the
-%   coast, on the host's filter and on the trial's, and they are left out. Epochs with a ratio of zero are left out
-%   too: no window closes on the first WINDOW_LENGTH - 1 epochs of a coast, and a window whose readings all stay
-%   within the allowance reads zero as well, which the ratio alone does not tell apart.
+%   on, from tOn to before tOff, its smallest value with its time and its median, over the epochs the gate ran in
+%   COAST up to the hold limit. The dwell holds while that ratio is above 1. A latch epoch and a veto epoch are logged
+%   COAST but were not run in it, and are not read; the epoch a probation opens on was run in COAST and is. Past the
+%   hold limit, the coast's count of epochs above CST_spfParam.COAST_BUDGET_EPOCHS of the file on the path, the ratio
+%   is formed on the coast's own covariance and the dwell no longer waits on it: those epochs are counted on a line
+%   of their own and left out of the smallest and the median. Epochs with a ratio of zero are left out too: no window
+%   closes on the first WINDOW_LENGTH - 1 epochs of a coast, and a window whose readings all stay within the
+%   allowance reads zero as well, which the ratio alone does not tell apart.
 %
 %   THE RE-VALIDATION. From the latch to the hand-back or the end of the records: on how many epochs the chi-square
 %   was computed and on how many it passed, the first pass, the rows the host handed over (the median, against the
-%   median of the minute before the latch), q over its threshold (the median of the computed epochs), and a verdict.
-%   The probation opening while the spoof is still on is the way to a hand-back into the spoof: the re-validation
-%   passed on the rows and S the host handed over. The points under that verdict name what the log shows of the
-%   cause. The size injected inside the protection level: an error the paper's recovery admits as within the PL; with
-%   the monitors' PL, the coast covariance H P_C H' + R had grown to where the offset reads as noise. The hold limit
-%   passed before the probation: the re-admission ran on the coast's own covariance and the hand-back is flagged not
-%   certified. A return before it: the re-validation was loosened to the long INS coast's own uncertainty, which
-%   covers an offset of this size, and the hand-back followed from that return. Fewer rows than before the latch: the
-%   host dropped the rows that saw the step most, its spike filter, and the test ran on the rest. Or q far below its
-%   threshold on a full row set: either the rows' R and the coast bound leave an offset of this size within the noise
-%   of S = H P_C H' + R (a 20 m horizontal step on fifteen 5 m rows reads near 0.5), or S carries an R the host scaled
-%   up on the large innovations; the records' nominal and host R on the coast epochs, or cpiReplay in its nominal and
-%   host modes, say which.
+%   median of the minute before the latch), q over its threshold (the median of the computed epochs), and a verdict:
+%   held through the spoof where the latch came while it was on and the first probation opened after it; latched at
+%   the spoof's end where the latch itself came at tOff or later, the step back of a spoof the nav had followed; or
+%   the probation opened in the spoof. That last is the way to a hand-back into the spoof: the re-validation passed
+%   on the rows and the R the host handed over. The points under it name what the log shows of the cause. The size
+%   injected inside the protection level: an error the paper's recovery admits as within the PL; with the monitors'
+%   PL, the coast covariance H P_C H' + R had grown to where the offset reads as noise. The hold limit passed before
+%   the probation: the re-admission ran on the coast's own covariance and the hand-back is flagged not certified. A
+%   return before it: the re-validation was loosened to the long INS coast's own uncertainty, which covers an offset
+%   of this size, and the hand-back followed from that return. Fewer rows than before the latch: the host dropped the
+%   rows that saw the step most, its spike filter, and the test ran on the rest. Or q far below its threshold on a
+%   full row set: either the rows' R and the coast bound leave an offset of this size within the noise of
+%   S = H P_C H' + R (a 20 m horizontal step on fifteen 5 m rows reads near 0.5), or the host scaled its R up on the
+%   large innovations; the records' nominal and host R on the coast epochs, or cpiReplay in its nominal and host
+%   modes, say which.
 %
 %   THE COURSE OF THE HOLD. The first 8 epochs from the latch in a row, then 10 spread to the end, and the epochs of
-%   the events, the first 12 of them: latch, return, probation opening, veto, hand-back. Per epoch: the mode after it
-%   (N, C or P), the rows the host handed over, q, its threshold, pass or not, the dwell count, the CPI ratio logged,
-%   where the gate logs them the landing of the GNSS from the long INS coast and the yardstick of the return check,
-%   and the event of the epoch. The CPI ratio of a C line after the latch is the one against the coast, q/T_N of the
-%   window closed on that epoch; the latch line carries the monitors' own and a P line and a veto line the trial's.
+%   the events, the first 12 of them: latch, return, probation opening, veto, hand-back. Per epoch: the mode the gate
+%   ran it in (N, C or P), the rows the host handed over, q, its threshold, pass or not, the dwell count after the
+%   epoch, the CPI ratio logged, where the gate logs them the landing of the GNSS from the long INS coast and the
+%   yardstick of the return check, and the event the epoch ended on. The CPI ratio is that of the mode the epoch was
+%   run in: on an N line the monitors' on the host's filter, on a C line the one against the coast, q/T_N of the
+%   window closed on that epoch, on a P line the trial's. So the latch line is an N line, the line a probation opens
+%   on a C line with the dwell back at zero, a veto line and the hand-back line P lines. q on a C line is the
+%   re-validation's; on a P line the same test on the trial's innovations, which the gate logs and does not act on.
 %
 %   THE NAV ERROR. With a run: nav minus truth in NED at the nav samples, with its mean over the minute before tOn
 %   taken out, so what is read is what the spoof did and not where the nav sat already. At the latch (the mean of the
 %   half second before), at tOff (of the 5 s before: how far the nav followed), its mean over the window from 10 s
 %   after tOn, at the hand-back (of the second before), and its largest horizontal excursion from tOn to the hand-back
-%   or the end. With a hand-back: the host's own sigma on the hand-back epoch, the coast's own sigma at its last
-%   epoch, the error at the hand-back over each axis' PL, K_MISSED_DETECTION times that coast sigma, and whether the
-%   error sits inside the coast's PL.
+%   or the end. With a hand-back: the sigma on the hand-back epoch, the trial filter's, which is the host's from there
+%   on; the coast's own sigma at its last epoch; the error at the hand-back over each axis' PL, K_MISSED_DETECTION
+%   times that coast sigma; and whether the error sits inside the coast's PL.
 %
 %   FALSE ALARMS AND FAULTS. The latches outside tOn to a minute after tOff, and the epochs with inputFault,
 %   solveFault, clamped, and past the hold limit, where coastBudgetExceeded lets the host reset; a log written while
-%   that flag also rose with the coast's protection level counts those epochs too.
+%   that flag also rose with the coast's protection level counts those epochs too. Lists of times print six at the
+%   most; the result holds them all.
 %
 %   Result: name, kind, size, tOn, tOff, tEnd, latchDelay, monitor, axis, ratioAtLatch, maxSsIn, maxCpiIn,
 %   maxSsClean, maxCpiClean, errAtLatch [1 x 3], maxHorizIn, errAtOff [1 x 3], meanErrIn [1 x 3], handbackDelay,
 %   coastLen, nVeto, errAtHandback [1 x 3], sigmaAtHandback [1 x 3], falseAlarms, tFalse, faults [1 x 4], timeline,
 %   revalComputed, revalPassed, rowsCoast, rowsBefore (medians), qRatioCoast (median q over its threshold on the
-%   computed coast epochs), tFirstPass, probationInSpoof, plAtHandback (the coast's PL just before the hand-back where
-%   the log carries coastSig, the monitors' PL of the hand-back epoch otherwise), coastCpiMin and coastCpiMed (the CPI
-%   against the coast while the spoof was on, over the epochs the gate ran in COAST, a gate that logs it), tReturn
-%   (the time of the first return from tOn on, NaN without one).
+%   computed coast epochs), tFirstPass, probationInSpoof, nRelatch, plAtHandback (the coast's PL just before the
+%   hand-back where the log carries coastSig, the monitors' PL of the hand-back epoch otherwise), coastCpiMin and
+%   coastCpiMed (the CPI against the coast while the spoof was on, over the epochs the gate ran in COAST up to the
+%   hold limit, a gate that logs it), tReturn (the time of the first return from tOn to the hand-back, NaN without
+%   one).
 %   MATLAB desktop tool, not codegen. Runs under Octave.
 
 if nargin < 5 || isempty(name), name = sprintf('%s %g', scn.kind, scn.size); end
@@ -117,7 +140,11 @@ if nargin >= 6 && ~isempty(tEnd)
 end
 tKf = tKf(1:n);
 tOn = scn.tOn;  tOff = scn.tOff;  tEnd = tKf(n);
+if tOn > tKf(n) || tOff < tKf(1)
+    error('matrixRow:scenario', 'the scenario, on from %.2f s to %.2f s, lies outside the records, %.2f s to %.2f s', tOn, tOff, tKf(1), tKf(n));
+end
 mode = spfLog.mode(1:n);  mode = mode(:);  armed = logical(spfLog.armed(1:n));  armed = armed(:);
+ranIn = [1; mode(1:n - 1)];                                  % the mode each epoch was run in: the one logged on the epoch before
 ssR = spfLog.ssRatio(1:n, :);  cpiR = spfLog.cpiRatio(1:n, :);
 ev = @(f) double(spfLog.(f)(spfLog.(f) >= 1 & spfLog.(f) <= n));
 latches = ev('evLatch');  handbacks = ev('evHandback');  vetoes = ev('evVeto');  probs = ev('evProbStart');
@@ -159,18 +186,25 @@ elseif ~isempty(kL), kStop = n;                                         % a latc
 else, kStop = find(tKf <= tOff + CLEAN_AFTER, 1, 'last'); end           % no latch: tOff and the minute of its step back
 kOff = find(tKf <= tOff, 1, 'last');
 inSpan = (1:n)' >= find(tKf >= tOn, 1) & (1:n)' <= max(kStop, kOff);   % tOn to the later of tOff and the hand-back
-nomOrLatch = (mode == 1) | ismember((1:n)', latches);                  % the monitors on the host: NOMINAL epochs and the latch epochs
+nomOrLatch = (mode == 1) | ismember((1:n)', latches);                  % the epochs logged NOMINAL and the latch epochs: the monitors on the
+                                                                       % host's filter, and the hand-back epochs with the trial's, not above 1
 maxSsIn = NaN;  maxCpiIn = NaN;  axSs = '-';  axCpi = '-';
 if any(inSpan & nomOrLatch)
     [maxSsIn, i] = max(max(ssR(inSpan & nomOrLatch, :), [], 1));  axSs = 'NED';  axSs = axSs(i);
     [maxCpiIn, i] = max(max(cpiR(inSpan & nomOrLatch, :), [], 1));  axCpi = 'NED';  axCpi = axCpi(i);
 end
-% the CPI of the innovations against the coast while the spoof was on: the dwell holds while it is above 1. The epochs
-% the gate ran in COAST: the mode COAST on the epoch and on the one before. A latch epoch and a veto epoch are logged
-% in the mode COAST too and carry the ratio of the monitors that sent the gate there, not the coast's
+% the CPI of the innovations against the coast while the spoof was on: the dwell holds while it is above 1. It is what
+% the log carries on the epochs the gate ran in COAST: logged COAST, or PROBATION where a probation opens, after an
+% epoch logged COAST. A latch epoch and a veto epoch are logged COAST and carry the ratio of the monitors that sent the
+% gate there. Past the hold limit the ratio is on the coast's own covariance and holds no dwell: counted apart
 cpiMax = max(cpiR, [], 2);
-ranInCoast = (mode == 2) & ([0; mode(1:n - 1)] == 2);
-coastEp = ranInCoast & tKf >= tOn & tKf <= tOff & cpiMax > 0;
+budget = Inf;
+try, budget = double(CST_spfParam.COAST_BUDGET_EPOCHS); catch, budget = Inf; end %#ok<CTCH>
+pastLimit = false(n, 1);
+if isfield(spfLog, 'coastEpochs'), pastLimit = double(spfLog.coastEpochs(1:n)) > budget;  pastLimit = pastLimit(:); end
+againstCoast = (ranIn == 2) & (mode == 2 | mode == 3) & tKf >= tOn & tKf < tOff & cpiMax > 0;
+coastEp = againstCoast & ~pastLimit;
+nPastLimit = nnz(againstCoast & pastLimit);
 coastCpiMin = NaN;  coastCpiMed = NaN;  tCoastMin = NaN;
 if any(coastEp)
     kc = find(coastEp);  [coastCpiMin, i] = min(cpiMax(kc));  tCoastMin = tKf(kc(i));  coastCpiMed = median(cpiMax(kc));
@@ -217,33 +251,23 @@ else
     axisHead(NED);
     axisRow('SS margin', numCells(ssR(kL, :), '%.2f'), 'an alarm is above 1');
     axisRow('CPI margin', numCells(cpiR(kL, :), '%.2f'), '');
+    isReturn = any(returns == kL);
     if isfield(spfLog, 'returnLanding') && isfinite(spfLog.returnLanding(kL))
         factLine('nav wandered', sprintf('%.1f m from the long INS coast', spfLog.returnWander(kL)));
         factLine('GNSS landed', sprintf('%.1f m from the long INS coast', spfLog.returnLanding(kL)));
         if isfinite(yardAt(spfLog, kL)), factLine('yardstick', sprintf('%.1f m', yardAt(spfLog, kL))); end
-        if any(returns == kL)
-            factLine('read as', 'a return');
-            factLine('coast taken', 'the long INS coast: the nav corrected back to it');
-        else
-            factLine('read as', 'an onset');
-            if isfield(spfLog, 'evOwnAnchor') && any(double(spfLog.evOwnAnchor) == kL)
-                factLine('coast taken', 'the alarming separation window''s own coast');
-            elseif isfield(spfLog, 'evAnchorBefore') && any(double(spfLog.evAnchorBefore) == kL)
-                factLine('coast taken', 'the older coast, from before the CPI''s alarming window');
-            else
-                factLine('coast taken', 'the anchor, the CPI''s last clean close');
-            end
-        end
+        factLine('read as', ifelse(isReturn, 'a return', 'an onset'));
     end
+    factLine('coast taken', coastTaken(spfLog, kL, isReturn));
     if isfield(spfLog, 'anchorCrept') && isfield(spfLog, 'creepCount') && spfLog.cpiAlarm(kL) && (kL > 2) && all(isfinite(spfLog.creepCount(kL - 1, :)))
         creepSection(spfLog, kL, armed, mode, NED);
     end
     headLine('THE HOLD', '');
-    if isempty(kH), factLine('coast', sprintf('%.1f s, still open at the end of the records', coastLen));
-    else, factLine('coast', sprintf('%.1f s', coastLen)); end
+    if isempty(kH), factLine('latch to the end', sprintf('%.1f s, the hold still open', coastLen));
+    else, factLine('latch to hand-back', sprintf('%.1f s', coastLen)); end
     kFirstProb = probs(find(probs > kL & probs <= kStop, 1));
-    if isempty(kFirstProb), factLine('probation', 'none');
-    else, factLine('probation', sprintf('%.2f s, %s', tKf(kFirstProb), fromTOff(tKf(kFirstProb) - tOff))); end
+    if isempty(kFirstProb), factLine('first probation', 'none');
+    else, factLine('first probation', sprintf('%.2f s, %s', tKf(kFirstProb), fromTOff(tKf(kFirstProb) - tOff))); end
     factLine('vetoes', sprintf('%d', nVeto));
     if isempty(kH)
         factLine('hand-back', sprintf('none by the end of the records, %.1f s after tOff', tEnd - tOff));
@@ -257,9 +281,9 @@ else
         elseif isfinite(plAtHandback), factLine('monitors'' PL', sprintf('%.1f m at the hand-back; the log carries no coast sigma', plAtHandback)); end
     end
     if isempty(relatch), factLine('re-latches', 'none');
-    else, factLine('re-latches', sprintf('%d, at%s', numel(relatch), sprintf(' %.2f s', tKf(relatch)))); end
+    else, factLine('re-latches', sprintf('%d, at%s', numel(relatch), timesText(tKf(relatch)))); end
 end
-headLine('THE MODES', sprintf('from 10 s before tOn to 10 s after %s', ifelse(isempty(kH), 'tOff', 'the hand-back')));
+headLine('THE MODES', sprintf('as logged, from 10 s before tOn to 10 s after %s', ifelse(isempty(kH), 'tOff', 'the hand-back')));
 MODE_ROWS = 24;                                                         % the changes printed at the most; row.timeline holds them all
 fprintf('   %12s   %-10s %8s\n', 'from [s]', 'mode', 'for [s]');
 for j = 1:min(numel(changes), MODE_ROWS)
@@ -271,7 +295,8 @@ for j = 1:min(numel(changes), MODE_ROWS)
 end
 if numel(changes) > MODE_ROWS, pointLine(sprintf('and %d more changes: the result''s timeline holds them all', numel(changes) - MODE_ROWS)); end
 if ~isempty(retIn)
-    headLine('THE RETURNS', 'the GNSS read as back on the long INS coast: the nav corrected back to it');
+    if ~isempty(kH), stopName = 'the hand-back';  elseif ~isempty(kL), stopName = 'the end';  else, stopName = sprintf('tOff + %d s', CLEAN_AFTER); end
+    headLine('THE RETURNS', sprintf('from tOn to %s: the GNSS back on the long INS coast, the nav corrected to it', stopName));
     fprintf('   %12s %12s %14s %14s\n', 't [s]', 'landed [m]', 'wandered [m]', 'yardstick [m]');
     for r = retIn(:)'
         fprintf('   %12.2f %12.1f %14.1f %14s\n', tKf(r), spfLog.returnLanding(r), spfLog.returnWander(r), num2(yardAt(spfLog, r)));
@@ -285,11 +310,16 @@ headLine('THE MARGINS', 'the largest ratio; an alarm is above 1');
 fprintf('   %-24s%9s%5s%9s%5s\n', 'where', 'SS', 'on', 'CPI', 'on');
 fprintf('   %-24s%9s%5s%9s%5s\n', spanName, ratioText(maxSsIn), axSs, ratioText(maxCpiIn), axCpi);
 fprintf('   %-24s%9s%5s%9s\n', 'clean armed epochs', ratioText(maxSsClean), ' ', ratioText(maxCpiClean));
-if isfinite(coastCpiMin)
-    headLine('THE CPI AGAINST THE COAST', 'while the spoof was on; the dwell holds while it is above 1');
-    factLine('smallest', sprintf('%.2f, at %.2f s', coastCpiMin, tCoastMin));
-    factLine('median', sprintf('%.2f', coastCpiMed));
-    factLine('epochs', sprintf('%d the gate ran in COAST, each with a ratio above zero', nnz(coastEp)));
+if isfinite(coastCpiMin) || nPastLimit > 0
+    headLine('THE CPI AGAINST THE COAST', 'while the spoof was on, up to the hold limit; the dwell holds while it is above 1');
+    if isfinite(coastCpiMin)
+        factLine('smallest', sprintf('%s, at %.2f s', ratioText(coastCpiMin), tCoastMin));
+        factLine('median', ratioText(coastCpiMed));
+        factLine('epochs', sprintf('%d run in COAST, each with a ratio above zero', nnz(coastEp)));
+    else
+        factLine('epochs', 'none run in COAST with a ratio above zero');
+    end
+    if nPastLimit > 0, factLine('past the hold limit', sprintf('%d more epochs, not read: the ratio holds no dwell there', nPastLimit)); end
 end
 %% the re-validation through the coast: what let the gate hand back
 revalComputed = NaN;  revalPassed = NaN;  rowsCoast = NaN;  rowsBefore = NaN;  qRatioCoast = NaN;  tFirstPass = NaN;  probationInSpoof = false;
@@ -315,8 +345,9 @@ if ~isempty(kL) && isfield(spfLog, 'qReval')
     else
         factLine('first pass', 'none');
     end
-    factLine('rows, median', sprintf('%d in the hold, %d in the minute before the latch', round(rowsCoast), round(rowsBefore)));
-    factLine('q over its threshold', sprintf('%.2f, the median of the computed epochs', qRatioCoast));
+    factLine('rows, median', sprintf('%s in the hold, %s in the minute before the latch', countText(rowsCoast), countText(rowsBefore)));
+    if isfinite(qRatioCoast), factLine('q over its threshold', sprintf('%.2f, the median of the computed epochs', qRatioCoast));
+    else, factLine('q over its threshold', 'none computed'); end
     kP = probs(find(probs > kL & probs <= kStop, 1));
     probationInSpoof = ~isempty(kP) && tKf(kP) < tOff;
     if probationInSpoof
@@ -336,9 +367,11 @@ if ~isempty(kL) && isfield(spfLog, 'qReval')
         elseif rowsCoast < 0.8 * rowsBefore
             pointLine(sprintf('the host handed fewer rows in the hold, %d against %d: the test ran on the rest', round(rowsCoast), round(rowsBefore)));
         elseif qRatioCoast < 0.5
-            pointLine(sprintf('q at %.2f of its threshold on a full row set: the offset is within the noise of S, or S carries a scaled-up R', qRatioCoast));
+            pointLine(sprintf('q at %.2f of its threshold on a full row set: the offset is within the noise of S, or the host scaled R up', qRatioCoast));
             pointLine('the records'' R on the coast epochs, or cpiReplay in its nominal and host modes, say which');
         end
+    elseif ~isempty(kP) && tKf(kL) >= tOff
+        factLine('verdict', sprintf('latched at the spoof''s end, no hold while it was on; probation %.1f s after tOff', tKf(kP) - tOff));
     elseif ~isempty(kP)
         factLine('verdict', sprintf('held through the spoof: the probation opened %.1f s after tOff', tKf(kP) - tOff));
     elseif ~isempty(kH)
@@ -354,25 +387,29 @@ if ~isempty(kL) && isfield(spfLog, 'qReval')
     hasLand = isfield(spfLog, 'returnLanding');
     hasYard = isfield(spfLog, 'returnYardstick');
     headLine('THE COURSE OF THE HOLD', 'the first 8 epochs in a row, then spread to the end, and the epochs of the events');
-    fprintf('   %10s %5s %5s %9s %8s %5s %6s %7s', 't [s]', 'mode', 'rows', 'q', 'thr', 'pass', 'dwell', 'cpi');
+    fprintf('   %10s %6s %5s %9s %8s %5s %6s %7s', 't [s]', 'ran in', 'rows', 'q', 'thr', 'pass', 'dwell', 'cpi');
     if hasLand, fprintf(' %7s', 'land'); end
     if hasYard, fprintf(' %7s', 'yard'); end
     fprintf('   %s\n', 'event');
     letters2 = '?NCP';
     for k = pick
         i = k - kL + 1;
-        fprintf('   %10.2f %5s %5d %9.1f %8.1f %5s %6d %7.2f', tKf(k), letters2(min(max(round(mode(k)) + 1, 1), 4)), rows(i), q(i), thr(i), ...
-            ifelse(pass(i), 'yes', '-'), spfLog.dwell(k), max(cpiR(k, :)));
+        fprintf('   %10.2f %6s %5d %9.1f %8.1f %5s %6d %7s', tKf(k), letters2(min(max(round(ranIn(k)) + 1, 1), 4)), rows(i), q(i), thr(i), ...
+            ifelse(pass(i), 'yes', '-'), spfLog.dwell(k), ratioText(max(cpiR(k, :))));
         if hasLand, fprintf(' %7s', num2(spfLog.returnLanding(k))); end
         if hasYard, fprintf(' %7s', num2(spfLog.returnYardstick(k))); end
         evt = eventAt(k, latches, returns, probs, vetoes, handbacks);
         if isempty(evt), fprintf('\n'); else, fprintf('   %s\n', evt); end
     end
-    pointLine('mode: the gate''s mode after the epoch, N nominal, C coast, P probation');
-    pointLine('cpi on a C line after the latch: the CPI against the coast');
-    pointLine('cpi 0.00: no window closed on that epoch, or every reading within the allowance');
-    pointLine('cpi on the latch line: the monitors'' own; on a P line and a veto line: the trial''s');
-    if hasLand, pointLine('land, yard: where the GNSS lands from the long INS coast and the yardstick of the return check, m'); end
+    pointLine('ran in: the mode the gate ran the epoch in, N nominal, C coast, P probation; the event is what it ended on');
+    pointLine('cpi on an N line: the monitors'' on the host''s filter; on a C line: against the coast; on a P line: the trial''s');
+    pointLine('cpi 0: no window closed on that epoch, or every reading within the allowance');
+    pointLine('q, pass on a P line: the same test on the trial''s innovations; the gate does not act on it');
+    if hasLand && hasYard
+        pointLine('land, yard: where the GNSS lands from the long INS coast and the yardstick of the return check, m');
+    elseif hasLand
+        pointLine('land: where the GNSS lands from the long INS coast, m');
+    end
 end
 %% the nav error
 errAtLatch = NaN(1, 3);  maxHorizIn = NaN;  errAtOff = NaN(1, 3);  meanErrIn = NaN(1, 3);  errAtHandback = NaN(1, 3);  sigmaAtHandback = NaN(1, 3);
@@ -390,7 +427,8 @@ if ~isempty(run)
     win = t >= tOn + SETTLE & t < tOff & all(isfinite(err), 2);
     if any(win), meanErrIn = mean(err(win, :), 1); end
     if ~isempty(kH), errAtHandback = meanAround(t, err, tKf(kH), 1); end
-    headLine('THE NAV ERROR', sprintf('nav minus truth, m; its mean over %.0f to %.0f s taken out', tOn - BASE, tOn));
+    if any(base), headLine('THE NAV ERROR', sprintf('nav minus truth, m; its mean over %.0f to %.0f s taken out', tOn - BASE, tOn));
+    else, headLine('THE NAV ERROR', 'nav minus truth, m; no sample in the minute before tOn, nothing taken out'); end
 else
     headLine('THE NAV ERROR', 'no run given: no nav error');
 end
@@ -404,14 +442,18 @@ if ~isempty(run) || ~isempty(kH)
         axisRow(sprintf('mean, %.0f to %.0f s', tOn + SETTLE, tOff), errCells(meanErrIn), '');
         if ~isempty(kH), axisRow('at the hand-back', errCells(errAtHandback), ''); end
     end
-    if ~isempty(kH), axisRow('host sigma there', numCells(sigmaAtHandback, '%.1f'), 'the host''s own, on the hand-back epoch'); end
+    if ~isempty(kH), axisRow('sigma at hand-back', numCells(sigmaAtHandback, '%.1f'), 'the trial filter''s, the host''s from there on'); end
     if plIsCoast
         axisRow('coast sigma', numCells(sigmaCoast, '%.1f'), sprintf('at the coast''s last epoch, %.2f s', tKf(kH - 1)));
         if all(isfinite(share)), axisRow('error over the PL', numCells(share, '%.2f'), 'the error at the hand-back over each axis'' PL'); end
     end
 end
 if ~isempty(run)
-    factLine('largest horizontal', sprintf('%.1f m, from tOn to %s', maxHorizIn, ifelse(isempty(kH), 'the end of the records', 'the hand-back')));
+    if isfinite(maxHorizIn)
+        factLine('largest horizontal', sprintf('%.1f m, from tOn to %s', maxHorizIn, ifelse(isempty(kH), 'the end of the records', 'the hand-back')));
+    else
+        factLine('largest horizontal', 'none: no nav sample with a truth in the span');
+    end
 end
 if plIsCoast
     factLine('coast PL', sprintf('%.1f m, K_MISSED_DETECTION times the largest coast sigma', plAtHandback));
@@ -427,7 +469,7 @@ end
 %% false alarms and faults
 headLine('FALSE ALARMS AND FAULTS', '');
 if isempty(falseL), factLine('false alarms', 'none');
-else, factLine('false alarms', sprintf('%d, at%s', numel(falseL), sprintf(' %.2f s', tKf(falseL)))); end
+else, factLine('false alarms', sprintf('%d, at%s', numel(falseL), timesText(tKf(falseL)))); end
 if any(faults), factLine('faults', sprintf('inputFault %d, solveFault %d, clamped %d, past the hold limit %d epochs', faults));
 else, factLine('faults', 'none'); end
 fprintf('\n');
@@ -479,8 +521,25 @@ if isnan(x), s = '-'; else, s = sprintf('%.1f', x); end
 end
 
 function [s] = ratioText(x)
-% a ratio as text, a dash where the run has none
-if isnan(x), s = '-'; else, s = sprintf('%.2f', x); end
+% a ratio as text: a dash where the run has none, a plain 0 for an exact zero, and more digits where two decimals
+% would read as that zero
+if isnan(x), s = '-';
+elseif x == 0, s = '0';
+elseif abs(x) < 0.00005, s = sprintf('%.0e', x);
+elseif abs(x) < 0.005, s = sprintf('%.4f', x);
+else, s = sprintf('%.2f', x); end
+end
+
+function [s] = countText(x)
+% a count as text, a dash where there is none to give
+if isfinite(x), s = sprintf('%d', round(x)); else, s = '-'; end
+end
+
+function [txt] = timesText(t)
+% a list of times, six at the most, and how many more there are
+LIST = 6;
+txt = sprintf(' %.2f s', t(1:min(LIST, numel(t))));
+if numel(t) > LIST, txt = [txt sprintf(' and %d more', numel(t) - LIST)]; end
 end
 
 function [txt] = fromTOff(d)
@@ -492,6 +551,21 @@ function [txt] = modeName(m)
 % the gate mode in words
 names = {'?', 'NOMINAL', 'COAST', 'PROBATION'};
 txt = names{min(max(round(m) + 1, 1), 4)};
+end
+
+function [txt] = coastTaken(spfLog, kL, isReturn)
+% the coast the gate fell back on at the latch of epoch kL, named from the events of the log
+if isReturn
+    txt = 'the long INS coast: the nav corrected back to it';
+elseif isfield(spfLog, 'evOwnAnchor') && any(double(spfLog.evOwnAnchor) == kL)
+    txt = 'the alarming separation window''s own coast';
+elseif isfield(spfLog, 'evAnchorBefore') && any(double(spfLog.evAnchorBefore) == kL)
+    txt = 'the older coast, from before the CPI''s alarming window';
+elseif isfield(spfLog, 'evNoAnchor') && any(double(spfLog.evNoAnchor) == kL)
+    txt = 'none: no usable anchor, the solution frozen as it stood';
+else
+    txt = 'the anchor';
+end
 end
 
 function [txt] = eventAt(k, latches, returns, probs, vetoes, handbacks)
@@ -577,8 +651,9 @@ end
 function creepSection(spfLog, kL, armed, mode, names)
 % the read behind the choice of the coast at a latch by the CPI: the anchor's own window, the CPI's clean close of the
 % epoch before the latch, per axis, and whether the alarm crept up on an axis the CPI alarmed on. The anchor is that
-% close where the two epochs before the latch were armed NOMINAL ones; otherwise the epoch before the latch is the
-% arming or a hand-back and the anchor is the one seeded there
+% close where the two epochs before the latch were armed and logged NOMINAL; otherwise the epoch before the latch is
+% the arming, armed and the one before it not, or a hand-back, logged NOMINAL after one logged PROBATION, and the
+% anchor is the one seeded there
 crept = logical(spfLog.anchorCrept(kL, :));  alarmed = spfLog.cpiRatio(kL, :) > 1;
 if ~(armed(kL - 1) && armed(kL - 2) && mode(kL - 1) == 1 && mode(kL - 2) == 1)
     headLine('DID THE CPI''S ALARM CREEP UP?', 'the anchor is the one seeded at the arming or the hand-back');

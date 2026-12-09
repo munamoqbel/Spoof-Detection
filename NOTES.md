@@ -32,7 +32,7 @@ What the next session starts from, in this order:
 
 | waiting on | then |
 |---|---|
-| the user's run of row 4, the 30 m step north, on the host as it now is: the rule with the trend in the gate, by the user's yes, the four gate files and the tools of the commit that narrowed the switch on the host. Row 3 is run and read, section 2: latched 3.8 s after the step on the anchor, no mark, held 114 s by the CPI against the coast, handed back 18.0 s after the spoof, the nav 16.8 m off at the most, the INS's own drift. Rows 10 and 12 stand as run, the replays with the rule taking the coasts they ran on, section 8. Put to the user with row 3: `matrixRow` counts the latch epoch into the smallest CPI against the coast, where it is the CPI against the filter; a correction asked | row 4, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
+| the user's run of row 4, the 30 m step north, on the host as it now is: the rule with the trend in the gate, by the user's yes, the four gate files and the tools of the commit that narrowed the switch on the host. Row 3 is run and read, section 2: latched 3.8 s after the step on the anchor, no mark, held 114 s by the CPI against the coast, handed back 18.0 s after the spoof, the nav 16.8 m off at the most, the INS's own drift. Rows 10 and 12 stand as run, the replays with the rule taking the coasts they ran on, section 8. `matrixRow` prints sections of short lines and tables from this session on, asked by the user, and reads the CPI against the coast on the epochs the gate ran in COAST, the latch epoch and a veto epoch left out, the correction the user allowed: the host needs `tools/matrixRow.m` of that commit, and a row already run can be read again from its saved log without a run | row 4, then the rows of the line below. Standing rule, in `CLAUDE.md`: nothing is built on a proposal before a yes in words |
 | the other rows of the matrix on the host as it now is, `CPI_ANCHOR_BEFORE` on by the user's word, one at a time, asked of the user: 3 next, then 4, 9, then the followed ones for their step back, 6 and 7, and 1, 2, 5 and 8. Rows 3 and 4, the 20 m and the 30 m step, are also the measurement for the user's question on the re-admission radius, section 5. Rows 10, 11 and 12 are done: section 2. Rows 10 and 12 stand under the rule with the trend: replayed with it, row 10 takes the older coast its rerun ran on and row 12 the anchor it ran on, section 8 | each row with `matrixRow`, the mode figure drawn with `SPF_plotLog(spfLog, tKf)` and the host's mode plot. Each hold before the host's change ran on the nav of the latch epoch, so the old rows do not stand for the table |
 | the end of the work: the user wants the old history cleaned after everything else is finished | the rewrite of the old commits whose documents named an allowance of the host, three lines reworded forward since, and five more in the session that narrowed the CPI's anchor, section 6; and the user's word then on the arming count, which three documents give for the host, and on the distance of the host's reset, which a comment in `SPF_protectedNav.m`, the header of `CST_spfParam.m`, `docs/HOST_DECISIONS.md` and these notes give, and on the length of the host's spike filter, which section 11 of `docs/HOST_DECISIONS.md` and these notes give |
 | the user's answer on the order of work of section 10: the host's reset rule, the range-row rule, the static step run, 1200 s long by the user's word and started by 450 s on the long run | the range-row rule is the one gate change among them: replay rows 3, 4, 9 and 10 with it first. The step run shows the hand-over at the limit and the second hold: the numbers for the user's choice of the limit, which serves the hold through a long step and the hold after a followed ramp's step back alike |
@@ -579,6 +579,22 @@ Host-side, for the user:
   not read it in the command window. A tool prints sections of short
   lines and tables; what explains them goes into its help text. Also in
   `CLAUDE.md`.
+- `matrixRow` took the CPI against the coast on every epoch logged in
+  the mode COAST. The log holds the mode after the epoch, so a latch
+  epoch and a veto epoch were among them, each with the ratio of the
+  monitors that sent the gate into the coast: on row 3 the smallest
+  value printed was the latch's own, and the user asked why the ratio
+  fell from it to zero and rose again. A number named after a mode is
+  taken on the epochs the gate ran in that mode, the mode on the epoch
+  and on the one before. And a ratio of zero is two things the log does
+  not tell apart, no window closed or every reading within the
+  allowance: the tool says so and leaves zeros out.
+- `matrixRow` printed paragraphs too, the numbers inside the sentences.
+  Rewritten as `latchReplay` was, on the user's word; its test now
+  reads the printout, the heads in their order and no line over 120
+  characters, and the rows of the new tool were set against those of
+  the old on every call of the test: equal but for the two numbers of
+  the CPI against the coast.
 
 ## 7. The session's environment
 
@@ -1310,6 +1326,13 @@ The CPI against the coast read 0.61 on its first window after the latch,
 where run d of row 11 read 0.42 at its least, while q stood at ten times
 its threshold: on those epochs the dwell was held by the re-validation
 alone. Not looked into.
+Found later, with row 3: `matrixRow` then counted the latch epoch into
+that smallest value, and on a latch epoch the log holds the ratio of the
+monitors on the host's filter, not the one against the coast. Row 10's
+0.61 is not the latch's, which read 1.62. Row 11's 0.42 may be: its latch
+was the separation's alone, the CPI below 1 on that epoch. The tool
+leaves the latch and veto epochs out now; run d's saved log read again
+with it says which.
 A reading, unchecked: a drag that carries its own velocity looks to a
 projection on position like the coast's own velocity error, which the
 coast covariance ties to its position error, and the velocity itself is

@@ -469,8 +469,16 @@ per epoch the rows the host handed over, the chi-square against its
 threshold, pass and dwell, and says whether the probation opened while
 the spoof was still on, with fewer rows than before the latch (the host
 dropped the rows that saw the step most, its spike filter) or with q far below its threshold
-on a full row set (S carrying an R the host scaled up). matrixTable
-prints the rows as one table, a dash where a run has no such number.
+on a full row set (S carrying an R the host scaled up). The printout is
+sections of short lines and tables, one head a section: the run, the
+latch, the creep read, the hold, the modes, the returns, the margins,
+the CPI against the coast, the re-validation, the course of the hold,
+the nav error, the false alarms and faults; `help matrixRow` says what
+each line means. The CPI against the coast is read on the epochs the gate
+ran in COAST: a latch epoch and a veto epoch are logged in that mode too
+but carry the ratio of the monitors that sent the gate there, and are
+left out. matrixTable prints the rows as one table, a dash where a run
+has no such number.
 
 The re-admission tests of the gate, the re-validation in COAST and the
 first probation window, use the coast covariance bounded by

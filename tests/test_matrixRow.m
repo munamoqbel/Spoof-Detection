@@ -5,8 +5,10 @@ function test_matrixRow()
 % 49.5 s and a nav error that follows the step; the same log read for a scenario at 150 s that nothing answered
 % (NOMINAL, no latch) and without the run; the coast's own PL just before the hand-back from the log's coastSig, on the
 % synthetic log and on the log SPF_logAppend fills from the gate itself (the synthetic host of test_coastBound without
-% noise: a 30 m north step latched, held and handed back). Run from the repo root (MATLAB, or Octave with
-% tools/octave_shim).
+% noise: a 30 m north step latched, held and handed back). The CPI against the coast read on the epochs the gate ran
+% in COAST, the latch epoch and a veto epoch left out. And the printout itself: a head for every section in its
+% order, the numbers of the run in the lines and the columns of the tables, no line longer than 120 characters. Run
+% from the repo root (MATLAB, or Octave with tools/octave_shim).
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));
 K = 400;  tKf = 0.5 * (0:K-1)';
@@ -77,9 +79,9 @@ LA = L;  LO = L;  LB = L;  LO.evOwnAnchor = 206;  LB.evAnchorBefore = 206;
 txtA = evalc('matrixRow(LA, tKf, [], scn, ''on the anchor'');');
 txtO = evalc('matrixRow(LO, tKf, [], scn, ''on the own coast'');');
 txtB = evalc('matrixRow(LB, tKf, [], scn, ''on the coast from before'');');
-okCoast = ~isempty(strfind(txtA, 'an onset, latched on the anchor')) ...
-    && ~isempty(strfind(txtO, 'latched on the alarming separation window''s own coast')) && isempty(strfind(txtO, 'latched on the anchor')) ...
-    && ~isempty(strfind(txtB, 'latched on the coast from before the CPI''s alarming window')) && isempty(strfind(txtB, 'latched on the anchor'));
+okCoast = has(txtA, 'read as\s+an onset') && has(txtA, 'coast taken\s+the anchor, the CPI''s last clean close') ...
+    && has(txtO, 'coast taken\s+the alarming separation window''s own coast') && ~has(txtO, 'coast taken\s+the anchor') ...
+    && has(txtB, 'coast taken\s+the older coast, from before the CPI''s alarming window') && ~has(txtB, 'coast taken\s+the anchor');
 % the read behind the choice of the coast, printed at a latch with the CPI alarming: a drag that crept up on east, a jump,
 % a log an older gate filled, which holds no read, and a latch on the epoch after a hand-back, whose anchor is a seed
 LK = LB;  LK.cpiAlarm(206) = true;  LK.cpiRatio(206, 2) = 1.6;  LK.anchorCrept(206, 2) = true;
@@ -92,12 +94,30 @@ txtK = evalc('matrixRow(LK, tKf, [], scn, ''crept up'');');
 txtJ = evalc('matrixRow(LJ, tKf, [], scn, ''a jump'');');
 txtN = evalc('matrixRow(LN, tKf, [], scn, ''an older gate'');');
 txtS = evalc('matrixRow(LS, tKf, [], scn, ''a seed'');');
-okCoast = okCoast && ~isempty(strfind(txtK, 'E 10, 13.4 m on average over the earlier half and 21.0 m over the later')) && ~isempty(strfind(txtK, 'N none')) ...
-    && ~isempty(strfind(txtK, 'D 2, 9.5 m on average over the earlier half and 9.1 m over the later')) && ~isempty(strfind(txtK, 'The CPI''s alarm crept up, on E')) ...
-    && ~isempty(strfind(txtJ, 'N none; E none; D none. The CPI''s alarm did not creep up')) && isempty(strfind(txtA, 'creep up')) ...   % no CPI alarm at that latch: no read printed
-    && isempty(strfind(txtJ, 'crept up, on')) && isempty(strfind(txtN, 'creep up')) && isempty(strfind(txtN, 'the anchor''s window')) ...
-    && ~isempty(strfind(txtS, 'the one seeded at the arming or the hand-back')) && isempty(strfind(txtS, 'the anchor''s window'));
+okCoast = okCoast && has(txtK, 'epochs beyond\s+0\s+10\s+2\s') && has(txtK, 'earlier half, m\s+-\s+13\.40\s+9\.50\s') ...   % the table, a column per axis
+    && has(txtK, 'later half, m\s+-\s+21\.00\s+9\.10\s') && has(txtK, 'marked crept\s+no\s+yes\s+no\s') && has(txtK, 'CPI alarm on it\s+no\s+yes\s+no\s') ...
+    && has(txtK, 'verdict\s+crept up on E\s') ...
+    && has(txtJ, 'epochs beyond\s+0\s+0\s+0\s') && has(txtJ, 'earlier half, m\s+-\s+-\s+-\s') && has(txtJ, 'verdict\s+did not creep up\s') ...
+    && ~has(txtJ, 'crept up on') && ~has(txtA, 'CREEP UP') ...                 % no CPI alarm at that latch: no read printed
+    && ~has(txtN, 'CREEP UP') && ~has(txtN, 'epochs beyond') ...
+    && has(txtS, 'CREEP UP\?\s+the anchor is the one seeded at the arming or the hand-back') && ~has(txtS, 'epochs beyond');
 fprintf('the coast of the latch named from the log, the anchor, the window''s own and the one from before the CPI''s window, and the read behind the choice: %s\n', pf(okCoast));
+% the CPI against the coast is read on the epochs the gate ran in COAST. The latch epoch, 206, and a veto epoch, 240
+% after a probation on 236 to 239, are logged in the mode COAST too and carry the ratio of the monitors that sent the
+% gate there, here below every ratio against the coast: they are not the smallest. A ratio of zero is no reading
+LC = L;  LC.cpiRatio(207:260, :) = 2 + rand(54, 3);  LC.cpiRatio(206, :) = [1.08 0.3 0.3];
+LC.mode(236:239) = 3;  LC.evProbStart = [106 236 261];  LC.cpiRatio(240, :) = [0.4 0.3 0.3];
+LC.cpiRatio(207:215, :) = 0;                                                % no window closed on the first nine epochs of the coast
+rC = [];
+txtC = evalc('rC = matrixRow(LC, tKf, [], scn, ''the coast''''s own CPI'');');  fprintf('%s', txtC);
+inCoast = [216:235, 241:260];                                               % ran in COAST, a ratio above zero
+okCpi = abs(rC.coastCpiMin - min(max(LC.cpiRatio(inCoast, :), [], 2))) < 1e-12 && rC.coastCpiMin >= 2 ...
+    && abs(rC.coastCpiMed - median(max(LC.cpiRatio(inCoast, :), [], 2))) < 1e-12 ...
+    && has(txtC, sprintf('smallest\\s+%.2f, at ', rC.coastCpiMin)) && has(txtC, 'epochs\s+40 the gate ran in COAST') ...
+    && has(txtC, '102\.50\s+C\s+9\s+100\.0\s+36\.0\s+-\s+0\s+1\.08\s[^\n]*latch') ...   % the latch line of the course keeps the monitors' own ratio
+    && has(txtC, '117\.50\s+P\s[^\n]*probation opens') && has(txtC, '119\.50\s+C\s[^\n]*0\.40\s[^\n]*veto') ...   % the lines of the events are in the course
+    && abs(rC.maxCpiIn - 1.08) < 1e-12 && rC.nVeto == 1;
+fprintf('the CPI against the coast leaves out the latch epoch and a veto epoch, smallest %.2f over the 40 epochs run in COAST: %s\n', rC.coastCpiMin, pf(okCpi));
 % the record read to tEnd only: the input fault at 149.5 s is beyond a cut at 145 s and is not counted; a cut before
 % tOff is refused
 fprintf('--- the record cut at 145 s ---\n');
@@ -122,6 +142,40 @@ okPl = abs(r7.plAtHandback - kMd * 12) < 1e-9 && abs(r8.plAtHandback - kMd * 3) 
     && ~isempty(strfind(txt7, 'inside the coast''s PL')) && isempty(strfind(txt7, 'OUTSIDE')) && ~isempty(strfind(txt8, 'OUTSIDE the coast''s PL')) ...
     && ~isempty(strfind(txt7, 'coast PL')) && isequal(fieldnames(r7), fieldnames(r1));
 fprintf('the coast''s PL read from coastSig at the last coast epoch, the monitors'' PL without it, the same row fields: %s\n', pf(okPl));
+% the printout is sections of short lines and tables: a head for every section in its order, no line longer than the
+% command window is wide, and the numbers of the run where the eye looks for them
+heads = {'THE RUN', 'THE LATCH', 'THE HOLD', 'THE MODES', 'THE RETURNS', 'THE MARGINS', 'THE CPI AGAINST THE COAST', 'THE RE-VALIDATION', ...
+    'THE COURSE OF THE HOLD', 'THE NAV ERROR', 'FALSE ALARMS AND FAULTS'};
+at = zeros(1, numel(heads));  okShape = true;
+for i = 1:numel(heads)
+    found = strfind(txt7, sprintf('\n%s', heads{i}));
+    okShape = okShape && numel(found) == 1;
+    if numel(found) == 1, at(i) = found; end
+end
+okShape = okShape && all(diff(at) > 0) && longest(txt7) <= 120 && longest(txt8) <= 120 && longest(txtK) <= 120 && longest(txtC) <= 120 ...
+    && has(txt7, 'time\s+102\.50 s\s') && has(txt7, 'after tOn\s+2\.5 s\s') && has(txt7, 'alarmed\s+SS on N, at ratio 1\.30\s') ...
+    && has(txt7, 'SS margin\s+1\.30\s') && has(txt7, 'nav wandered\s+1\.0 m from the long INS coast') && has(txt7, 'GNSS landed\s+40\.0 m from the long INS coast') ...
+    && has(txt7, 'coast\s+36\.5 s\s') && has(txt7, 'probation\s+130\.00 s, 0\.0 s after tOff\s') && has(txt7, 'vetoes\s+1\s') ...
+    && has(txt7, 'hand-back\s+139\.00 s, 9\.0 s after tOff\s') && has(txt7, '102\.50\s+COAST\s+27\.5\s') && has(txt7, '130\.00\s+PROBATION\s+9\.0\s') ...
+    && has(txt7, '112\.00\s+4\.0\s+22\.0\s+-\s') && has(txt7, '112\.00\s+C\s[^\n]*return') ...   % the return in COAST: its table, and its line in the course
+    && has(txt7, 'tOn to the hand-back\s+1\.30\s+N\s') && has(txt7, 'clean armed epochs\s+1\.10\s') ...
+    && has(txt7, 'computed on\s+73\s') && has(txt7, 'passed on\s+28\s') && has(txt7, 'first pass\s+125\.00 s, 22\.5 s after the latch, while the spoof was on') ...
+    && has(txt7, 'verdict\s+held through the spoof: the probation opened 0\.0 s after tOff') ...
+    && has(txt7, 'at tOff\s+\+20\.0\s+0\.0\s+0\.0\s') && has(txt7, 'host sigma there\s+12\.0\s+11\.0\s+20\.0\s') && has(txt7, 'coast sigma\s+10\.0\s+12\.0\s+8\.0\s') ...
+    && has(txt7, 'false alarms\s+1, at 49\.50 s\s') && has(txt7, 'faults\s+inputFault 1, solveFault 0, clamped 0, past the hold limit 0 epochs');
+txtQ = evalc('matrixRow(L, tKf, run, scn2);');                              % nothing answered: no hold, no re-validation, no course, no return
+okShape = okShape && has(txtQ, 'latch\s+none at or after tOn') && has(txtQ, 'mode\s+NOMINAL throughout the window') && ~has(txtQ, 'THE HOLD') ...
+    && ~has(txtQ, 'THE RE-VALIDATION') && ~has(txtQ, 'THE COURSE') && ~has(txtQ, 'THE RETURNS') && ~has(txtQ, 'THE CPI AGAINST THE COAST') ...
+    && has(txtQ, sprintf('tOn to tOff \\+ 60 s\\s+%.2f\\s', r2.maxSsIn)) && longest(txtQ) <= 120;
+LP = L;  LP.evReturn = [];                                                  % the probation opening in the spoof: on fewer rows, and after a return
+txtP = evalc('matrixRow(LP, tKf, [], scn3, ''into the spoof'');');
+txtT = evalc('matrixRow(L, tKf, [], scn3, ''into the spoof after a return'');');
+okShape = okShape && has(txtP, 'verdict\s+THE PROBATION OPENED IN THE SPOOF: at 130\.00 s, tOff is 160\.00 s') ...
+    && has(txtP, '- the 20 m injected are inside the monitors'' PL, 25\.0 m at the hand-back') ...
+    && has(txtP, '- the host handed fewer rows in the hold, 9 against 14') && has(txtP, 'hand-back\s+139\.00 s, 21\.0 s BEFORE tOff: into the spoof') ...
+    && has(txtP, 'THE NAV ERROR\s+no run given') && ~has(txtP, 'THE RETURNS') && ~has(txtP, 'a return at') ...
+    && has(txtT, '- a return at 112\.00 s had loosened the re-validation') && ~has(txtT, 'fewer rows') && longest(txtP) <= 120 && longest(txtT) <= 120;
+fprintf('the printout in sections of short lines and tables, the numbers of the run in them, no line over %d characters: %s\n', longest(txt7), pf(okShape));
 % the same from the gate itself: every epoch through SPF_gate and SPF_logAppend
 fprintf('--- the gate''s own log ---\n');
 [G, tG, runG, navSig] = gateLog();
@@ -141,8 +195,8 @@ okG = numel(G.evLatch) == 1 && kL >= 100 && kL <= 102 && numel(G.evHandback) == 
     && rO.plAtHandback == G.pl(kH) && rG.handbackDelay > 0 && ~rG.probationInSpoof && rG.maxHorizIn < 5;
 fprintf('latch at epoch %d, hand-back at %d; coast sigma N %.2f m at the latch, %.2f m at its last epoch (the trial''s %.2f m); coast PL %.1f m, monitors'' %.1f m: %s\n', ...
     kL, kH, G.coastSig(kL, 1), G.coastSig(kH - 1, 1), G.sigmaPos(kH - 1, 1), rG.plAtHandback, G.pl(kH), pf(okG));
-if ok1 && ok2 && ok3 && okC && okCoast && okCut && okPl && okG, fprintf('=== test_matrixRow PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCut %d okPl %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCut, okPl, okG); end
+if ok1 && ok2 && ok3 && okC && okCoast && okCpi && okCut && okPl && okShape && okG, fprintf('=== test_matrixRow PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCpi %d okCut %d okPl %d okShape %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCpi, okCut, okPl, okShape, okG); end
 end
 
 function [L, tKf, run, navSig] = gateLog()
@@ -191,4 +245,15 @@ end
 
 function [s] = pf(ok)
 if ok, s = 'PASS'; else, s = 'FAIL'; end
+end
+
+function [yes] = has(txt, pattern)
+% the printout holds the pattern, a regular expression: the columns of a table are told by the blanks between them
+yes = ~isempty(regexp(txt, pattern, 'once'));
+end
+
+function [len] = longest(txt)
+% the length of the longest line of a printout
+nl = [0, find(txt == sprintf('\n')), numel(txt) + 1];
+len = max(diff(nl)) - 1;
 end

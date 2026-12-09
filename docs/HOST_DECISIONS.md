@@ -1222,7 +1222,12 @@ a handful of windows of the record hold nine or ten epochs beyond the
 allowance on one side, all in one spell, and each reads 2 to 4 m
 smaller over its later half than over its earlier. That replay holds
 the clocks at the host's covariance where the gate carries them free,
-so the gate's own count is the one `tools/latchReplay` prints.
+so the gate's own count is the one `tools/latchReplay` prints. It is
+none: replayed through the gate, the twenty minutes of clean data ahead
+of the scenarios mark no close on any axis, the drag's window is marked
+from 3 s before its alarm, and the far step's window, no epoch of it
+beyond the allowance, is not marked and keeps the anchor that row ran
+on.
 
 All but one, and not all: a drag's reading can miss an epoch, with no
 rows or with the row set changing under it, and did on that drag. The
@@ -1291,9 +1296,11 @@ on either coast.
 On the vehicle data, the 3 m/s drag again with the switch on,
 everything else as in the run above. The run was made with the switch
 as first built, every latch by the CPI on the older coast, before the
-mark; with the mark the coast of this latch is the same where the
-gate's own reading marks the window, which the replay of the run's
-records tells. First without a run:
+mark. Replayed from its records with the mark, the latch takes the same
+coast: the gate's own reading was beyond the allowance on all ten
+epochs of the anchor's window and a quarter larger over its later half
+than over its earlier, so the window is marked and the run stands as
+the rule's. First without a run:
 `tools/latchReplay.m` over the saved records of that run gave its latch
 back with the logged margins and read what the filter had taken between
 the two coasts' starts, 1.5 m and 0.065 m/s east, which the anchor had
@@ -1350,7 +1357,7 @@ What the switch does not do, the host's to weigh:
 - A jump on the epoch after a clean close that is marked goes to the
   older coast as a drag does, and pays the cost above. How often clean
   data carries the mark is the count `tools/latchReplay` prints for the
-  armed epochs before a latch.
+  epochs before a latch: never on the vehicle's clean twenty minutes.
 - With a zero allowance every epoch with a reading counts on its side
   and the mark is left to the noise. White noise marks about one clean
   close in a hundred per axis: two in a hundred have nine of ten epochs

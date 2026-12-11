@@ -120,6 +120,23 @@ row. The largest loss in the table is the hold on clean GNSS after a
 followed drag's step back, rows 6 and 7, the case the user named as the
 one that bothers most, section 10.
 
+Asked by the user after the table: whether rows 10, 11 and 12 need a
+rerun, their runs being older than the gate file of today. Answered
+no. The gate changed in one thing after them, the coast a latch falls
+back on when the CPI alarms; the tests, the hold and the hand-back are
+the code those runs had. Row 10 ran on the anchor switch as first
+built and takes the same older coast under the rule with the trend,
+by `latchReplay` on its saved records; row 12 ran before the switch,
+on the anchor, and takes the anchor under the rule, a jump not
+creeping, by the same replay; row 11 latched by the separation alone,
+whose branch comes first and was not touched, block 6 of
+`test_cpiAnchorBefore` holding exactly that case. The table agrees:
+the clean columns read 0.66 and 0.44 on all twelve rows, old runs and
+new, so the monitors and the host's constants were the same. Said
+with it: for rows 10 and 12 this rests on a replay of the latch and
+not on a full run; a rerun is the direct proof and is expected to
+give the same numbers; the user's choice, not held to be needed.
+
 Row 7, what was put to the user before its rerun. Expected to end as
 row 6 did: the replay study of section 8 had the separation at 0.95 of
 its threshold on this drag with a window of 80 epochs, just under, and

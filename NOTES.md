@@ -2284,6 +2284,30 @@ filter follows the ranges by moving its pressure bias. Put to the user
 as a property of GNSS and of a filter with a pressure bias state, not
 of the gate.
 
+Asked after it, row 5 still running, and answered, nothing built. The
+user's word on the host: the receiver clock is estimated outside the
+main filter, which may be why the clock states were found stiff on
+row 8; who answers clock or height is then that estimator first, and
+row 8 shows how. Whether more trust in the pressure altitude would
+change the picture: yes, for the navigation itself, with or without
+the gate. The noise of the pressure row does little against a false
+height, the filter still taking the disagreement as a change of the
+pressure bias; the process noise of that bias is the knob, and what
+holds a spoof off the height also holds the bias off the real
+atmosphere, 4.7 m per 100 m of height change on the clean run. The
+user's filter and tuning; the gate reads the filter as it is, and its
+constants on D are measured on the tuning of today. And the floor
+expected for a step down, 30 or 35 m: between the two. Said plainly
+with it: the answers before explained the height by the CPI alone and
+left the separation out, which since its own window tests D on every
+epoch, where the first run of row 5 had it on 2.4 % of them. Estimated
+from the clean run's figures and the first run's move of the pressure
+bias: the CPI's floor 33 to 40 m, the separation near its threshold on
+D at 25 m and so the nearer test, the floor nearer 30 m than 35. To
+read on row 5: both ratios on D, from which the floor follows to some
+metres; the same arithmetic on row 2 alone gives 18.8 m for a step
+north, where the rows put it just under 20 m.
+
 Waiting on the user: a clean flight log through `altCheckReplay`, which
 gives the allowance and the reach on the real sensors, and the
 characterisation of the altitude difference on the flight log.

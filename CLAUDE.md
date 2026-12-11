@@ -42,6 +42,12 @@ end of each session. Keep it current when a session ends.
   their functions, no values of their constants, goes into the repository
   or its docs. Docs describe host behaviour generically only.
 
+## What the work is for
+- The gate is an addition to an existing navigation system, not the
+  system. The main point of the work is to help the navigation system
+  detect spoofed data in the GNSS. A question is looked at from the
+  navigation system's point of view, not the gate's.
+
 ## Working style
 - Brief answers, tables where the content is parallel, no parentheses, no
   em-dashes. One change per run. No mechanism without a measured need.

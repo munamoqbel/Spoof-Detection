@@ -737,6 +737,19 @@ Host-side, for the user:
   the same time after every latch, from three rows. Row 6 shows a
   shorter one. Said to the user with row 6; the cause is in the host
   and was not looked into. Three rows that agree are three rows.
+- Asked why the pressure altitude shows in the gate, the answer ended
+  on a rule of my own: a sensor that cannot be spoofed belongs with the
+  INS and the CPI should be handed the GNSS rows alone. The user's
+  word on it: that looks at the matter from the gate's point of view,
+  not the navigation system's; the main point of the work is to help
+  the navigation system detect spoofed data in the GNSS, so the gate
+  is an addition to an existing system, not the system. In `CLAUDE.md`
+  now. The rule was withdrawn. My reading of what follows from it, not
+  the user's words: the host's filter, its rows and its tuning are
+  taken as they are; a row is judged by what the navigation loses
+  under the spoof and whether the gate lessens that loss without a
+  cost elsewhere, a needless hold being such a cost; whether the gate
+  latches is not the measure by itself.
 - "There is no cure for it", said of the coast drifting onto the
   spoof, read to the user as a statement about the whole field, and
   the user asked whether no article had one. It holds for a gate
@@ -2239,6 +2252,18 @@ the CPI means the GNSS rows alone. That is step 1 of the table above
 and no sure gain: without the pressure row the reading on D sees the
 whole step and is noisier, nothing then parting height from clock. The
 replay of row 5 with that row out decides; row 5 is its measured need.
+The rule in the middle of that answer was withdrawn on the user's word,
+section 6: it arranged the navigation for the gate. What decides is
+what the navigation's height does under the step, the D column of
+row 5. Also asked: whether monitors that read the host filter's own
+updates and innovations are the article's design. They are: its CPI
+is the navigation filter's innovations projected with that filter's
+H and S, its separation that filter's solution against an INS-only
+coast, the equations the code cites. The article's filter has GNSS
+rows alone as far as known here, the paper out of reach of the
+session, and it says nothing of a filter with other rows: read to
+the letter the monitors take the filter as it is, which is what the
+gate does.
 
 Waiting on the user: a clean flight log through `altCheckReplay`, which
 gives the allowance and the reach on the real sensors, and the

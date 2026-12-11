@@ -2265,6 +2265,25 @@ session, and it says nothing of a filter with other rows: read to
 the letter the monitors take the filter as it is, which is what the
 gate does.
 
+Asked next, while row 5 ran, and answered, nothing built. Whether the
+gate, seeing the GNSS and the update, should not see 25 m on D and the
+filter correct it: it sees it smaller and for seconds, and the filter's
+correction goes toward the spoofed height, its pressure bias taking the
+disagreement. Then what the clock shift is and why a height shift looks
+like one: the receiver's own clock, one unknown number of metres on
+every range; every satellite stands above, so a shift in height moves
+all ranges one way as the clock does, where a shift north moves the
+ranges north and south of the vehicle opposite ways. The example that
+was used: satellites at 70, 45 and 20 degrees change by 23.5, 17.7 and
+8.6 m for 25 m of height against 17 m each for the clock, and only the
+rest, 6.5, 0.7 and -8.4 m, speaks for height. And whether the majority
+of the rows decides: the weight does, not the count. The ranges speak
+weakly on height and the pressure row directly, the two about even at
+first by the scratch reading of a half, and over the next seconds the
+filter follows the ranges by moving its pressure bias. Put to the user
+as a property of GNSS and of a filter with a pressure bias state, not
+of the gate.
+
 Waiting on the user: a clean flight log through `altCheckReplay`, which
 gives the allowance and the reach on the real sensors, and the
 characterisation of the altitude difference on the flight log.

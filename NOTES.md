@@ -2218,6 +2218,28 @@ of `SPF_altCheck` carries. Not built. First `ssReplay` with that state
 as a fourth axis, on run 14 for its sigma and its need and on row 5 for
 the step.
 
+Asked by the user before the rerun of row 5, and answered, nothing
+built. Why a step down does not latch when the CPI's allowance is the
+same on D as on N: not the allowance. By it and the reading's sigma one
+window would latch near 20 m; the gate reads a height step at about
+half, the pressure row saying no step beside ranges that say it weakly,
+and the filter's pressure bias following inside the window. Then why
+the pressure altitude is in the gate at all, the user having taken the
+gate for a filter of its own on the GNSS: the gate runs no update, it
+reads the host's, the innovations of every row the filter used and the
+state before and after, and the wiring hands it all rows as the filter
+uses them. The user's concern is the right one: whatever is added to
+the filter later reaches the gate, a new row through the CPI's reading
+on the axes it measures, a new tuning through the constants measured
+on the old one, and every sensor through the separation, which watches
+the whole solution; what stands beside the filter does not. The rule
+given as a view: a sensor that cannot be spoofed belongs on the
+reference side with the INS, not among the rows under test, which for
+the CPI means the GNSS rows alone. That is step 1 of the table above
+and no sure gain: without the pressure row the reading on D sees the
+whole step and is noisier, nothing then parting height from clock. The
+replay of row 5 with that row out decides; row 5 is its measured need.
+
 Waiting on the user: a clean flight log through `altCheckReplay`, which
 gives the allowance and the reach on the real sensors, and the
 characterisation of the altitude difference on the flight log.

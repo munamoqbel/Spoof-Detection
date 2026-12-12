@@ -49,6 +49,21 @@ r3 = matrixRow(L, tKf, [], scn, 'run 3 gate');
 fprintf('--- the table ---\n');
 matrixTable([r1 r2 r3]);
 matrixTable({r1, r2});
+% the table numbers its lines: 1, 2, ... in the order given, or the numbers handed over, whole and one per row
+txtT1 = evalc('matrixTable([r1 r2 r3]);');
+txtT2 = evalc('matrixTable({r1, r2}, [3 9]);');
+txtT3 = evalc('matrixTable(r3, []);');                                      % an empty list of numbers: numbered in order, as with none
+nlT = find(txtT1 == sprintf('\n'));
+okT = has(txtT1, '^row run\s+scenario\s+latch') && numel(nlT) == 5 && numel(unique(diff([0 nlT]))) == 1 ...   % two head lines and a line per row, all of one length
+   && has(txtT1, '\n  1 run 3\s') && has(txtT1, '\n  2 step 5\s') && has(txtT1, '\n  3 run 3 gate\s') ...
+   && has(txtT2, '\n  3 run 3\s') && has(txtT2, '\n  9 step 5\s') && ~has(txtT2, '\n  1 ') && ~has(txtT2, '\n  2 ') ...
+   && has(txtT3, '\n  1 run 3 gate\s');
+idT = {'', '', ''};
+try, matrixTable([r1 r2 r3], [1 2]); catch errT, idT{1} = errT.identifier; end      % a number short
+try, matrixTable([r1 r2], [1 2.5]); catch errT, idT{2} = errT.identifier; end       % not a whole number
+try, matrixTable([r1 r2], {1, 2}); catch errT, idT{3} = errT.identifier; end        % not numbers
+okT = okT && all(strcmp(idT, 'matrixTable:numbers'));
+fprintf('the table numbers its lines, in order or as handed over, and refuses a list that does not fit: %s\n', pf(okT));
 ok1 = abs(r1.latchDelay - 2.5) < 1e-9 && strcmp(r1.monitor, 'SS') && strcmp(r1.axis, 'N') && abs(r1.ratioAtLatch - 1.3) < 1e-9 ...
    && abs(r1.handbackDelay - 9) < 1e-9 && abs(r1.coastLen - 36.5) < 1e-9 && r1.nVeto == 1 && r1.falseAlarms == 1 && abs(r1.tFalse - 49.5) < 1e-9 ...
    && abs(r1.maxSsIn - 1.3) < 1e-9 && r1.maxCpiIn < 0.35 && abs(r1.maxSsClean - 1.1) < 1e-9 && r1.maxCpiClean < 0.35 ...   % the false latch is on the clean epochs; the 0.9 at epoch 230 is the coast's
@@ -334,8 +349,8 @@ okG = numel(G.evLatch) == 1 && kL >= 100 && kL <= 102 && numel(G.evHandback) == 
     && cpiG(kP) <= 1 && G.dwell(kP) == 0 && G.dwell(kP - 1) == double(CST_spfParam.REVAL_DWELL_REQUIRED) - 1;   % the opening's line: run in COAST
 fprintf('latch at epoch %d, hand-back at %d; coast sigma N %.2f m at the latch, %.2f m at its last epoch (the trial''s %.2f m); coast PL %.1f m, monitors'' %.1f m: %s\n', ...
     kL, kH, G.coastSig(kL, 1), G.coastSig(kH - 1, 1), G.sigmaPos(kH - 1, 1), rG.plAtHandback, G.pl(kH), pf(okG));
-if ok1 && ok2 && ok3 && okC && okCoast && okCpi && okCut && okPl && okShape && okRe && okG, fprintf('=== test_matrixRow PASS ===\n');
-else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCpi %d okCut %d okPl %d okShape %d okRe %d okG %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCpi, okCut, okPl, okShape, okRe, okG); end
+if ok1 && ok2 && ok3 && okC && okCoast && okCpi && okCut && okPl && okShape && okRe && okG && okT, fprintf('=== test_matrixRow PASS ===\n');
+else, fprintf('ok1 %d ok2 %d ok3 %d okC %d okCoast %d okCpi %d okCut %d okPl %d okShape %d okRe %d okG %d okT %d\n=== test_matrixRow FAIL ===\n', ok1, ok2, ok3, okC, okCoast, okCpi, okCut, okPl, okShape, okRe, okG, okT); end
 end
 
 function [L, tKf, run, navSig] = gateLog()

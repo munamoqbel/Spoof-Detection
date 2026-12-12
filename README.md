@@ -484,7 +484,9 @@ sent the gate there, the epoch a probation opens on is logged PROBATION
 and carries the coast's, and past the hold limit the ratio no longer
 holds the dwell. The course of the hold names each line by the mode it
 was run in. matrixTable prints the rows as one table, a dash where a run
-has no such number.
+has no such number. Its first column is the row's number: 1, 2 and so on
+in the order the rows are handed over, or the numbers given as a second
+input where the list is not the rows from the first on in order.
 
 The re-admission tests of the gate, the re-validation in COAST and the
 first probation window, use the coast covariance bounded by

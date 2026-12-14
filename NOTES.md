@@ -2491,6 +2491,30 @@ table's "the spoof alone" stands on the spoof's own size and assumes
 the host then takes the GNSS back by itself; if its own check refuses
 it there, the hold is not the gate's cost alone.
 
+The user's answer: the host accepts the GNSS data once it passes all
+its filters. Read back to the user as the baseline it gives, an
+estimate and no run: with the gate not acting, rows 6 and 7 end with
+the nav on the true GNSS again well within a minute of the drag's
+end, the row screen's hold and then the feedback, after 29 and 98 m at
+the most. With the gate, 839 and 914 m ten minutes later. So on these
+two rows the long hold is the gate's cost alone and the gate makes the
+navigation worse. Why the hold cannot be avoided once the drag was
+followed, laid out to the user: to the gate the returning GNSS is a
+jump against the nav, and a jump must be held, rows 3, 4, 12 and 13
+resting on it; the user's rule is that the nav does not go onto the
+GNSS while a step lasts; and nothing the gate has tells the return
+from a step, the INS's own uncertainty over the drag's length being
+larger than what a slow drag moves, and fairly so, the coast's error
+standing at 0.3 sigma on the quiet stretch and at 1.9 sigma on the
+busy one. What is left is the drag's start, the drag test on the
+range-rate rows, with the reach given above. Also said, as something
+the GNSS simulator can show and the injection cannot: at signal level
+the end of an attack and the start of one need not look alike to the
+receiver. Offered, no build: a few lines that read what the
+range-rate rows show in the first seconds of rows 6 and 7 from the
+records the user has, the measured need before anything is thought of
+building. Asked: whether the user wants them.
+
 ## 11. Pressure altitude
 
 The user asked for the pressure altitude as a separate reference: to

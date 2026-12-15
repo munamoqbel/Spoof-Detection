@@ -220,6 +220,28 @@ number that says whether the update bought anything on height. Said
 with it: the short clean runs start with the same settling and are
 likely to latch the same way.
 
+The nav's height against the truth before and after the update, the
+user's printout, rms and largest in m: from 40 to 76 s, both runs on
+the filter and the gate not yet armed, 2.71 and 5.98 before, 4.55 and
+9.36 after; from 76 to 100 s, 4.13 and 6.13 before, 0.83 and 2.49
+after; from 100 to 1290 s, 2.23 and 6.15 before, 2.24 and 5.48 after.
+Read to the user. In steady flight the update changes nothing on
+height. Before the arming the height stands further from the truth
+after the update, by about half. From 76 to 100 s the pair is not a
+clean one, run 15 being in the gate's hold from 85.06 s; what it does
+show is the 9 s before the latch, on the filter in both runs, where
+the height is within 2.5 m after the update and some 4 m off before
+it. So the update makes the filter correct the height harder: a
+larger excursion early and a sooner settling, the same from 100 s on.
+The larger corrections are what the separation reads. Whether that is
+what the update was meant to do is the user's to say. Said with it:
+the separation's window of 80 epochs reaches 40 s back, so from the
+arming it tests windows opened while the filter was still settling,
+section 8; and lines given for the largest separation on D from 120 s
+on in both runs, the margin on D once the start is left out, the
+number the choice between the allowance and the later arming turns
+on. Nothing proposed.
+
 Row 7, what was put to the user before its rerun. Expected to end as
 row 6 did: the replay study of section 8 had the separation at 0.95 of
 its threshold on this drag with a window of 80 epochs, just under, and

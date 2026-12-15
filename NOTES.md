@@ -263,6 +263,10 @@ concerned, and the version the matrix ran on does not. So the host
 does not go back to the matrix's version. One part of the version now
 in was read differently in chat and is with the colleague; whatever
 comes of it, the final version is the host's to settle.
+On the point that was with the colleague the user's word came back:
+the reading given in chat holds on it. One more part of that reading,
+a weighting, is still the colleague's to check. The host's final
+version follows from there and is not in yet.
 For the gate: it takes the host's transition as it is given. On the
 version now in, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

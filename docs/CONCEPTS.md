@@ -61,7 +61,7 @@ covariance line next to it is E31 unchanged.
   without a latch: 0 in the repository, the published design; the host sets its
   own from the largest separation a clean run produced. The protection level
   grows by B and the CPI counts only the axis innovation beyond its own B,
-  `NOMINAL_BIAS`, so a spoofer must move the solution beyond B before either
+  `CPI_NOMINAL_BIAS`, so a spoofer must move the solution beyond B before either
   test sees it.
 
 | | Variance | Sigma |

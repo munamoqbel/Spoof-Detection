@@ -134,7 +134,7 @@ fprintf('  the creep read of a window, count and the means of the earlier and th
 
 %% 1. the drag latched late by the CPI: the anchor against the coast from before the alarming window
 addpath(dirOff);  clear functions
-okCstOff = double(CST_spfParam.SS_WINDOW_LENGTH) == 20 && ~CST_spfParam.CPI_ANCHOR_BEFORE && all(CST_spfParam.NOMINAL_BIAS == 0.5) ...
+okCstOff = double(CST_spfParam.SS_WINDOW_LENGTH) == 20 && ~CST_spfParam.CPI_ANCHOR_BEFORE && all(CST_spfParam.CPI_NOMINAL_BIAS == 0.5) ...
     && all(CST_spfParam.SS_NOMINAL_BIAS == 500);
 [recOff, ptOff, LOff, fbOff, navOff] = runHost(z1, H1, V100, propTel, P0, n, m, 260, [], [], 0, []);
 okRuleOff = checkLatches(recOff, ptOff, LOff, fbOff, n, nCpi, 20);
@@ -241,7 +241,7 @@ fprintf('  the separation on 19 epochs: the switch changes nothing, the latch is
 %% 4. the window must have opened in armed NOMINAL: a creep that alarms 18 and 19 epochs after the arming and after a hand-back
 addpath(dirCreep);  clear functions
 okCstCreep = double(CST_spfParam.SS_WINDOW_LENGTH) == 40 && CST_spfParam.CPI_ANCHOR_BEFORE && CST_spfParam.SS_ANCHOR_OWN ...
-    && all(CST_spfParam.NOMINAL_BIAS == 0.5) && all(CST_spfParam.SS_NOMINAL_BIAS == 500);
+    && all(CST_spfParam.CPI_NOMINAL_BIAS == 0.5) && all(CST_spfParam.SS_NOMINAL_BIAS == 500);
 kArm = double(CST_spfParam.ARM_EPOCHS);                       % the harness arms on its tenth epoch
 CREEP = 0.3 + 0.25 * (0:nCpi-1);  JUMP = 8.0;                 % the reading, in its own sigmas beyond the allowance: a window of
 okShape = sum(CREEP .^ 2) < 0.6 * CST_spfParam.CPI_THRESHOLD && JUMP ^ 2 > 1.2 * CST_spfParam.CPI_THRESHOLD;   % CREEP stays silent, JUMP alarms alone
@@ -357,7 +357,7 @@ fprintf('  a creep with one epoch inside the allowance: the mark, the older coas
 % a step out of quiet data, both detectors at a zero allowance, both switches
 addpath(dirBoth);  clear functions
 okCstBoth = double(CST_spfParam.SS_WINDOW_LENGTH) == 40 && CST_spfParam.CPI_ANCHOR_BEFORE && CST_spfParam.SS_ANCHOR_OWN ...
-    && all(CST_spfParam.NOMINAL_BIAS == 0) && all(CST_spfParam.SS_NOMINAL_BIAS == 0);
+    && all(CST_spfParam.CPI_NOMINAL_BIAS == 0) && all(CST_spfParam.SS_NOMINAL_BIAS == 0);
 STEP = 20.0;
 zC = z_all;
 for k = 200:259, zC(:, k) = zC(:, k) + STEP * H_all(:, 1, k); end
@@ -375,7 +375,7 @@ fprintf('  a step both detectors see on epoch %d, out of quiet data: %d windows 
 
 %% 6. a latch by the separation alone keeps the alarming window's own coast
 addpath(dirOwn);  clear functions
-okCstOwn = CST_spfParam.CPI_ANCHOR_BEFORE && CST_spfParam.SS_ANCHOR_OWN && all(CST_spfParam.NOMINAL_BIAS == 500) && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5);
+okCstOwn = CST_spfParam.CPI_ANCHOR_BEFORE && CST_spfParam.SS_ANCHOR_OWN && all(CST_spfParam.CPI_NOMINAL_BIAS == 500) && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5);
 [recD, ptD, LD, fbD] = runHost(z7, H7, V, propTel, P0, n, m, 150, [], [], 0, []);
 [okRuleD, nBefD, ~, ~, nOwnD] = checkLatches(recD, ptD, LD, fbD, n, nCpi, 40);
 rmpath(dirOwn);  clear functions
@@ -384,7 +384,7 @@ okOwn = okCstOwn && okRuleD && nBefD == 0 && nOwnD >= 1 && kD >= K_ON && kD <= K
     && isempty(LD.evAnchorBefore) && any(LD.evOwnAnchor == kD) && kD - fbD(1).anchorEpoch > nCpi && fbD(1).anchorEpoch ~= kD - nBack ...
     && kD - nBack >= kArm;
 addpath(dirSsOnly);  clear functions
-okCstSs = CST_spfParam.CPI_ANCHOR_BEFORE && ~CST_spfParam.SS_ANCHOR_OWN && all(CST_spfParam.NOMINAL_BIAS == 500) && double(CST_spfParam.SS_WINDOW_LENGTH) == 20;
+okCstSs = CST_spfParam.CPI_ANCHOR_BEFORE && ~CST_spfParam.SS_ANCHOR_OWN && all(CST_spfParam.CPI_NOMINAL_BIAS == 500) && double(CST_spfParam.SS_WINDOW_LENGTH) == 20;
 [recG, ptG, LG, fbG] = runHost(z7, H7, V, propTel, P0, n, m, 150, [], [], 0, []);
 [okRuleG, nBefG] = checkLatches(recG, ptG, LG, fbG, n, nCpi, 20);
 kG = fbG(1).k;
@@ -439,7 +439,7 @@ function [d] = variantDir(src, ssLength, kFa, ssBias, bias, ownAnchor, before)
 txt = regexprep(src, 'SS_WINDOW_LENGTH = uint8\(\d+\);', sprintf('SS_WINDOW_LENGTH = uint8(%d);', ssLength), 'once');
 txt = regexprep(txt, 'K_FALSE_ALERT = [0-9.]+;', sprintf('K_FALSE_ALERT = %.15f;', kFa), 'once');
 txt = regexprep(txt, 'SS_NOMINAL_BIAS = \[[0-9. ]+\];', ['SS_NOMINAL_BIAS = ' ssBias ';'], 'once');
-txt = regexprep(txt, '(\s)NOMINAL_BIAS = \[[0-9. ]+\];', ['$1NOMINAL_BIAS = ' bias ';'], 'once');
+txt = regexprep(txt, '(\s)CPI_NOMINAL_BIAS = \[[0-9. ]+\];', ['$1CPI_NOMINAL_BIAS = ' bias ';'], 'once');
 if ownAnchor, flag = 'true'; else, flag = 'false'; end
 txt = regexprep(txt, 'SS_ANCHOR_OWN = (true|false);', ['SS_ANCHOR_OWN = ' flag ';'], 'once');
 if before, flag = 'true'; else, flag = 'false'; end
@@ -516,7 +516,7 @@ function [rec, pt, L, fb, navN, kSecond] = runHost(z_all, H_all, V, propTel, P0,
 kf_x = zeros(n, 1);  kf_P = P0;  tr_x = kf_x;  tr_P = kf_P;  mode = CST_spfMode.NOMINAL;
 rec = cell(nRun, 1);  pt = cell(nRun, 1);  L = SPF_logInit(nRun);  navN = zeros(nRun, 1);  kSecond = 0;
 sys = STRUCT_SPF.zeroSys;  sys.coastCov = P0;
-axAll = double(CST_spfParam.MONITORED_AXES);  biasAll = double(CST_spfParam.NOMINAL_BIAS);
+axAll = double(CST_spfParam.MONITORED_AXES);  biasAll = double(CST_spfParam.CPI_NOMINAL_BIAS);
 fb = struct('k', {}, 'correction', {}, 'covar', {}, 'before', {}, 'after', {}, 'own', {}, 'bef', {}, 'anchorEpoch', {});
 for k = 1:nRun
     z = z_all(:, k);
@@ -614,7 +614,7 @@ function [ok, nBefore, nOver, ageOver, nOwn] = checkLatches(rec, pt, L, fb, n, n
 ok = true;  nBefore = 0;  nOwn = 0;  nOver = zeros(1, numel(fb));  ageOver = zeros(1, numel(fb));
 ownOn = logical(CST_spfParam.SS_ANCHOR_OWN);  beforeOn = logical(CST_spfParam.CPI_ANCHOR_BEFORE);
 bias = double(CST_spfParam.SS_NOMINAL_BIAS);
-axesAll = double(CST_spfParam.MONITORED_AXES);  biasCpi = double(CST_spfParam.NOMINAL_BIAS);
+axesAll = double(CST_spfParam.MONITORED_AXES);  biasCpi = double(CST_spfParam.CPI_NOMINAL_BIAS);
 nBack = 2 * nCpi - 1;
 count = double(L.count);
 kArmAll = find(diff([false; logical(L.armed(1:count))]) > 0);      % the arming epochs, logged armed

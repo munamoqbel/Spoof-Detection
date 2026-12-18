@@ -2,7 +2,7 @@
 % tools/designConstants on synthetic spfMeas records: s2 per axis against the direct Eq. 20, the design sky
 % (5th percentile of the armed epochs), the window length against solve_N_min on that sky, the constants at
 % the common N, a cell input, the arming epoch from a P diagonal whose protection level settles, the
-% NOMINAL_BIAS argument, and the unreachable case (code-noise prior) keeping the current window and
+% allowance given as an argument, and the unreachable case (code-noise prior) keeping the current window and
 % reporting the spoofer error it would take. Run from the repo root (Octave with the shim).
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, '..', 'tools'));
@@ -74,12 +74,12 @@ okA = all(abs(desA.s2min - min(s2A, [], 1)) < 1e-9 * max(1, max(s2A(:)))) && all
    && abs(desA.kFa - norminv(1 - (pFaMinus / double(CST_spfParam.SS_WINDOW_LENGTH)) / 2)) < 1e-9 && abs(desA.kMd - kMd) < 1e-9 ...
    && all(desA.pmdAtN <= desA.pmdAxis + 1e-15) && desA.armEpoch == armRef && isnan(desA2.armEpoch) ...
    && all(desA2.nAxis == nRef2) && desA2.N == max(nRef2) + 1 ...
-   && all(desA.nominalBias == double(CST_spfParam.NOMINAL_BIAS)) ...
+   && all(desA.nominalBias == double(CST_spfParam.CPI_NOMINAL_BIAS)) ...
    && all(abs(desA.cpiOffsetMin - (desA.nominalBias + sqrt(desA.tN / desA.N) ./ sqrt(desA.s2med))) < 1e-9) ...
    && all(desA.cpiOffsetMd > desA.cpiOffsetMin) && all(desA.rampFloor == 0);
 
 % B. a metre-level prior with code rows: not reachable, the current window is kept and the spoofer error it
-%    would take is reported; NOMINAL_BIAS given as an argument
+%    would take is reported; the allowance given as an argument
 [logB, s2B] = makeLog(K, nSat, n, mMax, 3.0, 2.5, 4.0);
 desB = designConstants(logB, sigmaT, [], [5 5 5]);
 sTreq = desB.sigmaTreq(1, 2);

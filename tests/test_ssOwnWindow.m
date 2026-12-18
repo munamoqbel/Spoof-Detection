@@ -52,7 +52,7 @@ for k = 26:85,   zE(:, k) = zE(:, k) + 20.0 * H_all(:, 1, k); end
 
 %% 1 and 2. equal lengths with an allowance
 addpath(dirA);  clear functions
-okCstA = double(CST_spfParam.SS_WINDOW_LENGTH) == 10 && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5) && all(CST_spfParam.NOMINAL_BIAS == 0.5) ...
+okCstA = double(CST_spfParam.SS_WINDOW_LENGTH) == 10 && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5) && all(CST_spfParam.CPI_NOMINAL_BIAS == 0.5) ...
     && CST_spfParam.SS_ANCHOR_OWN;
 [recA, ptA, LA] = runHost(z_all, H_all, V, propTel, P0, n, m, N, 1);
 fprintf('--- equal lengths, an allowance of 0.5 m, clean data ---\n');
@@ -127,7 +127,7 @@ fprintf('  clean data: silent, 39 and 9 windows, the log given back %d | a step 
 
 %% 6. a step the separation alone sees, 16 epochs after the arming
 addpath(dirD);  clear functions
-okCstD = all(CST_spfParam.NOMINAL_BIAS == 50) && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5) && CST_spfParam.SS_ANCHOR_OWN;
+okCstD = all(CST_spfParam.CPI_NOMINAL_BIAS == 50) && all(CST_spfParam.SS_NOMINAL_BIAS == 0.5) && CST_spfParam.SS_ANCHOR_OWN;
 [recE, ptE, LE, ~, fbE] = runHost(zE, H_all, V, propTel, P0, n, m, N, 2);
 [okRuleE, nOwnE, nOverE, nOlderE] = checkLatches(recE, ptE, LE, fbE, n, nCpi, 40);
 rmpath(dirD);  clear functions
@@ -164,7 +164,7 @@ function [d] = variantDir(src, ssLength, kFa, ssBias, bias, ownAnchor)
 txt = regexprep(src, 'SS_WINDOW_LENGTH = uint8\(\d+\);', sprintf('SS_WINDOW_LENGTH = uint8(%d);', ssLength), 'once');
 txt = regexprep(txt, 'K_FALSE_ALERT = [0-9.]+;', sprintf('K_FALSE_ALERT = %.15f;', kFa), 'once');
 txt = regexprep(txt, 'SS_NOMINAL_BIAS = \[[0-9. ]+\];', ['SS_NOMINAL_BIAS = ' ssBias ';'], 'once');
-txt = regexprep(txt, '(\s)NOMINAL_BIAS = \[[0-9. ]+\];', ['$1NOMINAL_BIAS = ' bias ';'], 'once');
+txt = regexprep(txt, '(\s)CPI_NOMINAL_BIAS = \[[0-9. ]+\];', ['$1CPI_NOMINAL_BIAS = ' bias ';'], 'once');
 if ownAnchor, flag = 'true'; else, flag = 'false'; end
 txt = regexprep(txt, 'SS_ANCHOR_OWN = (true|false);', ['SS_ANCHOR_OWN = ' flag ';'], 'once');
 d = tempname();  mkdir(d);

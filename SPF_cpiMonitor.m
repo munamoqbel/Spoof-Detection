@@ -10,7 +10,7 @@
 %                               (rows/cols beyond it are padding)
 %   - axisIdx                   monitored position state index
 %   - nominalBias               tolerated nominal excursion on this axis (m),
-%                               CST_spfParam.NOMINAL_BIAS(axisIdx) from the pool;
+%                               CST_spfParam.CPI_NOMINAL_BIAS(axisIdx) from the pool;
 %                               a test passes its own
 %   Window length N and threshold T_N are CST_spfParam.WINDOW_LENGTH and
 %   CST_spfParam.CPI_THRESHOLD; the buffers are N deep.

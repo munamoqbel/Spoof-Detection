@@ -199,7 +199,7 @@ else
     fprintf('  FAIL  pass rate %.3f, offset ok=%d\n\n', n_ok/n_tr, ok_off); fail=fail+1;
 end
 
-%% Test 10: nominal bias allowance B (CST_spfParam.NOMINAL_BIAS, passed in by the pool)
+%% Test 10: nominal bias allowance B (CST_spfParam.CPI_NOMINAL_BIAS, passed in by the pool)
 % SS: the gate moves from k_FA*sigma_SS to k_FA*sigma_SS + B and the protection
 % level by exactly B; a separation past the plain gate but inside the raised one
 % is no alarm. CPI: the position-domain innovation counts only beyond B, so the

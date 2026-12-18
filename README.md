@@ -21,7 +21,7 @@ bookkeeping of `KF.states`.
 | `SPF_insCoast.m`, `SPF_revalidation.m` | INS-only propagation (E28/E31), chi-square re-validation |
 | `matrixInv.m` | STAND-IN for the simulation's SVD inverse (`[inv, invalid] = matrixInv(A)`), used by the CPI and re-validation on the zero-padded covariances; replace with the simulation's own file |
 | `STRUCT_SPF.m` | all struct constructors + window open/close |
-| `CST_spfParam.m` | solved monitor constants (single source of truth at runtime); `NOMINAL_BIAS` is the nominal GNSS excursion the host tolerates per axis, a deadband of the CPI, and `SS_NOMINAL_BIAS` the same as the solution separation reads it, added to the SS gate and the PL; both 0 in the repository. `SS_WINDOW_LENGTH` is the separation's own window, equal to `WINDOW_LENGTH` in the repository |
+| `CST_spfParam.m` | solved monitor constants (single source of truth at runtime); `CPI_NOMINAL_BIAS` is the nominal GNSS excursion the host tolerates per axis, a deadband of the CPI, and `SS_NOMINAL_BIAS` the same as the solution separation reads it, added to the SS gate and the PL; both 0 in the repository. `SS_WINDOW_LENGTH` is the separation's own window, equal to `WINDOW_LENGTH` in the repository |
 | `CST_spfMode.m` | mode enumeration |
 | `CST_gnssHybrid.m` | **stand-in** (`NO_STATES = 60`); the simulation has its own |
 
@@ -736,7 +736,7 @@ as it is for a code-based filter against a 0.1 m spoofer, the current window
 is kept, the constants come out equal to the published ones, and the tool
 prints what the data does set: the constant offset per axis the CPI sees
 within one window on the median sky, at the threshold and at the
-missed-detection probability, `NOMINAL_BIAS` included (given as an argument
+missed-detection probability, `CPI_NOMINAL_BIAS` included (given as an argument
 or read from the `CST_spfParam` on the path). With the P diagonal it also
 reports the epoch from which the protection level allows arming. S carries
 the host's P and R, so it is rerun after every change of Q or R.

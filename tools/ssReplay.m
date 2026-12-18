@@ -103,11 +103,11 @@ if nargin < 5 || isempty(windows), windows = [10 20 40 80 120]; end
 axes = double(CST_spfParam.MONITORED_AXES(:))';
 nAx = numel(axes);
 % the solution separation's own window and allowance. A CST_spfParam from before the two detectors were given
-% their own has neither constant: its WINDOW_LENGTH and NOMINAL_BIAS were the separation's as well
+% their own has neither constant: the CPI's window and allowance are then read for the separation as well
 try
     nCst = double(CST_spfParam.SS_WINDOW_LENGTH);  biasCst = double(CST_spfParam.SS_NOMINAL_BIAS(:))';
 catch
-    nCst = double(CST_spfParam.WINDOW_LENGTH);  biasCst = double(CST_spfParam.NOMINAL_BIAS(:))';
+    nCst = double(CST_spfParam.WINDOW_LENGTH);  biasCst = double(CST_spfParam.CPI_NOMINAL_BIAS(:))';
 end
 if nargin < 6 || isempty(nominalBias)
     nominalBias = biasCst;  biasSrc = 'CST_spfParam on the path';

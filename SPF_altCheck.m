@@ -131,7 +131,7 @@
 % watches the flags. The timing term is read low and the height term is
 % disturbed by a pull-out: a second descent starts from that. A spoof that
 % holds the receiver's height true is not seen at all. The allowance B is
-% zero here and is the host's, as the gate's NOMINAL_BIAS is: it carries
+% zero here and is the host's, as the gate's two allowances are: it carries
 % the receiver's own slow height
 % error, which the scatter does not see, and is the largest excess held
 % for CONFIRM epochs over several clean flights, not over one

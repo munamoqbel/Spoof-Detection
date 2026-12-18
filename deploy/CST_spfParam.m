@@ -4,7 +4,8 @@
 % three thresholds of the paper's design, the nominal bias allowance,
 % the re-validation and probation rules of the recovery, the warm-up
 % and the hold limit. The values are the published design; the host
-% owns ARM_EPOCHS and NOMINAL_BIAS. The rationale of each constant is in
+% owns ARM_EPOCHS and the two allowances, CPI_NOMINAL_BIAS and
+% SS_NOMINAL_BIAS. The rationale of each constant is in
 % the reference copy in the repository root.
 %
 % INPUTS:
@@ -21,7 +22,7 @@
 %   bank of the pool; K_FALSE_ALERT belongs to it,
 %   norminv(1 - (P_FA_minus / nAxes / SS_WINDOW_LENGTH) / 2), and
 %   SS_NOMINAL_BIAS is its allowance. The values here equal WINDOW_LENGTH
-%   and NOMINAL_BIAS, the design as published; the host sets its own
+%   and CPI_NOMINAL_BIAS, the design as published; the host sets its own
 %   from tools/ssReplay on its records.
 % - SS_ANCHOR_OWN true: a latch by the separation alone, on a window
 %   that opened in armed NOMINAL before the anchor's, falls back on that
@@ -35,14 +36,14 @@
 %   the anchor, WINDOW_LENGTH back: a drag that takes longer than a
 %   window to alarm has already moved the anchor. Crept up: the CPI
 %   alarms on an axis whose reading, in the anchor's own window, was
-%   beyond NOMINAL_BIAS on one side on all its epochs but one at most
+%   beyond CPI_NOMINAL_BIAS on one side on all its epochs but one at most
 %   and larger over the later half of them than over the earlier half.
 %   A jump keeps the anchor, the better coast for it. It needs
 %   SS_WINDOW_LENGTH of at least 2 * WINDOW_LENGTH: the coast is the
 %   separation bank's. false here, the design as published.
 % - REVAL_THRESHOLD_TABLE must cover CST_gnssHybrid.MAX_MEASURES rows;
 %   SPF_revalidation clamps the index to the table length.
-% - NOMINAL_BIAS 0 is the design as published; the host sets per NED
+% - CPI_NOMINAL_BIAS 0 is the design as published; the host sets per NED
 %   axis the GNSS excursion it tolerates, and detection comes that much
 %   later.
 % - ARM_EPOCHS 10 is the value of the simulation references; the host
@@ -66,7 +67,7 @@ classdef CST_spfParam
         K_FALSE_ALERT = 5.233126417847868;                % k_FA, SS gate (Eq. 51), at SS_WINDOW_LENGTH
         K_MISSED_DETECTION = 4.753424308817088;           % k_MD, PL term (Eq. 51)
         MONITORED_AXES = [1 2 3];                         % NED position state indices
-        NOMINAL_BIAS = [0.0 0.0 0.0];                     % B per NED axis (m): the CPI's deadband and the return path's
+        CPI_NOMINAL_BIAS = [0.0 0.0 0.0];                 % B per NED axis (m): the CPI's deadband and the return path's
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % B per NED axis (m) of the solution separation: SS gate + B, PL + B
         SS_ANCHOR_OWN = false;                            % a latch by the separation alone falls back on the alarming window's own coast
         CPI_ANCHOR_BEFORE = false;                        % a latch with the CPI alarming, its alarm crept up, falls back on the coast from before its alarming window

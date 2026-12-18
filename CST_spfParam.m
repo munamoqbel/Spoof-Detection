@@ -185,7 +185,7 @@
 % allocation changes or MAX_MEASURES exceeds 60.
 % - MAX_MEAS is CST_gnssHybrid.MAX_MEASURES (the host's own bound): all
 % monitor buffers are sized to it.
-% - NOMINAL_BIAS (nominal bias allowance, metres per NED position state):
+% - CPI_NOMINAL_BIAS (nominal bias allowance, metres per NED position state):
 % the part of a GNSS-vs-INS discrepancy the host accepts as normal and
 % does not want latched on: multipath and reacquisition episodes of a few
 % metres that the KF follows while its P does not admit them. The
@@ -193,7 +193,9 @@
 % protection level (Eq. 51) grows by B, and the CPI counts only the part
 % of the axis innovation beyond B (a deadband of B metres on the
 % position-domain innovation). The separation reads its B from
-% SS_NOMINAL_BIAS, the CPI and the return path from NOMINAL_BIAS. A spoofer must move the solution beyond B
+% SS_NOMINAL_BIAS, the CPI and the return path from CPI_NOMINAL_BIAS (the
+% return path reads the CPI's own projection, the position the rows ask
+% for). A spoofer must move the solution beyond B
 % before either test can see it: the host sets B from the largest
 % separation a clean run produced, and accepts that detection comes B
 % metres later. The repository value is 0 (the design as published, the
@@ -213,13 +215,13 @@
 % norminv(1 - (P_FA_minus / nAxes / SS_WINDOW_LENGTH) / 2): 5.2331 at 10,
 % 5.3598 at 20, 5.4836 at 40, 5.6049 at 80, 5.6748 at 120; the two are set
 % together. SS_NOMINAL_BIAS is the allowance of the separation gate and of
-% its protection level; NOMINAL_BIAS stays the CPI's deadband and the
+% its protection level; CPI_NOMINAL_BIAS is the CPI's deadband and the
 % return path's. A longer window reaches slower drags only as far as the
 % coast sigma lets it: tools/ssReplay reads, on the host's own records,
 % the allowance a clean run needs and the slowest drag caught per length,
 % before the constant is touched. info.maxProtectionLevel is the largest
 % over the separation's windows, so with a longer one it reads the oldest
-% window's. The repository values equal WINDOW_LENGTH and NOMINAL_BIAS
+% window's. The repository values equal WINDOW_LENGTH and CPI_NOMINAL_BIAS
 % (the published design, the test references); the host sets its own.
 %
 % - SS_ANCHOR_OWN (the anchor of a latch by the separation alone):
@@ -266,7 +268,7 @@
 % Crept up: the CPI alarms on an axis its last clean close, the anchor's
 % own window, is marked crept on. The mark is set at the close, per axis:
 % the position-domain innovation of that axis beyond the allowance
-% NOMINAL_BIAS, on one side, on all the window's epochs but one at most,
+% CPI_NOMINAL_BIAS, on one side, on all the window's epochs but one at most,
 % and larger on average over the later half of those epochs than over the
 % earlier half. A drag on its way to the alarm reads so. A jump of the
 % reading that the filter then follows falls from its first epoch on, and
@@ -341,8 +343,9 @@ classdef CST_spfParam
         K_FALSE_ALERT = 5.233126417847868;                % SS gate, at SS_WINDOW_LENGTH
         K_MISSED_DETECTION = 4.753424308817088;           % PL term
         MONITORED_AXES = [1 2 3];                         % NED position state indices
-        NOMINAL_BIAS = [0.0 0.0 0.0];                     % m per NED position state: tolerated nominal
-                                                          % GNSS excursion (0 = the published design;
+        CPI_NOMINAL_BIAS = [0.0 0.0 0.0];                 % m per NED position state: tolerated nominal
+                                                          % GNSS excursion as the CPI reads it, its deadband,
+                                                          % and the return path's (0 = the published design;
                                                           % the host sets its own, see header)
         SS_NOMINAL_BIAS = [0.0 0.0 0.0];                  % m per NED position state: the same allowance as the solution
                                                           % separation reads it, its gate and its protection level

@@ -604,7 +604,7 @@ classdef STRUCT_SPF
                 'longAge',               uint32(longAge), ... % epochs since that coast started, 0 with none
                 'ssSeparation',          ssSeparation, ...  % [1x3] m: the separation d of the window with the largest SS margin per axis
                 'ssSigma',               ssSigma, ...       % [1x3] m: its sigma_SS; the margin is |d| / (K_FALSE_ALERT sigma_SS + B),
-                                                        ... % so a clean run's largest |d| is the B the host sets (NOMINAL_BIAS)
+                                                        ... % so a clean run's largest |d| is the B the host sets (SS_NOMINAL_BIAS)
                 'eventOwnAnchor',        logical(eventOwnAnchor), ... % with eventLatched: the fall-back was on the alarming separation
                                                         ... % window's own coast, not on the anchor; eventAnchorEpoch is then the
                                                         ... % epoch that window opened, where for the anchor it is its last refresh

@@ -6,8 +6,9 @@ function [des] = designConstants(spfMeasLog, sigmaT, pDiag, nominalBias)
 %                                                         [K x n], [n x K] or a cell per epoch (diagonal or full P).
 %                                                         Selects the epochs the gate would be armed on and reports
 %                                                         from which epoch it arms
-%   des = designConstants(spfMeasLog, sigmaT, pDiag, B)   B: the host's NOMINAL_BIAS per NED axis (m); default the
-%                                                         CST_spfParam on the path
+%   des = designConstants(spfMeasLog, sigmaT, pDiag, B)   B: an allowance per NED axis (m), read by both detectors;
+%                                                         default CPI_NOMINAL_BIAS and SS_NOMINAL_BIAS of the
+%                                                         CST_spfParam on the path, each detector its own
 %
 %   QUICKSTART step 2 on recorded data. Per monitored axis a (CST_spfParam.MONITORED_AXES), on every epoch with
 %   at least REVAL_MIN_MEAS rows:
@@ -50,7 +51,7 @@ if iscell(spfMeasLog), spfMeasLog = [spfMeasLog{:}]; end
 if nargin < 2 || isempty(sigmaT), sigmaT = 0.10; end
 if nargin < 3, pDiag = []; end
 if nargin < 4 || isempty(nominalBias)
-    nominalBias = double(CST_spfParam.NOMINAL_BIAS(:))';  biasSrc = 'CST_spfParam on the path';
+    nominalBias = double(CST_spfParam.CPI_NOMINAL_BIAS(:))';  biasSrc = 'CST_spfParam on the path';
 else
     nominalBias = double(nominalBias(:))';  biasSrc = 'argument';
 end
@@ -62,11 +63,11 @@ pFaPlus  = prm.P_FA_plus  / nAx;                           % CPI false-alert all
 pFaMinus = prm.P_FA_minus / nAx;                           % SS  false-alert allocation per axis (total over the window)
 minRows  = double(CST_spfParam.REVAL_MIN_MEAS);
 % the solution separation's own window and allowance; a CST_spfParam from before the two detectors were given their
-% own has neither, and its WINDOW_LENGTH and NOMINAL_BIAS were the separation's as well
+% own has neither: the CPI's window and allowance are then read for the separation as well
 try
     nSs = double(CST_spfParam.SS_WINDOW_LENGTH);  ssBias = double(CST_spfParam.SS_NOMINAL_BIAS(:))';
 catch
-    nSs = double(CST_spfParam.WINDOW_LENGTH);  ssBias = double(CST_spfParam.NOMINAL_BIAS(:))';
+    nSs = double(CST_spfParam.WINDOW_LENGTH);  ssBias = double(CST_spfParam.CPI_NOMINAL_BIAS(:))';
 end
 if strcmp(biasSrc, 'argument'), ssBias = nominalBias; end   % a B given as argument is read by both detectors
 cur = struct('N', double(CST_spfParam.WINDOW_LENGTH), 'tN', CST_spfParam.CPI_THRESHOLD, ...
@@ -131,7 +132,7 @@ s2med = median(s2(armed, :), 1);
 
 fprintf('designConstants: %d epochs, %d usable (>= %d rows, finite S), %d armed (from the first arming on: %d qualifying epochs with K_MD sigma_pos inside ARM_PL_MAX %.0f m)%s\n', ...
     K, nnz(used), minRows, nnz(armed), wArm, CST_spfParam.ARM_PL_MAX, armNote);
-fprintf('   sigma_t %.2f m; budgets P_FA+ %.1e  P_FA- %.1e  P_MD+ %.1e  P_MD- %.1e, split over %d axes; NOMINAL_BIAS %s m (%s)\n', ...
+fprintf('   sigma_t %.2f m; budgets P_FA+ %.1e  P_FA- %.1e  P_MD+ %.1e  P_MD- %.1e, split over %d axes; CPI_NOMINAL_BIAS %s m (%s)\n', ...
     sigmaT, prm.P_FA_plus, prm.P_FA_minus, prm.P_MD_plus, prm.P_MD_minus, nAx, mat2str(nominalBias(axes)), biasSrc);
 fprintf('1. prior uncertainty along the monitored axes, 1/sqrt(s2) [m], s2 = f'' S^-1 f (Eq. 20)\n');
 fprintf('   axis  state   whole-run min (epoch)   armed min (epoch)   design sky (%dth pct)   median armed sky\n', DESIGN_PCT);

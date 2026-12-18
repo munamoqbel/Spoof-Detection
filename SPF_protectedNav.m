@@ -679,7 +679,7 @@ if (found)
         for idx = 1:2                                            % the horizontal axes
             axisIdx     = CST_spfParam.MONITORED_AXES(idx);
             sigmaLongH2 = sigmaLongH2 + sigmaLong(axisIdx) * sigmaLong(axisIdx);
-            biasH2      = biasH2 + CST_spfParam.NOMINAL_BIAS(axisIdx) * CST_spfParam.NOMINAL_BIAS(axisIdx);
+            biasH2      = biasH2 + CST_spfParam.CPI_NOMINAL_BIAS(axisIdx) * CST_spfParam.CPI_NOMINAL_BIAS(axisIdx);
         end
         yardstick = CST_spfParam.K_MISSED_DETECTION * sqrt(sigmaLongH2) + sqrt(biasH2);
         info.returnChecked   = true;

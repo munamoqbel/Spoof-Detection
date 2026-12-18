@@ -22,7 +22,7 @@ N = scn.N_total; m = size(z_all, 1);
 kf_x = zeros(n, 1); kf_P = P0;
 nAlarm = 0; plMax = 0; modeOK = true;
 telOK = true;  nTel = 0;                              % the telemetry behind the SS margin: |d| / (k_FA sigma + B) is the margin
-kFA = CST_spfParam.K_FALSE_ALERT;  Bax = CST_spfParam.NOMINAL_BIAS(CST_spfParam.MONITORED_AXES);
+kFA = CST_spfParam.K_FALSE_ALERT;  Bax = CST_spfParam.SS_NOMINAL_BIAS(CST_spfParam.MONITORED_AXES);
 for k = 1:N
     [kf_x, kf_P, y, ~, ~, xp, xpP] = kalman_update_step(kf_x, kf_P, z_all(:, k), H_all(:, :, k), propTel, V);
     kfMeas = STRUCT_SPF.kfMeasFromUpdate(y, H_all(:, :, k), V, m, xp, xpP, kf_x, kf_P);

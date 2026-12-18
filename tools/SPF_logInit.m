@@ -15,7 +15,7 @@ spfLog.cpiAlarm    = false(numEpochs, 1);
 spfLog.alarmAxis   = false(numEpochs, 3);
 spfLog.ssRatio     = zeros(numEpochs, 3);        % |d| / (k_FA sigma_SS), alarm at > 1
 spfLog.ssSep       = zeros(numEpochs, 3);        % d of the window with the largest SS margin per axis [m]
-spfLog.ssSig       = zeros(numEpochs, 3);        % its sigma_SS [m]: a clean run's largest |d| is the host's B (NOMINAL_BIAS)
+spfLog.ssSig       = zeros(numEpochs, 3);        % its sigma_SS [m]: a clean run's largest |d| is the host's B (SS_NOMINAL_BIAS)
 spfLog.cpiRatio    = zeros(numEpochs, 3);        % q / T_N of windows closed this epoch, alarm at > 1
 spfLog.creepCount  = NaN(numEpochs, 3);          % of the CPI window closed this epoch: its epochs with the reading beyond the allowance
                                                  % on the side that holds more of them; NaN where the gate gave no such read

@@ -794,7 +794,7 @@ classdef STRUCT_SPF
                 'K_SIGMA',       5.2331, ...      % the article's k_FA for a window of 10 epochs at the SS false-alert budget of
                                               ... % kujur_params over three axes, on the window median; the cross-check's
                                               ... % own figure, which does not follow the gate's when that is retuned
-                'NOMINAL_BIAS',  0.0, ...         % m, the allowance B: the host's. It carries the receiver's own slow height error,
+                'PRESS_NOMINAL_BIAS', 0.0, ...    % m, the allowance B: the host's. It carries the receiver's own slow height error,
                                               ... % which the scatter does not see: the largest excess held for CONFIRM epochs
                                               ... % over several clean flights, not over one
                 'SIGMA_MIN',     1.0, ...         % m, the scatter never read below this: a receiver's height noise. Without it

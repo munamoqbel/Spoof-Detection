@@ -38,7 +38,7 @@ truth = altTruth();
 %% 1. the allowance by the host's rule, and six other clean flights
 GRID = [0 1 2 3 4 6 8 10 15 20];  B = NaN;
 for g = 1:numel(GRID)
-    prm.NOMINAL_BIAS = GRID(g);  silent = true;
+    prm.PRESS_NOMINAL_BIAS = GRID(g);  silent = true;
     for seed = 1:6
         r = flyOnce(seed, none, prm, struct(), truth);
         silent = silent && ~any(r.change);
@@ -96,7 +96,7 @@ fprintf('   reported: the start of the dive not marked, %d of 12 clean flights f
 
 %% 2. jumps
 [dLevel, relLevel, heldLevel] = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 30), prm, struct(), truth), 60, 100);
-prmB = prm;  prmB.NOMINAL_BIAS = 20.0;                        % the allowance: 15 m under a B of 20 m is not a shift, 30 m is
+prmB = prm;  prmB.PRESS_NOMINAL_BIAS = 20.0;                        % the allowance: 15 m under a B of 20 m is not a shift, 30 m is
 rB15 = flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 15), prmB, struct(), truth);
 dB30 = delays(flyOnce(21, struct('kind', 'step', 'tOn', 60, 'tOff', 100, 'size', 30), prmB, struct(), truth), 60, 100);
 rJ = flyOnce(22, struct('kind', 'step', 'tOn', 150, 'tOff', 170, 'size', 100), prm, struct(), truth);

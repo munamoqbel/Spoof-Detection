@@ -81,7 +81,8 @@
 % marks it with reset, held until the shift is over: a change of
 % configuration, or of the flow around the static port with speed or load
 % factor. The receiver's own steps, a new satellite set or the first fixes
-% after an outage, are a clean flight's excess and belong in NOMINAL_BIAS.
+% after an outage, are a clean flight's excess and belong in
+% PRESS_NOMINAL_BIAS.
 %
 % INPUTS:
 %   - stateIn        STRUCT_SPF.altCheckState, carried by the host from
@@ -271,7 +272,7 @@ else
         stateOut.fill = min(stateOut.fill + 1, windowLength);
         shift = SPF_medianOfLast(stateOut.innBuf, stateOut.fill);
         gate   = prm.K_SIGMA * sqrt(calVar + MEDIAN_FACTOR * noiseVar / stateOut.fill);
-        ratio  = max(abs(shift) - prm.NOMINAL_BIAS, 0.0) / gate;
+        ratio  = max(abs(shift) - prm.PRESS_NOMINAL_BIAS, 0.0) / gate;
         excess = abs(shift) - gate;                     % m, before the allowance: what B has to cover on a clean flight
 
         % ---- arming and the flag ----

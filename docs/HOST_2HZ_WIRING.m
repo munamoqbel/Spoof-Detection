@@ -255,7 +255,7 @@
 %     [altCheck, altXCheck] = SPF_altCheck(altCheck, pressAlt, pressAltValid, ...
 %         rxAlt, rxAltValid, sourceShift, altCheckPrm);
 %   altCheck persists (STRUCT_SPF.altCheckState at init) and altCheckPrm is
-%   STRUCT_SPF.altCheckParam with the host's NOMINAL_BIAS; pressAlt is the
+%   STRUCT_SPF.altCheckParam with the host's PRESS_NOMINAL_BIAS; pressAlt is the
 %   pressure altitude in metres from the host's own conversion of the static
 %   pressure, rxAlt the receiver's altitude in metres, each with its valid
 %   flag; sourceShift is true for as long as an event shifts the static

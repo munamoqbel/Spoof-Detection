@@ -898,7 +898,7 @@ What the host gives and takes.
 | `pressAlt`, `pressAltValid` | pressure altitude in metres, its own conversion of the static pressure | any standard-atmosphere formula; its error is what the calibration learns |
 | `rxAlt`, `rxAltValid` | the receiver's altitude in metres | either datum, as long as it stays the same |
 | state | `STRUCT_SPF.altCheckState` at start, carried from call to call | no persistent in the function |
-| constants | `STRUCT_SPF.altCheckParam` | `NOMINAL_BIAS` is the host's, zero in the repository; `Q_HEIGHT` is provisional |
+| constants | `STRUCT_SPF.altCheckParam` | `PRESS_NOMINAL_BIAS` is the host's, zero in the repository; `Q_HEIGHT` is provisional |
 | `reset` | true while an event shifts the static source itself | a change of configuration, or of the flow around the port with speed or load factor; held until the shift is over |
 | `altXCheck` | `changeSuspected`, `absSuspected`, `suspect`, `armed`, `valid`, `altDiff`, `innovation`, `sigma`, `ratio`, `excess`, `noiseSigma`, `calib` | telemetry; what the host does on a flag is its decision |
 
@@ -958,7 +958,7 @@ statistic, the largest excess over the gate held for three epochs, the
 smallest B with which the flight raises no flag, and with that B what it
 would catch, jumps and drags injected at one time after another. The B
 of one flight is exceeded by the next about every second time, so
-`NOMINAL_BIAS` is the largest over several clean flights with the margin
+`PRESS_NOMINAL_BIAS` is the largest over several clean flights with the margin
 the host wants; the receiver's own steps and the port's own shifts that
 are not marked with `reset` belong in it.
 

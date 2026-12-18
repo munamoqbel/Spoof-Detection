@@ -20,7 +20,7 @@ function [res] = altCheckReplay(t, rxAlt, pressAlt, valid, prm, resetAt, probes,
 %      epochs, the scatter it measures (median and largest), the largest statistic over its gate, and the flagged epochs;
 %      the calibration it ends with. A flag on a clean flight is a false one.
 %   2. The allowance by the host's rule: the smallest B on a half-metre grid, up to 30 m, with which the flight raises no
-%      change flag, beside the largest excess over the gate the flight held for CONFIRM epochs. It is the PRESS_NOMINAL_BIAS of
+%      change flag, beside the largest excess over the gate the flight held for CONFIRM epochs. It is the BARO_NOMINAL_BIAS of
 %      STRUCT_SPF.altCheckParam for this installation, to be taken over several clean flights with the margin the host
 %      wants: the allowance of one flight is exceeded by the next about every second time.
 %   3. The reach, with that allowance: each jump and each drag injected into the receiver's altitude at one time after
@@ -89,7 +89,7 @@ end
 %% 2. the allowance by the host's rule
 allowance = NaN;
 for g = 1:numel(GRID)
-    trial = prm;  trial.PRESS_NOMINAL_BIAS = GRID(g);
+    trial = prm;  trial.BARO_NOMINAL_BIAS = GRID(g);
     r = flyThrough(rx, pr, okRx, okPr, reset, trial, 1, [], zeros(n, 1));
     if ~any(r.change), allowance = GRID(g);  break; end
 end
@@ -97,7 +97,7 @@ end
 %% 3. the reach with that allowance
 probe = struct('kind', {}, 'size', {}, 'band', {}, 'tried', {}, 'caught', {}, 'delayMedian', {});
 if doProbe && isfinite(allowance)
-    use = prm;  use.PRESS_NOMINAL_BIAS = max(prm.PRESS_NOMINAL_BIAS, allowance);
+    use = prm;  use.BARO_NOMINAL_BIAS = max(prm.BARO_NOMINAL_BIAS, allowance);
     [clean, states] = flyThrough(rx, pr, okRx, okPr, reset, use, 1, [], zeros(n, 1));
     kinds = {'jump', 'drag'};  waits = [JUMP_WAIT DRAG_WAIT];
     starts = (tc(1) + probes.every):probes.every:(tc(n) - DRAG_WAIT);
@@ -137,7 +137,7 @@ heightTerm = NaN;
 if any(moving), heightTerm = median(run.calib(moving, 2)); end
 fprintf('   offset at the end %.1f m; height term while climbing or descending %.1f m per km (median; not observable in level flight); timing term at the end %.3f s; absolute flags on %d calls\n', ...
     run.calib(n, 1), heightTerm, run.calib(n, 3), sum(run.absolute));
-fprintf('--- the flight as the function reads it, B = %.1f m ---\n', prm.PRESS_NOMINAL_BIAS);
+fprintf('--- the flight as the function reads it, B = %.1f m ---\n', prm.BARO_NOMINAL_BIAS);
 fprintf('  band                 epochs   scatter median   largest   statistic over its gate, largest   flagged epochs\n');
 for b = 1:3
     fprintf('  %-20s %6d   %10.2f m  %7.2f m   %14.2f   %24d\n', bands(b).name, bands(b).epochs, bands(b).noiseMedian, ...
@@ -150,7 +150,7 @@ else
     fprintf('--- no allowance up to %.0f m keeps this flight silent: look at where it flags before using the function ---\n', GRID(end));
 end
 if ~isempty(probe)
-    fprintf('--- the reach with B = %.1f m: share flagged and median delay, by sink band at the injection ---\n', max(prm.PRESS_NOMINAL_BIAS, allowance));
+    fprintf('--- the reach with B = %.1f m: share flagged and median delay, by sink band at the injection ---\n', max(prm.BARO_NOMINAL_BIAS, allowance));
     fprintf('  injected            %-26s %-26s %-26s\n', bandNames{1}, bandNames{2}, bandNames{3});
     for i = 1:3:numel(probe)
         if strcmp(probe(i).kind, 'jump'), lab = sprintf('jump %5.0f m', probe(i).size);

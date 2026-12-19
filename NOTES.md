@@ -1408,6 +1408,18 @@ ones; then the guard on the new file; and the repeat should give
 the line of the table again, which shows the run repeats. The
 repeat is for the saved structs alone: the result of `runCLN14`
 stands without it.
+The user's word on the names: `runCLN14` is not the long run 14,
+it is another trajectory, hence its name. Taken as a sign that the
+word baseline had not been understood, and answered with the three
+runs side by side: run 14, the long trajectory on the old host and
+allowances, the twin of the old rows; the baseline, the long
+trajectory on the mended host with both allowances doubled, the
+run the user saved to come back to for the spoofed rows; and
+`runCLN14`, the trajectory of three constellations. The guard was
+asked for on the second and ran on the third. And the other run
+the saved structs come from is one of the third trajectory itself,
+not run 14: they agree with `runCLN14` to nine digits through its
+first four hundred seconds, which only the same trajectory does.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

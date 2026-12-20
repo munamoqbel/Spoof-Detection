@@ -1464,6 +1464,21 @@ where the two runs before read a tenth of that; and N at six
 tenths of the separation's alarm at the return from a short
 outage. The same start as `runCLN14`, the host starting anew when
 the first GNSS rows come, so the gate log starts late again.
+The user's questions on it: what the block's printout is, and
+whether `runCLN13` has the trouble of `runCLN14`, saved data not
+of the run. The first showed that the block had never been handed
+over in one piece: its lines came in one round, new first lines in
+another, the guard in a third. Given now as one paste per run,
+tried on made-up data with and without a restart and with structs
+that are and are not the run's own: the first line takes the three
+names of the run; it prints the count of the gate log against the
+rows of the host's log with the time of the first entry, the armed
+stretches and the latches, per axis the largest SS with its time,
+separation and sigma and the largest CPI with its time on the
+armed NOMINAL epochs, and as its last line whether the saved
+structs are the run's own. The second answered: the figures cannot
+say, that last line does; and on `runCLN14` it was the saved
+structs alone, its result being read from the rest.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the
@@ -2529,6 +2544,11 @@ Host-side, for the user:
   it out. What a printout shows and what is supposed to lie behind
   it are said apart, the second as a question to the one who knows
   the workflow.
+- The user was asked for the block's printout and asked back what
+  block. Its lines had been given over three rounds and under a
+  word of mine. What is asked for again is given again in one
+  piece, ready to paste, with the names it needs on its first
+  line; a thing is not called by a name the user was never given.
 
 ## 7. The session's environment
 

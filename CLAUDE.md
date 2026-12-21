@@ -47,6 +47,11 @@ end of each session. Keep it current when a session ends.
   system. The main point of the work is to help the navigation system
   detect spoofed data in the GNSS. A question is looked at from the
   navigation system's point of view, not the gate's.
+- The user's word: the navigation handles even kilometres of error, and
+  a working system with an error is preferred to a stopped one. Read
+  as: the harm to weigh is a hold that keeps the GNSS out of the nav,
+  how often and how long, not the size of an error that is followed.
+  The user is not asked what error the navigation can bear.
 
 ## Working style
 - Brief answers, tables where the content is parallel, no parentheses, no

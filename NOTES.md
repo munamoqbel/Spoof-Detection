@@ -1808,7 +1808,7 @@ nav in the hybrid mode can be off because it lags a right GNSS or
 because the GNSS is off and it follows. The two jumps on calls
 with fewer satellites are of the second kind; the slow fall fits
 either. Lines given that read the GNSS's own height from the range
-rows of the saved structs beside the nav's, by stretches of a
+rows of the saved structs beside the nav's, by stretches of a third of a
 minute, as was done on the long trajectory; tried on made-up data
 in both sign conventions of the state and of the innovation. They
 need the run saved after the saving was mended.

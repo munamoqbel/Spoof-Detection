@@ -2707,6 +2707,30 @@ vector with entries a millisecond apart, the nav's values moving by
 a full step there and the reference's by a millisecond's worth.
 Lines given that say whether the two vectors are equal and count
 the steps of each length.
+Their printout, with a note of the user: the reference is sampled a
+thousand times a second in the simulation and saved after each call
+of the fast side. The two time vectors are equal. The steps of the
+saved time: 253804 of 10 ms, 307 of 9 ms, one of 7 ms, 118 of 1 ms;
+254231 rows where 254094 fit into the 2540.928 s at 10 ms, so 137
+calls of the fast side more than the time holds, 1.37 s of the
+vehicle's motion over the run. Read with the note, and said to the
+user as what the numbers show: the fast side does not come every
+tenth tick throughout. Two things happen. Its call creeps one tick
+earlier some every 12 s, a step of 9 ms each time, the last digit
+of the call's time running down through the list of pairs, 5, 4, 3,
+2 at 909, 921, 933 and 944 s; 189 such creeps net, each a
+millisecond of motion too much, which is nothing. And at some
+moments it comes on two ticks in a row, the 118 steps of 1 ms, each
+9 ms of motion too much: in bursts where the call wavers between
+two ticks, an extra call every 20 ms, the roundabout's being one;
+and singly on the call that falls 10 to 25 ms before a whole second
+or some 0.23 and 0.73 s after one, five times on two seconds
+running. So the singles go with something that happens once and
+twice a second in the simulation. The place to look, the user's:
+where the loop of a thousand ticks a second decides that the fast
+side is due. Noted to the user with it: the saved reference changes
+only every 50 ms in the rows printed, which a sampling at every
+tick would not give.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

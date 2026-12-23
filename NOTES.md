@@ -2694,6 +2694,19 @@ burst the extra rows lie a multiple of 10 ms apart, mostly 20 ms;
 of the 55 that stand alone, 30 lie within 25 ms before a whole
 second, 14 at some 0.22 to 0.24 s after one and 6 at some 0.71 to
 0.74 s, so they keep to three places in the second.
+Asked by the user next: which time is meant, the nav's or the
+reference's, or another. Answered: no other; the lines read the
+time vector saved with the nav's values for those and the one saved
+with the reference's values for those, the filter's own for the
+estimates and the host log's first column for the gate log; a step
+between two rows is the difference of two neighbouring entries of
+the nav's vector. In this run the two vectors hold the same count
+and the same short steps and list the same times in the stretch
+printed, so the finding is no disagreement between them: one time
+vector with entries a millisecond apart, the nav's values moving by
+a full step there and the reference's by a millisecond's worth.
+Lines given that say whether the two vectors are equal and count
+the steps of each length.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

@@ -2677,6 +2677,23 @@ of that stretch end now in 2 and now in 3, as a time lying half-way
 would when rounded to the millisecond, and where both stamps appear
 the run has two rows for one instant. One line given that prints
 the pairs.
+The user printed the pairs, 118 of them, and asked whether the
+error then lies in setting the nav against the reference and not in
+the nav's output. Answered no, the other way round: on the extra
+row the nav's own heading, roll and position move by a full step,
+and the row after continues from that value, not from the row
+before the extra one; the nav keeps the step, stands 0.12 degrees
+off from then on, and its north error runs to 97 m by the end of
+the outage in the user's own figure, where a fault of the
+comparison could give 0.4 m at the most. What was of the comparison
+alone is the delay read off the saved reference, taken back before;
+the two were set side by side for the user. Read from the list, as
+pattern and not as cause: every pair is 1 ms apart to the digit; 55
+stand alone and 63 come in 18 bursts of two to eight; inside a
+burst the extra rows lie a multiple of 10 ms apart, mostly 20 ms;
+of the 55 that stand alone, 30 lie within 25 ms before a whole
+second, 14 at some 0.22 to 0.24 s after one and 6 at some 0.71 to
+0.74 s, so they keep to three places in the second.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

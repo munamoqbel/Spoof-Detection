@@ -2665,6 +2665,18 @@ were taken on runs made the same way. The gate's own readings stand
 to be little touched, a few tenths of a metre at a time against
 allowances of metres; what a hold costs, and the estimates, stand
 to change.
+Not understood by the user as said: which side is meant by a sample
+a millisecond after another, the filter's or the fast one. Said
+again on three rows of the printout: the fast side. The saved run
+holds one row to each of its steps, 10 ms apart; in 118 places a
+row follows 1 ms after the one before, and on it the nav moves by a
+full step again, so that in 20 ms it makes three steps where two
+belong. Not the filter's side, the extra rows not lying half a
+second apart. A hint with it, said as how it looks: the time stamps
+of that stretch end now in 2 and now in 3, as a time lying half-way
+would when rounded to the millisecond, and where both stamps appear
+the run has two rows for one instant. One line given that prints
+the pairs.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

@@ -2912,6 +2912,18 @@ the other lines', which will say whether the jump in the roundabout
 is gone; and the compiled copy's position error at the end of its
 hold to the limit, the first measured cost of such a hold on a
 clean run free of the fault.
+Asked by the user for the lines for both. Given, each tested on a
+made-up run. The lines that split the drift, mended as section 6
+asked: the tilt and the heading error are the mean over each step
+and no longer one sample in it, the closing lines split north and
+east alike and give the tilt as one part, with what the tilt of the
+first 20 s alone would make set beside it; first line for the
+outage of 2228 to 2411 s. And lines for the compiled copy's error
+through its hold: its position against the reference at the latch,
+each minute of the hold, at its end and for two minutes after,
+north, east, height and horizontal; the names of that copy's time
+and position are left for the user to put in, not being known here,
+a position in degrees taken as such.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

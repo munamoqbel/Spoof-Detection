@@ -3634,6 +3634,17 @@ filter keeps learning, at the price that a spoof which drags the
 velocity comes in by them; or interference told from a spoof
 before the latch, a new test in the gate that needs evidence of
 its own. Advised: the printout first.
+The lines for the sigmas stopped on the user's data at their
+first step, the saved diagonal not being a plain matrix: they
+read that form alone, though the tool of this repository that
+reads the same field takes a cell per epoch and a full matrix
+per epoch as well, section 6. Given again reading every such
+form, a cell of full matrices or of diagonals, an array of
+matrices, a matrix either way round, longer than the epochs or
+in single precision, each tested; a form they cannot read is
+named in one line and no table follows; the first two lines of
+the printout say what form was found and how many epochs were
+read.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the
@@ -5135,6 +5146,13 @@ Host-side, for the user:
   the mistake of the roundabout's jump once more. What stands
   next to an event is looked up before the event as well as
   after it, before it is called the event's.
+- Lines that read the saved diagonal of the filter's covariance
+  took it for a plain matrix and were tested on three layouts of
+  one. The user's is saved otherwise and the first paste ended in
+  an error. The tool that reads the same field had been read the
+  same hour and lists the forms it may take. Lines that read a
+  field the tools already read take every form the tool takes,
+  are tested on each, and say what they found before they print.
 
 ## 7. The session's environment
 

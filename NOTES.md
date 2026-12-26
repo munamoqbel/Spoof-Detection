@@ -3645,6 +3645,12 @@ in single precision, each tested; a form they cannot read is
 named in one line and no table follows; the first two lines of
 the printout say what form was found and how many epochs were
 read.
+That line came back for both runs: the diagonal is saved as a
+cell of epochs by states, one value in each, a form the lines
+still did not read although another tool of this repository,
+the one that reads the design constants, takes it. Added and
+tested with the twelve others, also with cells left empty and
+with single precision; given a third time.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the
@@ -5153,6 +5159,9 @@ Host-side, for the user:
   same hour and lists the forms it may take. Lines that read a
   field the tools already read take every form the tool takes,
   are tested on each, and say what they found before they print.
+  And every tool that reads the field is looked at, not the one
+  opened last: the form the user's data have stood in a second
+  tool, and the lines failed a second time on it.
 
 ## 7. The session's environment
 

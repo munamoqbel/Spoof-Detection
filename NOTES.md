@@ -4240,6 +4240,27 @@ proposed: both navs carry 0.5 to 1.0 mg of north tilt from
 before the gate latches; it is the larger part of the drift of
 either run in the outage and is not the gate's doing, the open
 item of section 5 on what tilts both navs near 1600 s.
+Asked by the user, looking ahead: whether on an air vehicle,
+thrown or launched, the position error of this nav could pass
+50 m. Answered from the physics, as estimates, the vehicle runs
+not covering it. From the launch itself no: it lasts seconds,
+and in seconds an INS of this grade is off by metres, with the
+GNSS in less. Three things can take it past 50 m: no GNSS for
+the better part of two minutes, as in the outage of the fifth
+clean trajectory; a heading wrong by degrees when the GNSS is
+lost, a degree being worth 50 m over some 3 km flown, and a
+heading is not observed on a launcher that stands still; and
+the launch beyond what the sensors measure, an accelerometer
+that clips losing metres per second in a fraction of a second.
+Not known and said so: the heading source before launch, what
+the receiver does under the launch's acceleration, the range of
+the IMU. And for the gate, the 50 m being the user's figure for
+the allowances: its tests read the GNSS against the nav and the
+nav against its own INS-only coast, not the nav's error; at a
+launch the second can grow fast where the heading is poor, and
+the arming rule, a quiet minute first, keeps the monitors in
+shadow through a launch that follows the start closely. Nothing
+proposed.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

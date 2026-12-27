@@ -38,7 +38,7 @@ cumulative rule in every case.
 | NOMINAL, normal update | none | `GAIN * xPost` | `xPost - GAIN * xPost` | `PPost` | used |
 | NOMINAL, no satellite | none | zero except biases | `xPost` except pressure-alt `(1-GAIN)*xPost` | `PPost` | used (existing rule) |
 | NOMINAL, invalid update | none | zero | zero | as today | to the gate: `numMeas = 0`, `xPost = xPrior`, `PPost = PPrior` |
-| LATCH (NOMINAL -> COAST) | `nav.applyCorrection`, `info.eventLatched` | `GAIN * nav.state` | `nav.state - GAIN * nav.state` | `nav.covar` (anchor coast covariance) | discarded |
+| LATCH (NOMINAL -> COAST) | `nav.applyCorrection`, `info.eventLatched` | `GAIN * nav.state` | `nav.state - GAIN * nav.state` | `nav.covar` (anchor coast covariance, the gate's sigma floors taken out, section 13) | discarded |
 | COAST (stays) | none | `GAIN * states_extrap` (drain) | `states_extrap - GAIN * states_extrap` | input `KF.covariance` unchanged (extrapolated) | discarded; only `y, H, R, numMeas` feed the gate |
 | COAST -> PROBATION | `kfCommand.startTrial`, `info.eventProbationStarted` | zero except biases: no drain | `states_extrap`, kept whole | input unchanged | discarded; next epoch `trialKF = KF` (states and covariance, already extrapolated) |
 | PROBATION (stays) | none | zero except biases: no drain | `states_extrap`, kept whole | input unchanged | belongs to the trial (see section 3) |
@@ -150,6 +150,10 @@ the estimate having no information, not a sign that the attack ended.
 | Alarm without usable anchor | `eventLatched`, `anchorMissing` | none | none | none; mode still COAST |
 | Every epoch | `mode`, `ssAlarm`, `cpiAlarm`, `alarmPerAxis`, `maxProtectionLevel`, `qReval`, `dwellCount`, `coastEpochs`, `ssRatio` (SS margin per axis, alarm > 1), `ssSeparation` and `ssSigma` (the separation `d` and its `sigma_SS` per axis of the window with the largest SS margin; the margin is `|d| / (K_FALSE_ALERT sigma_SS + B)` with B the separation's `SS_NOMINAL_BIAS`, so the largest clean `|d|` of a run is the `B` the host sets), `cpiRatio` (CPI margin per axis, alarm > 1), `cpiCreepCount`, `cpiCreepEarly` and `cpiCreepLate` (of the CPI window closed on that epoch, per axis: its epochs with the reading beyond the allowance on the side that holds more of them, and the mean size of the reading over the earlier and the later half of them, m) and `anchorCrept` (the mark the anchor carries, per axis; on a latch epoch the one the coast was chosen on, section 20), `longSeparation`, `longSigma` and `longAge` (the oldest long INS coast: nav minus coast on N and E, its sigma, its age in epochs; while the GNSS is trusted the separation is the INS's own wander over the last 80 to 120 s as the GNSS corrected it), `armed` (monitors active; false during the warm-up after init), `resetInhibit` (the gate is armed, which it stays through COAST and PROBATION: the host must not apply its protective reset on the GNSS-vs-INS discrepancy; false in the warm-up and in shadow after a long gap, where the gate cannot judge), `coastBudgetExceeded` (`COAST_BUDGET_EPOCHS` of COAST and PROBATION have passed, the hold limit: the host may reset, integrity not assured; the limit alone raises it, the coast's own PL is in `nav.sigmaPosition` and frees nothing) | | `coastCov` (diagnostic) | |
 | Fault telemetry | `inputFault` (non-finite input: epoch dropped, gate re-initialises on the next good epoch), `numMeasClamped` (host passed more than `MAX_MEAS` rows), `solveFault` (an S or residual covariance was not positive definite: that CPI epoch counts `xi = 0`, re-validation cannot pass) | | | |
+
+The `nav.covar` of a latch and of a return is the coast's covariance with
+the gate's sigma floors taken back out by `SPF_unfloorCov`, section 13; with
+the floor lists empty it is the coast's covariance as it is.
 
 After a commit the anchor is the committed solution (separation zero,
 covariance the trial's `PPost`), the probation windows carry over, and a new
@@ -469,6 +473,51 @@ coasts from the sensor, and the host's P floored where its own
 consistency read says so. `test_coastQ` checks the Q against the formula
 and the floor against its definition; the test references, run with the
 flag off and empty floors, stand unchanged.
+
+The floors are the gate's instrument for its own tests, not a tuning of
+the host's filter, and the commit already kept them out of it. A latch and
+a return did not: the covariance they hand over is a coast's, every coast
+starts from the floored P, and the host takes that covariance as its own.
+Measured on the vehicle host, on a clean run with radio interference and
+two short holds by the CPI, against the same run with the gate's decisions
+not applied: to the first latch the two filters carry the same sigmas to
+the third digit; at the latch epoch every floored state of the filter with
+the gate stands on its floor, the sensor biases, the tilt and the heading
+several times the filter's own sigmas; through the hold the filter runs on
+by itself, as in its inertial mode; the hand-back's updates bring the tilt
+and the heading most of the way back, the horizontal accelerometer biases
+and the gyro biases hardly, and those sigmas then stand for minutes. A
+filter moves an estimate by how unsure it is of it: at the next manoeuvre,
+on disturbed GNSS, the filter with the gate learned its biases anew and
+its estimates were thrown several times as far as the other filter's,
+which showed as tilt in the outage that followed. A latch had re-tuned
+the host's filter, which no decision asked for.
+
+Decision: the covariance handed over at a latch and at a return is the
+coast's with the floors taken back out, by `SPF_unfloorCov`. On every
+floored state the host carries below its floor, the variance the floor
+adds to the host's own of that epoch, floor^2 - P, is taken off the
+coast's variance, the row and the column of the state scaled by
+congruence, so that the matrix stays a covariance and the cross terms
+follow: what the host takes is its own variance and what the coast grew
+by over its age. A state at or above its floor and a state without one
+pass as they came, no variance goes below the host's own, and the host's
+own P at a commit passes unchanged. The scaling gives the sigmas back but
+leaves the links between floored states at the coast's, weaker than the
+host's own, which the filter builds up again from its updates; the exact
+way, a second covariance without floors carried along every coast, would
+double the gate's work each epoch. The gate's own coast covariance stays
+as it is, so the separation, the re-validation, the CPI against the
+coast, the bound and the return read what they read before: no threshold
+moves, and a hold runs as before up to the probation, the host's state
+there not depending on its covariance. From the probation on the trial
+starts from the host's own sigmas where it started from the floors.
+`test_unfloorCov` checks the function against its definition and, through
+the gate with floors on the path, that the host takes its own sigmas at
+a latch while the gate's sigma of the hold keeps the floor, that the
+hand-back gives the trial's own P, and that a host which keeps its own P
+at the latch is held the same epochs; with empty lists the covariance
+handed over is the coast's, so the test references stand.
 
 ## 14. The monitors' S carries the gate's covariance
 

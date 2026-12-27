@@ -60,16 +60,19 @@ host's P is read through `COAST_SIGMA_FLOOR_STATES / _VALUES`, raised on
 the states its own consistency read shows it underestimates (the heading
 of a wheeled vehicle without heading aiding), once per epoch, before a
 coast starts from it and before the separation test subtracts it; at a
-commit the host takes its own P back. `SPF_coastPropTel`, `SPF_coastQ`,
-`SPF_coastStartCov`, `SPF_floorCov` and `SPF_floorInnovCov` are the five
+commit the host takes its own P back, and at a latch and at a return the
+coast's covariance it takes over has the floors taken back out by
+`SPF_unfloorCov`, so the floors never stand in the host's filter.
+`SPF_coastPropTel`, `SPF_coastQ`, `SPF_coastStartCov`, `SPF_floorCov`,
+`SPF_floorInnovCov` and `SPF_unfloorCov` are the six
 files; the flag, the `IMU_*` values and the `COAST_*_STATES` in the host's
-layout are the host's constants. `SPF_rowScreen` is a sixth, optional file
+layout are the host's constants. `SPF_rowScreen` is a seventh, optional file
 for the host's own measurement setup, not for the gate: the rows of each
 type judged against their own fit (ranges to a shift and one clock per
 constellation, range rates to a velocity and one drift), the worst row beyond
 `SCREEN_K` times its residual's sigma dropped while redundancy remains, kept
 rows at the nominal R whatever their misclosure against the filter
-(`docs/HOST_DECISIONS.md` section 16). `SPF_dopplerScreen` is a seventh,
+(`docs/HOST_DECISIONS.md` section 16). `SPF_dopplerScreen` is an eighth,
 for the state update: the range-rate rows held against a velocity coast
 that follows the IMU's increment, read as the change of the mechanisation
 velocity less the prior error state with the update's own step added back,
@@ -79,7 +82,7 @@ its state and constants come from `STRUCT_SPF.dopplerScreenState` and
 `dopplerScreenParam`, the host writes the update's velocity step into the
 state after each update, and the flag it returns puts the range-rate rows'
 R at the host's maximum for the epoch, nothing else (section 17).
-`SPF_altCheck` is an eighth, beside the gate and for the host's own use:
+`SPF_altCheck` is a ninth, beside the gate and for the host's own use:
 the receiver's altitude against the pressure altitude, a loose limit on
 the difference itself and a test of its change against a calibration
 learned while the two agree; its state and constants come from

@@ -44,7 +44,11 @@
 %                 NORMAL setKF case, nothing else that epoch. A RETURN (the
 %                 end of a followed spoof, read against the gate's long
 %                 INS-only coast, info.eventReturn) is applied the same way;
-%                 it comes at a latch or on a COAST epoch.
+%                 it comes at a latch or on a COAST epoch. At a latch and
+%                 at a return nav.covar is the coast's covariance with the
+%                 gate's sigma floors taken back out (SPF_unfloorCov); at a
+%                 commit it is the trial's own. The host's filter never
+%                 carries the floors.
 %   invalid epoch present it to the gate as numMeas = 0 with xPost = xPrior,
 %                 PPost = PPrior (no GNSS, no increment).
 %

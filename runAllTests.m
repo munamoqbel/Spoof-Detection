@@ -65,6 +65,7 @@ tests = { ...
     'test_coastBound',       '=== test_coastBound PASS ===';
     'test_coastQ',           '=== test_coastQ PASS ===';
     'test_floorInnovCov',    '=== test_floorInnovCov PASS ===';
+    'test_unfloorCov',       '=== test_unfloorCov PASS ===';
     'test_shadowArm',        '=== test_shadowArm PASS ===';
     'test_feedbackCheck',    '=== test_feedbackCheck PASS ===';
     'test_gravityCheck',     '=== test_gravityCheck PASS ===';

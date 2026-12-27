@@ -27,9 +27,11 @@
 %   - nav.applyCorrection true (LATCH, COMMIT): pass (nav.state, nav.covar)
 %     to the normal setKF as this epoch's update result of the OPERATIONAL
 %     KF (LATCH: x+ of the operational KF minus the separation of the
-%     coast fallen back on, the anchor's or a separation window's own;
-%     COMMIT: the trial's x+, which by construction equals the coasting
-%     KF.states plus the accumulated trial increments)
+%     coast fallen back on, the anchor's or a separation window's own, and
+%     that coast's covariance with the gate's sigma floors taken back out,
+%     SPF_unfloorCov; COMMIT: the trial's x+, which by construction equals
+%     the coasting KF.states plus the accumulated trial increments, and
+%     the trial's own P+)
 %   - kfCommand.startTrial true (probation opens): trial <- copy of the
 %     operational KF (states and covariance)
 %
@@ -572,7 +574,19 @@ for idx = 1:3
     axisIdx = CST_spfParam.MONITORED_AXES(idx);
     sigmaPosition(idx) = sqrt(max(sys.coastCov(axisIdx, axisIdx), 0.0));
 end
-nav = STRUCT_SPF.setNav(applyCorrection, navState, correction, sys.coastCov, sigmaPosition);
+navCov = sys.coastCov;
+if (applyCorrection)
+    % the covariance the host takes over. At a latch and at a return it is
+    % the coast's with the gate's sigma floors taken back out: the floors
+    % are the gate's instrument for its own tests, which keep reading
+    % sys.coastCov as it is, and are no tuning of the host's filter, where
+    % they stood as its own sigmas for minutes after a latch (section 13 of
+    % the host decisions). At a commit it is the host's own P, which passes
+    % unchanged
+    navCov = SPF_unfloorCov(sys.coastCov, postCovHost, ...
+        CST_spfParam.COAST_SIGMA_FLOOR_STATES, CST_spfParam.COAST_SIGMA_FLOOR_VALUES);
+end
+nav = STRUCT_SPF.setNav(applyCorrection, navState, correction, navCov, sigmaPosition);
 
 info.mode           = sys.mode;
 info.dwellCount     = sys.dwellCount;

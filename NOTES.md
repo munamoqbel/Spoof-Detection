@@ -4063,6 +4063,36 @@ that its covariance describes the wrong solution and is too
 narrow for a coast of a minute or two. On the biases the host
 then still carries about its own sigma, on position and velocity
 the coast's wider one. No return has fallen on a clean run.
+Three more questions of the user's, to understand. Whether the
+gate can tell a return from the start of a new attack. Answered
+from section 12 of the decision record and the matrix: it has a
+rule, the nav having wandered from the oldest long coast by more
+than that coast's yardstick and the GNSS landing back on it
+within the yardstick, against an onset, where the nav had not
+wandered and the GNSS lands away from both; and the rule fired
+on no row of the matrix. On rows 6 and 7 the step back was read
+as an onset and the true GNSS refused to the hold limit: on row
+6 the nav had been moved by far less than the yardstick, so the
+wander proved nothing, and on row 7 the long coast had started
+inside the drag and ridden it. So it tells them apart for a large
+displacement the nav followed fast and not for a slow drag, the
+open case the user named before. Whether the floors are large on
+purpose for the end of an attack. Answered: large against the
+host's sigmas, yes; made up for the end of an attack, no, they
+are the errors measured on a clean run, and every test of the
+gate needs their real size, at the start of a hold, at its end
+and in the yardstick of the return. Said with it, as an
+estimate: the yardstick of row 6 is built from the long coast's
+sigma, of which the floors' growth over the coast's age is the
+larger part, so the floors also set how small a followed spoof
+the return check can still recognise. And whether a retune of
+the host's Q and P means the gate's values are set again.
+Answered yes for those measured on the filter: the floors from
+the consistency read on a clean run of the retuned filter, a
+state whose sigma then covers its error needing none, and the
+two allowances from the clean runs; no for the gate's coast
+noise, which is the sensor's, and for the factors and the window
+lengths; and the rows of the matrix are then measured again.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

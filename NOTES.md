@@ -4291,6 +4291,22 @@ the reset request of the gate's call, so that the launch never
 meets armed monitors, at the price of a first minute of flight
 without them. The user's to decide; nothing built, no constant
 changed.
+The user's word on it: the launch is the worry; and whether
+that means the gate is reset once the vehicle is launched.
+Answered yes, from `SPF_gate`: the reset request of the call,
+true on the call where the host knows the launch has begun,
+makes the gate start afresh, its windows, anchor and long coasts
+gone, unarmed, the monitors in shadow until the arming count has
+run again on quiet epochs, a shadow alarm starting the count
+anew, so a launch transient that lasts delays the arming by
+itself. Held true through a launch phase of some seconds it does
+the same from the phase's end. Said with it: the first minute of
+flight is then without the monitors; a reset while the gate
+holds ends the hold on the spot, with no hand-back and no
+re-admission test, the host back on the GNSS at once, which the
+host may want at a launch or may avoid by passing the reset in
+NOMINAL alone; and nothing changes in the gate, the line is the
+host's. A note in the wiring guide offered, not written.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

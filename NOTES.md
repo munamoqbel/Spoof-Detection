@@ -4394,6 +4394,9 @@ stays out of reach, that is said then. Offered meanwhile, not
 built: the return's path through the gate with floors on the
 path, on the synthetic host of the suite, where the constants
 can be set so that it fires.
+The user's word on it: left until the retune is finished. So
+nothing is built for the return before then, and the question
+is put again once the retuned clean run is read.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

@@ -4370,6 +4370,30 @@ with floors on is not.
 After the retune, the order told to the user: the consistency
 read on a clean run for the floors, the clean runs for the two
 allowances, then the matrix.
+Asked on: whether a run can be made for the return case alone,
+after the retune and those three steps. Answered: yes, if the
+retune brings the return within reach, which today it is not.
+The check asks that the nav has wandered from the oldest long
+coast by more than that coast's yardstick; the yardstick stood
+near 246 m on row 6; a drag the nav follows without being caught
+runs at some 1 to 1.5 m/s at the most; and it must be shorter
+than the 80 s of the long coast's least age, or the coast starts
+inside the drag and rides it, as on row 7. So the most a
+followed drag can show is some 100 to 120 m, less than half the
+yardstick: as the gate is set, no spoof it lets the nav follow
+can make the return fire, which is why it fired on no row. The
+yardstick is the long coast's sigma, and the floors' growth over
+its age is the larger part of that; with floors read again on a
+retuned filter it may come down. It is in reach once the long
+coast's sigma at 80 to 120 s is under some 18 m. The run then:
+a drag on one horizontal axis just under the rate the separation
+catches, 60 to 75 s long, then the step back; the rate and the
+length worked out from the clean run of the retuned host, whose
+gate log holds the long coast's sigma and the yardstick. If it
+stays out of reach, that is said then. Offered meanwhile, not
+built: the return's path through the gate with floors on the
+path, on the synthetic host of the suite, where the constants
+can be set so that it fires.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

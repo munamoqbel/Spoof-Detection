@@ -4397,6 +4397,41 @@ can be set so that it fires.
 The user's word on it: left until the retune is finished. So
 nothing is built for the return before then, and the question
 is put again once the retuned clean run is read.
+Asked on, before the retune: the process noise and perhaps the
+bias correlation times of the host's transition will be fitted
+to the nav as a whole and will no longer be the IMU's, so they
+may mask errors the model does not explain; does that harm the
+gate, or has the gate covariance values of its own. Answered
+from the code. The gate's own: the noise that makes a coast grow
+on the fifteen inertial states, `SPF_coastQ` from the datasheet,
+with a correlation time of its own inside it; the host's process
+noise is not read on those states at all, which was decided for
+this very reason, section 13 of the decision record. The host's,
+taken as given and so moved by a retune: the P every coast
+starts from and the separation test subtracts, floored; the S
+the CPI reads, raised by the same floors; the transition, with
+the bias correlation times in it, along which every coast and
+every separation is carried; and the process noise on the states
+the IMU does not drive. Measured on clean runs and so read again
+after the retune, as planned: the floors and the two allowances.
+The correlation times were tried, a level straight road, a
+made-up start covariance, two of them, the repository's
+datasheet constants: between a correlation time of 300 s and
+none at all the coast's horizontal sigma moves by 2 to 3 percent
+at 40 s, the separation window, and by 3 to 6 percent at 100 s,
+the long coast's age; with 20 s by up to 14 and 32 percent; a
+shorter time gives the smaller sigma. In a hold the re-admission
+tests read the coast bounded, so the times do not act there
+before the hold limit. So: the process noise on the inertial
+states reaches the gate through the P alone, where the floors
+hold the low side and a larger P widens the thresholds; the
+correlation times reach it directly and move it little unless
+they come under a minute. What a fitted filter masks the gate's
+coast does not carry, it runs on the datasheet: the floors and
+the allowances cover that, and an error too large for them
+shows as an alarm on the clean runs of the retuned host, before
+the matrix. `tools/coastDriftCheck` on an outage of such a run
+says whether the gate's coast is still the nav's.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

@@ -4307,6 +4307,21 @@ re-admission test, the host back on the GNSS at once, which the
 host may want at a launch or may avoid by passing the reset in
 NOMINAL alone; and nothing changes in the gate, the line is the
 host's. A note in the wiring guide offered, not written.
+The user's point on it: the value the host passes there today
+is the reset of the whole nav, which a launch must not raise; so
+a condition before the gate's call that makes the gate's input
+true once the vehicle is launched. Confirmed: the gate only
+reads that input, it need not be the host's own reset, and a
+value of the gate's own, the host's reset or the launch, is the
+way. Said with it: true on one call or through the launch phase
+alone, with a mark kept from call to call that it has been
+given, since an input left true starts the gate afresh on every
+call and it never arms; the gate's reset touches nothing of the
+host's 2 Hz function or filter; and for the minute after it the
+gate's inhibit of the host's own protective reset is down, the
+gate not being armed, so that reset is free as in the warm-up.
+The question of the note in the wiring guide was left
+unanswered and is not asked again.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

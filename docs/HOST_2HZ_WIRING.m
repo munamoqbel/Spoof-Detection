@@ -328,6 +328,10 @@
 % %   navActive = false (alignment): the gate returns zeroTel (NOMINAL, no
 % %   commands), drops its state and epoch counter and re-initialises on the
 % %   first active call. firstCall is your persistent-init flag only.
+% %   The gate only reads this fourth input, so it need not be the host's
+% %   own reset: a value of the gate's own may raise it on other calls as
+% %   well, for a transient the host knows of such as a launch (see "a
+% %   transient the host knows of" below).
 % spfMode   = spfTel.info.mode;              % mode AFTER the gate call
 % kfCommand = spfTel.kfCommand;              % startTrial acted on at the START of the next epoch
 %
@@ -489,6 +493,42 @@
 %   probation verdicts in that state mean nothing (typically probation /
 %   veto every few epochs). Judge shadow runs on the alarms, not on what
 %   follows them.
+%
+% ----------------------------------------------------------------------
+%  a transient the host knows of (the launch of an air vehicle)
+% ----------------------------------------------------------------------
+%   A host that has been in navigation for ARM_EPOCHS quiet epochs has the
+%   gate armed. Where the host knows of a transient through which a clean
+%   GNSS and the INS may part by more than the monitors allow, a launch
+%   for one (a heading that nothing observes on a launcher standing still,
+%   a receiver or an IMU pushed past its range for a moment), it can keep
+%   the armed monitors out of it: pass resetRequest = true on the 2 Hz
+%   call where the transient begins, or on every call through its
+%   seconds. The gate starts afresh, its windows, anchor and long coasts
+%   gone, unarmed, and arms again after ARM_EPOCHS quiet epochs; a shadow
+%   alarm restarts the count, so a transient that lasts delays the arming
+%   by itself.
+%
+%     gateReset = firstCall;                        % as in the skeleton
+%     if transientBegins && ~transientResetGiven    % the first 2 Hz call of the transient
+%         gateReset           = true;
+%         transientResetGiven = true;               % kept from call to call, cleared with the host's own reset
+%     end
+%     spfTel = SPF_gate(spfMeas, propTel, navMode.navigation, gateReset);
+%
+%   - The gate only reads the input. It need not be the host's own reset,
+%     and here it must not be: nothing of the host's 2 Hz function or
+%     filter is reset. The gate reports NOMINAL, not armed, no correction.
+%   - One call, or the calls of the transient, and no more: an input left
+%     true re-initialises the gate on every call and it never arms.
+%   - The price is the time to the next arming without monitors. Through
+%     it info.resetInhibit is false, the gate not being armed, so the
+%     host's protective reset is free there, as in the warm-up (step 6 of
+%     the skeleton).
+%   - A reset request while the gate is in COAST or PROBATION ends the
+%     hold on the spot, with no hand-back and no re-admission test: the
+%     host is back on the GNSS at once. A host that wants a hold to
+%     outlast the transient passes the request in NOMINAL only.
 %
 % ----------------------------------------------------------------------
 %  what the 100 Hz side must do

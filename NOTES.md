@@ -4322,6 +4322,21 @@ gate's inhibit of the host's own protective reset is down, the
 gate not being armed, so that reset is free as in the warm-up.
 The question of the note in the wiring guide was left
 unanswered and is not asked again.
+The user's yes to the note came after all, with the word that
+the host's line follows later. Written into the wiring guide: a
+sentence at the gate's call in the skeleton, that the fourth
+input is the gate's alone to read and may be raised for a
+transient the host knows of, and a section of its own on such a
+transient, the launch of an air vehicle: what the reset request
+does, the lines of a value of the gate's own with a mark that it
+has been given, and the four things to watch, that it is not the
+host's own reset, that it is given on one call or through the
+transient and no longer, that the monitors and the gate's
+inhibit of the host's protective reset are out until the next
+arming, and that it ends a hold on the spot unless passed in
+NOMINAL alone. Placeholder names, nothing of the host's. The
+guide is a file of comment lines alone; the syntax test passes on
+it, and the suite was not run for it.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

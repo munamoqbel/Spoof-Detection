@@ -4048,6 +4048,21 @@ hold after the probation's updates, as before the change. A
 return, the end of a followed spoof, is treated as a latch, on
 the long coast. The words set straight with it: latch, hand-back
 and return are three things.
+Asked once more, to be sure: that the covariance at the
+hand-back is the host's and not the gate's, the one that grew
+through the hold and then took the probation's updates; and
+whose it is at a return. Answered. Yes to the first: the trial
+is a copy of the host's filter, updated by the host's own code,
+the gate watching, and the one covariance of the gate's in that
+chain is the one written at the latch, which is the host's own
+sigmas plus the coast's growth. At a return it is the gate's:
+the long coast's covariance, the state handed over being that
+coast's, with the floors' lift taken out by the same rule; it
+has to be, the host's own filter having followed the spoof, so
+that its covariance describes the wrong solution and is too
+narrow for a coast of a minute or two. On the biases the host
+then still carries about its own sigma, on position and velocity
+the coast's wider one. No return has fallen on a clean run.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

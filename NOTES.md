@@ -4261,6 +4261,36 @@ launch the second can grow fast where the heading is poor, and
 the arming rule, a quiet minute first, keeps the monitors in
 shadow through a launch that follows the start closely. Nothing
 proposed.
+Asked on: whether it is safe then to raise both allowances to
+50 m, the gate being armed at the launch of a nav that has been
+on for a while. Answered, as a view asked for. Right as to the
+arming: a quiet minute with rows arms the gate, so such a launch
+meets armed monitors and the threshold alone, a multiple of the
+coast's sigma plus the allowance, stands between a clean launch
+and a latch. Safe for the nav in the user's sense, yes: a larger
+allowance can only make the gate hold less, on the clean runs,
+at the two events of the fifth clean trajectory most likely, and
+at the step back of a followed drag below the allowance, where
+row 6 was stranded to the hold limit; estimates, none of it run.
+What it gives up: what the matrix has the gate catch today
+below that size, the steps of 20 to 30 m, which would then be
+followed for their length, and the slowest drag caught moves
+from some 1.2 to some 2 m/s. And the figure itself rests on
+nothing measured: the allowances in force are twice what the
+clean runs of the vehicle need, by the user's own rule, and an
+air vehicle's need is not known before a clean launch has been
+run, simulated or real; a launch that clips the sensors or
+upsets the receiver is past 50 m in seconds, so no allowance
+covers it. Advised: not to set 50 m on a guess; to run a clean
+launch through the simulator once the air vehicle's profile is
+there, read the need from it and set twice the need as before,
+the floors read again on that vehicle with it; and, said as an
+option of the interface and not as a proposal, that a host
+which knows its launch can restart the gate's arming at it, by
+the reset request of the gate's call, so that the launch never
+meets armed monitors, at the price of a first minute of flight
+without them. The user's to decide; nothing built, no constant
+changed.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the

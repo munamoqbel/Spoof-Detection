@@ -4142,6 +4142,16 @@ filter. What that does to the nav itself, the bias estimates
 through the manoeuvre near 1040 s and the drift in the outage,
 is read from the comparison with the run without the gate, the
 first line given, the user's next paste.
+The user did not know which lines were meant by the comparison
+of the positions: they had been named and a first line given, not
+the lines themselves, section 6. Given whole, and in a new form:
+the nav of up to three runs against the reference in one table,
+the horizontal and the height error per run, the largest in each
+100 s over the whole run and each 10 s through the two events and
+the outage; the run before the change, the rerun and the run
+without the gate side by side, so that no older printout has to
+be held against it. Tested on made-up runs with known errors, for
+three runs and for two.
 For the gate: it takes the host's transition as it is given. On the
 version run 15 ran on, and on any that keeps its height part, the separation
 on D and its sigma are larger through the whole record than in the
@@ -5676,6 +5686,13 @@ Host-side, for the user:
   And every tool that reads the field is looked at, not the one
   opened last: the form the user's data have stood in a second
   tool, and the lines failed a second time on it.
+- "Paste your position comparison lines with this first line"
+  was written to the user, who had been given those lines once,
+  days of work before, under no name of theirs; the user asked
+  which lines. The same as "which lines?" before. Lines the user
+  is to paste are given whole each time they are asked for, with
+  a line of what their printout looks like; a name of mine for
+  them is no handle for the user.
 - The made-up floor list of a new test was written with the
   host's own list of states and three of the host's own values
   in it, an hour after the user had given them in chat: made-up
